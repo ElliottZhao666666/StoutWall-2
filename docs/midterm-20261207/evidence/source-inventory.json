@@ -1,0 +1,314 @@
+[
+  {
+    "path": "build.cmd",
+    "bytes": 5081,
+    "lines": 79,
+    "sha256": "6650d03c5bb0d4099d855c7d7851f793fb856262b9704f9c423c9329cfc2cbb6"
+  },
+  {
+    "path": "resources/app.manifest",
+    "bytes": 1344,
+    "lines": 13,
+    "sha256": "678bcd6d710b06b175244bbaa4e907dec802e6b9945751e0376eaf82f5cc2a66"
+  },
+  {
+    "path": "resources/app.rc",
+    "bytes": 790,
+    "lines": 33,
+    "sha256": "be4f3b0b07a48a1753695c85ddd169799d6af07631f3efa879e458abc07bc202"
+  },
+  {
+    "path": "resources/product-assets.rc",
+    "bytes": 2202,
+    "lines": 43,
+    "sha256": "ee202d3a9c11e64eff7f44fd03f8d0a016f336857b330a9b36f3f72db3bf79d8"
+  },
+  {
+    "path": "src/Assets.cpp",
+    "bytes": 5347,
+    "lines": 156,
+    "sha256": "f79d4ab92514a38d27c573e3480aca25e68ba951800fefb804631f53e672114e"
+  },
+  {
+    "path": "src/Assets.hpp",
+    "bytes": 738,
+    "lines": 25,
+    "sha256": "fd4fec87bf626236dcf3ee1460a8638a91a2fbbadbcf0279e6a08aa79fe5c3fd"
+  },
+  {
+    "path": "src/GalleryImage.hpp",
+    "bytes": 2074,
+    "lines": 39,
+    "sha256": "e230cd9142fecb39452028e3747f30e8ccb69114944e9cc514c2c5b04e40d42e"
+  },
+  {
+    "path": "src/GalleryMetadataCache.hpp",
+    "bytes": 3632,
+    "lines": 42,
+    "sha256": "c7e9a749ef159c103d7b797caa671d020dff1682732abd1a375f37f52654da06"
+  },
+  {
+    "path": "src/Library.cpp",
+    "bytes": 16787,
+    "lines": 258,
+    "sha256": "71acf38cdaa12bb25ef15fd36603b8e1bc107c049ae3a9e56f623e005612a28f"
+  },
+  {
+    "path": "src/LibraryApi.h",
+    "bytes": 1930,
+    "lines": 37,
+    "sha256": "9494dd0fb9e4c4eec8c61d1d340c65883d0f835672072f22a3992b568e7f403c"
+  },
+  {
+    "path": "src/Network.cpp",
+    "bytes": 21008,
+    "lines": 201,
+    "sha256": "a5bccd08d6b69d382dd7943464be08e4f6a2f724a287f86b31608474fbe7e8fc"
+  },
+  {
+    "path": "src/NetworkApi.h",
+    "bytes": 2486,
+    "lines": 70,
+    "sha256": "7d5231c4d8132f75d32cabd74942001500f1f6bd6d527c17156f98b8ff654302"
+  },
+  {
+    "path": "src/OriginalImageCache.hpp",
+    "bytes": 2885,
+    "lines": 31,
+    "sha256": "2f702220dee60ede689c3134c673a8cfc799a5de8ea846e49edfe33364a8b669"
+  },
+  {
+    "path": "src/PerformanceTrace.hpp",
+    "bytes": 995,
+    "lines": 22,
+    "sha256": "6d2351d829f8efa7342f8946b5c81bd181cf3bb5f676b9593ce51158a6228701"
+  },
+  {
+    "path": "src/Platform.cpp",
+    "bytes": 27404,
+    "lines": 255,
+    "sha256": "25020f7ecd3ea137a64d2d9dc38891e9f76eef1b38f1f0277bf58e2de04d4cad"
+  },
+  {
+    "path": "src/PlatformApi.h",
+    "bytes": 4193,
+    "lines": 96,
+    "sha256": "2a4c7fc99bc962db1ede32ad264e92a0ea9ba990131af64b2e9813f2749380f1"
+  },
+  {
+    "path": "src/ProductBackend.cpp",
+    "bytes": 72442,
+    "lines": 1314,
+    "sha256": "caa069a116a15a3dd74f1bd06d5c476afb60540fa1bddb9e70bd802052ac4cba"
+  },
+  {
+    "path": "src/ProductBackend.hpp",
+    "bytes": 3457,
+    "lines": 82,
+    "sha256": "aac2555d8ca8843b0143c8a1c9b728c3b0dc7064fc6e1b0ecd5faf87aba97517"
+  },
+  {
+    "path": "src/ProductUi.cpp",
+    "bytes": 1025,
+    "lines": 24,
+    "sha256": "ef5498c3773afe888193b48281ac82d1e04d86a476aed109468c99748be346dd"
+  },
+  {
+    "path": "src/ProductUi.hpp",
+    "bytes": 593,
+    "lines": 32,
+    "sha256": "1596e37857130dbbc8210bf2ea79b5532dbf4be7c92b964b70bde4a54976250c"
+  },
+  {
+    "path": "src/SequenceRandom.hpp",
+    "bytes": 1923,
+    "lines": 50,
+    "sha256": "8376167396f6af5aecd6a20ecb64c039cc062875f810b1fa6ad41ea08d031514"
+  },
+  {
+    "path": "src/StartupRegistration.cpp",
+    "bytes": 3768,
+    "lines": 83,
+    "sha256": "829c0f28aeae65fcfcdcb2b8771a774bcbee4d30adbe4237d9a11cfd8829b4c3"
+  },
+  {
+    "path": "src/StartupRegistration.hpp",
+    "bytes": 1006,
+    "lines": 31,
+    "sha256": "6a867cf1564bb5776c9e96f927d77b700319cffc582e653aac51e64294a9eae3"
+  },
+  {
+    "path": "src/TaskRunner.cpp",
+    "bytes": 5276,
+    "lines": 105,
+    "sha256": "a794c84d241fb1ba4d0c22a604baf13edd5e389cfae508c8362381c8d92ae11f"
+  },
+  {
+    "path": "src/TaskRunner.hpp",
+    "bytes": 1126,
+    "lines": 37,
+    "sha256": "31067f94cbcc735a8a32e148b8a4813da05d88270a02ec14a67a8ba152fac1a8"
+  },
+  {
+    "path": "src/ThemeName.hpp",
+    "bytes": 861,
+    "lines": 22,
+    "sha256": "5616b023283b40ac0e88070268f851a1e7797c9383d9fabf791a01c96147b6c5"
+  },
+  {
+    "path": "src/ui/MainWindow.cpp",
+    "bytes": 13356,
+    "lines": 99,
+    "sha256": "e7210cb7a777e27ce65ac79ad40fdeb44a67f29dbd2ef45c8d37059d2e166194"
+  },
+  {
+    "path": "src/ui/MainWindow.hpp",
+    "bytes": 618,
+    "lines": 16,
+    "sha256": "487c4f6c8cd7bcde1f238b0ed98e653896c1d0824959b07e392924b0a886d308"
+  },
+  {
+    "path": "src/ui/ModalDialogs.cpp",
+    "bytes": 13443,
+    "lines": 93,
+    "sha256": "8ab7efb55f33e37c07fd0d4ae1aacea5cc589b82858d4d6097b4bf67a393a9dc"
+  },
+  {
+    "path": "src/ui/ModalDialogs.hpp",
+    "bytes": 1243,
+    "lines": 22,
+    "sha256": "f7a66b75d355cf6890d095ddeb16ed3f97bad29773ac49329a922be83c11de20"
+  },
+  {
+    "path": "src/ui/ProductOptions.cpp",
+    "bytes": 3507,
+    "lines": 71,
+    "sha256": "c30d5f98bb18df7d67c72508ec4756236954f2ca715898e84976eed7d166ad47"
+  },
+  {
+    "path": "src/ui/SingleInstance.hpp",
+    "bytes": 2663,
+    "lines": 59,
+    "sha256": "9dfc644cd3816979c4c82d3240f7bfcb7b19b392177dfd722406c80fc46d5ade"
+  },
+  {
+    "path": "src/ui/UiApp.cpp",
+    "bytes": 27507,
+    "lines": 178,
+    "sha256": "e5aa01c7f2105a6adc57180611e86d3e0e7eda08293e8915c66805234d67a264"
+  },
+  {
+    "path": "src/ui/UiApp.hpp",
+    "bytes": 4015,
+    "lines": 58,
+    "sha256": "e3851c7d5306088fccbbbcf4d1e4ad7832383c01f03101e730689a8d397c3b98"
+  },
+  {
+    "path": "src/ui/UiIcons.cpp",
+    "bytes": 3966,
+    "lines": 52,
+    "sha256": "a2460104fa98a86c7196be1c43a605b0d3930107275a5918879a31405557f3d7"
+  },
+  {
+    "path": "src/ui/UiIcons.hpp",
+    "bytes": 1150,
+    "lines": 34,
+    "sha256": "763dc3dd61235bf2cf2c5018d7b126fbd98a10768fc776b9b4e19eeadd52f722"
+  },
+  {
+    "path": "src/ui/UiPopup.cpp",
+    "bytes": 11575,
+    "lines": 154,
+    "sha256": "23c47c7372169189fa3f2fcfde404899c54e27c0f4ec3a54b04e2c6315d4b554"
+  },
+  {
+    "path": "src/ui/UiPrimitives.cpp",
+    "bytes": 9439,
+    "lines": 78,
+    "sha256": "6c77ecb06b1da9ae7a77677ad5a73722b36ed2dfbf74f23527c35eb27e562543"
+  },
+  {
+    "path": "src/ui/UiPrimitives.hpp",
+    "bytes": 3484,
+    "lines": 65,
+    "sha256": "cb646b1d71c1ce96b60ed36bcca5fd360d33517525e2a645a81e7633e24e18e6"
+  },
+  {
+    "path": "src/ui/UiSupport.cpp",
+    "bytes": 10368,
+    "lines": 193,
+    "sha256": "2d733df114da308aa50a765e2174f034716c81f39320e0fbc2776dde43fa7668"
+  },
+  {
+    "path": "src/ui/UiSupport.hpp",
+    "bytes": 1522,
+    "lines": 28,
+    "sha256": "454b86bf2ffc12d9a11ba0b111eea813041be98ae86d907f2a5ed79975b19407"
+  },
+  {
+    "path": "src/ui/UiTestDriver.cpp",
+    "bytes": 14097,
+    "lines": 116,
+    "sha256": "dba40ffe4fe45583fc6da77798e57944be1a2a2f387c025e7237795d6f710b08"
+  },
+  {
+    "path": "src/ui/UiTestDriver.hpp",
+    "bytes": 528,
+    "lines": 16,
+    "sha256": "d08a719908fd79c29bb5e115da97bd0497008445589dec9fbf0a7d11cb7984ee"
+  },
+  {
+    "path": "src/ui/UiTheme.cpp",
+    "bytes": 3998,
+    "lines": 59,
+    "sha256": "05c14ab7b71966e9305f56d924d63ce3df531bdd8fd3d908803de89e46223839"
+  },
+  {
+    "path": "src/ui/UiTheme.hpp",
+    "bytes": 1022,
+    "lines": 33,
+    "sha256": "413e0b2cd7e09c26eb66f0e8df4e01f368c64f1387e05cc10e91b1dea4061667"
+  },
+  {
+    "path": "src/ui/UiWindowBase.cpp",
+    "bytes": 13884,
+    "lines": 140,
+    "sha256": "6f3d2c9281a2a1d22efbb730320a4b2ce46c8b7d4ae53fd49a6491b42626adc7"
+  },
+  {
+    "path": "src/ui/UiWindowBase.hpp",
+    "bytes": 1952,
+    "lines": 49,
+    "sha256": "2b609f61a016f5bdc00cfcad491056a8cf2ed8444c9c140d31d7224fbae34469"
+  },
+  {
+    "path": "src/ui/ViewerWindow.cpp",
+    "bytes": 2379,
+    "lines": 16,
+    "sha256": "edad9a3a5475a4b2555b7a433867f0003cc3bae18e069b45cd8488ae6d211579"
+  },
+  {
+    "path": "src/ui/ViewerWindow.hpp",
+    "bytes": 702,
+    "lines": 16,
+    "sha256": "e723cedcc50a306d4134d20fc7bc63a8b964aa287e82adc4b45a01b5937d7276"
+  },
+  {
+    "path": "src/ui/WorkbenchWindow.cpp",
+    "bytes": 11020,
+    "lines": 61,
+    "sha256": "2a81d294ff196cbf6fd39c5c4af68bbba9e22e33c45d14daa7d9990630e535fc"
+  },
+  {
+    "path": "src/ui/WorkbenchWindow.hpp",
+    "bytes": 1082,
+    "lines": 19,
+    "sha256": "31e03734fbf9e2ff135ef83f3a34a0d564825ece454045328cf42cbb3e14e641"
+  },
+  {
+    "path": "src/Version.h",
+    "bytes": 217,
+    "lines": 6,
+    "sha256": "ff4fda6d134c9d90007f92e83a6fafbf7ca1c54eed60dd8871daf963f9c422ea"
+  }
+]

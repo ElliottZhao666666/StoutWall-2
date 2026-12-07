@@ -3,6 +3,10 @@
 #include "ProductBackend.hpp"
 #include "GalleryImage.hpp"
 #include "SequenceRandom.hpp"
+#include "GalleryMetadataCache.hpp"
+#include "OriginalImageCache.hpp"
+#include "PerformanceTrace.hpp"
+#include "StartupRegistration.hpp"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -16,10 +20,12 @@
 #include <stdexcept>
 #include <system_error>
 #include <utility>
+#include <future>
 
 namespace stoutwall {
 namespace fs = std::filesystem;
 namespace {
+struct UnreadableGalleryImage:std::runtime_error {using std::runtime_error::runtime_error;};
 
 std::string ToUtf8(const std::wstring& value) {
     if (value.empty()) return {};
@@ -289,9 +295,13 @@ void WriteAutoRunPreference(const fs::path& path, bool enabled) {
 struct ProductBackend::Impl {
     DWORD ownerThread = 0;
     bool initialized = false;
+    bool initializationPending=false;
     bool libraryOpen = false;
+    ULONGLONG lastLibraryUse=0;
     bool testMode = false;
     bool autoRunPreference = false;
+    DWORD autoRunError = ERROR_SUCCESS;
+    bool autoRunOtherCommand = false;
     bool dailyFetchFailed = false;
     bool browseFavoritesOnly = false;
     HANDLE cancel = nullptr;
@@ -310,15 +320,37 @@ struct ProductBackend::Impl {
     mutable size_t imageCacheBytes = 0;
     SWL_Record current{}, selected{};
     bool hasCurrent = false, hasSelected = false;
-    std::wstring selectedDate;
+    std::wstring selectedDate,selectedImageDate;
+    int browseSize=-1,selectedImageSize=-1;
+    bool recordsDirty=false,desktopApplied=false,selectedImageUnavailable=false;
+    bool recordCacheEligible=false;
+    bool recordCacheSaved=false;
+    uint64_t recordCacheFingerprint=0;
     std::wstring status;
     size_t sequencePosition = 0;
     std::mt19937 random{std::random_device{}()};
+
+    void ReadAutoRun() {
+        if (testMode) {
+            autoRunPreference = ReadAutoRunPreference(configPath);
+            autoRunError = ERROR_SUCCESS; autoRunOtherCommand = false;
+            return;
+        }
+        StartupState state;
+        autoRunError = StartupRegistration((runtime / L"StoutWall.exe").wstring()).Read(state);
+        autoRunPreference = state.enabled; autoRunOtherCommand = state.otherCommand;
+    }
 
     void CheckThread(bool allowUninitialized = false) const {
         if (!ownerThread || ownerThread != GetCurrentThreadId())
             Fail(L"ProductBackend methods must run on its single worker thread");
         if (!allowUninitialized && !initialized) Fail(L"ProductBackend has not been initialized");
+    }
+
+    void EnsureLibraryOpen(){
+        if(libraryOpen){lastLibraryUse=GetTickCount64();return;}
+        CheckLibrary(Library_OpenW(runtime.c_str(),galleryDir.c_str(),0),L"Reopening gallery on demand");
+        libraryOpen=true;lastLibraryUse=GetTickCount64();
     }
 
     SWP_Options PlatformOptions() const {
@@ -338,9 +370,32 @@ struct ProductBackend::Impl {
         CheckPlatform(SWP_SaveConfig(configPath.c_str(), &config), L"Saving StoutWall.cfg");
     }
 
+    void SaveRecordCache() {
+        // gallery.dll locks DDT streams while open. Hash the flushed files only
+        // after close; otherwise an apparently enabled cache is never written.
+        if(libraryOpen)return;
+        uint64_t fingerprint=recordCacheFingerprint;
+        if(!recordsDirty&&recordCacheSaved)return;
+        if(recordsDirty||!fingerprint){
+            uint64_t currentFingerprint=0;
+            if(!GalleryFingerprint(galleryDir,currentFingerprint)||!currentFingerprint)return;
+            fingerprint=currentFingerprint;recordCacheFingerprint=currentFingerprint;
+        }
+        if(!fingerprint)return;
+        recordCacheSaved=WriteRecordCache(dataRoot/L"GalleryMetadata.cache",fingerprint,allRecords);
+        if(recordCacheSaved)recordsDirty=false;
+    }
+    void CloseLibraryAndSaveCache(){
+        if(libraryOpen){CheckLibrary(Library_Close(),L"Closing gallery before metadata cache write");libraryOpen=false;}
+        SaveRecordCache();
+    }
     void LoadRecords() {
+        PerformanceTrace trace("metadata_load");
+        EnsureLibraryOpen();
         const int32_t count = Library_Count(0);
         CheckLibrary(count, L"Counting gallery records");
+        const bool eligible=recordCacheEligible;recordCacheEligible=false;
+        if(eligible&&ReadRecordCache(dataRoot/L"GalleryMetadata.cache",recordCacheFingerprint,count,allRecords)){recordCacheSaved=true;return;}
         allRecords.clear(); allRecords.reserve(static_cast<size_t>(count));
         for (int32_t ordinal = 1; ordinal <= count; ++ordinal) {
             SWL_Record record{};
@@ -364,8 +419,9 @@ struct ProductBackend::Impl {
         found = false; return {};
     }
 
-    std::vector<unsigned char> GetImage(const std::wstring& date, DWORD librarySize) const {
+    std::vector<unsigned char> GetImage(const std::wstring& date, DWORD librarySize) {
         if (librarySize < 1 || librarySize > SWN_SIZE_COUNT) Fail(L"Invalid gallery image size index");
+        EnsureLibraryOpen();
         const auto directory = galleryDir.wstring();
         for (auto it = imageCache.begin(); it != imageCache.end(); ++it) {
             if (it->directory == directory && it->date == date && it->size == librarySize) {
@@ -373,10 +429,17 @@ struct ProductBackend::Impl {
                 return imageCache.front().bytes;
             }
         }
-        std::vector<unsigned char> bytes;
-        const int32_t actual = ReadGalleryImage(date.c_str(), static_cast<int32_t>(librarySize), bytes);
-        CheckLibrary(actual, L"Reading gallery image");
-        if (!actual) Fail(L"Gallery returned an empty image");
+        PerformanceTrace trace("image_cache_miss");
+        std::vector<unsigned char> bytes;fs::path diskCache;
+        try {diskCache=OriginalCachePath(dataRoot,galleryDir,date,librarySize);}catch(...){}
+        if(diskCache.empty()||!ReadOriginalCache(diskCache,bytes)) {
+            PerformanceTrace extraction("gallery_dll_extract");
+            const int32_t actual = ReadGalleryImage(date.c_str(), static_cast<int32_t>(librarySize), bytes);
+            if(actual<=0)throw UnreadableGalleryImage("Gallery image could not be read");
+            if(!ValidGalleryJpeg(bytes,librarySize))throw UnreadableGalleryImage("Gallery JPEG dimensions are invalid");
+            if(!diskCache.empty())WriteOriginalCache(diskCache,bytes);
+        }
+        if(!ValidGalleryJpeg(bytes,librarySize))throw UnreadableGalleryImage("Cached JPEG dimensions are invalid");
         constexpr size_t cacheLimit = 16 * 1024 * 1024;
         if (bytes.size() <= cacheLimit) {
             while (!imageCache.empty() && (imageCache.size() >= 6 || imageCacheBytes + bytes.size() > cacheLimit)) {
@@ -389,10 +452,10 @@ struct ProductBackend::Impl {
         return bytes;
     }
 
-    void ClearImageCache() { imageCache.clear(); imageCacheBytes = 0; }
+    void ClearImageCache() { imageCache.clear(); imageCacheBytes = 0;selectedImageDate.clear();selectedImageSize=-1; }
 
     std::vector<unsigned char> PreviewImage(const SWL_Record& record,
-                                           const std::vector<unsigned char>& original) const {
+                                           const std::vector<unsigned char>& original) {
         if (config.currentWall.size != SWN_UHD || !libraryOpen) return original;
         bool found = false; FindRecord(DateOf(record), found);
         if (found) {
@@ -411,7 +474,7 @@ struct ProductBackend::Impl {
         if (mode == SWP_DAILY) return result;
         for (const auto& record : allRecords)
             if (mode != SWP_FAVORITES || record.favorite) result.push_back(record);
-        if (config.changeRandom && mode == SWP_GALLERY) {
+        if ((config.changeRandom && mode == SWP_GALLERY) || mode == SWP_FAVORITES) {
             size_t pinnedPosition = static_cast<size_t>(-1);
             size_t pinnedIndex = static_cast<size_t>(-1);
             if (!pinnedDate.empty()) {
@@ -499,16 +562,22 @@ struct ProductBackend::Impl {
         bool found = false;
         selected = FindRecord(selectedDate, found);
         if (!found) { hasSelected = false; selectedDate.clear(); selectedImage.clear(); return; }
-        const DWORD size = config.currentWall.size;
+        const DWORD size = browseSize<0?config.currentWall.size:static_cast<DWORD>(browseSize);
+        const int displaySize=static_cast<int>(size==SWN_UHD?SWN_1920x1080:size);
+        if(selectedImageDate==selectedDate&&selectedImageSize==displaySize&&(!selectedImage.empty()||selectedImageUnavailable))return;
+        selectedImageDate.clear();selectedImageSize=-1;selectedImageUnavailable=false;
         if (size == SWN_UHD) {
             try {
                 selectedImage = GetImage(selectedDate, LibrarySizeIndex(SWN_1920x1080));
+                selectedImageDate=selectedDate;selectedImageSize=displaySize;
                 return;
             } catch (const std::exception&) {
                 if (cancel && WaitForSingleObject(cancel, 0) == WAIT_OBJECT_0) throw;
             }
         }
-        selectedImage = GetImage(selectedDate, LibrarySizeIndex(size));
+        try {selectedImage = GetImage(selectedDate, LibrarySizeIndex(size));}
+        catch(const UnreadableGalleryImage&){selectedImage.clear();selectedImageUnavailable=true;}
+        selectedImageDate=selectedDate;selectedImageSize=displaySize;
     }
 
     void ApplyCurrent(const SWL_Record& record, std::vector<unsigned char> bytes,
@@ -521,9 +590,17 @@ struct ProductBackend::Impl {
         Put(nextConfig.currentWall.copyrightlink, Get(record.link), L"current copyright link");
         nextConfig.currentWall.favorite = record.favorite ? 1 : 0;
         if (fromLibrary) Put(nextConfig.galleryCurrent, Get(record.date), L"gallery current date");
-        WriteFile(currentImagePath, bytes);
-        if (doApply && !testMode) {
-            const DWORD result = SWP_SetWallpaper(currentImagePath.c_str());
+        const bool unchanged=hasCurrent&&DateOf(current)==DateOf(record)&&config.currentWall.size==nextConfig.currentWall.size&&bytes==currentImage;
+        if(!unchanged){PerformanceTrace trace("current_jpeg_write");WriteFile(currentImagePath, bytes);}
+        if (doApply && !testMode && (!unchanged||!desktopApplied)) {
+            PerformanceTrace trace("desktop_apply");
+            // Distinct immutable paths prevent the Shell from reusing an image
+            // cached under Current_Wall.jpg. Keep the compatibility save file.
+            const auto desktopDir=dataRoot/L"DesktopFrames";EnsureDirectory(desktopDir);
+            const auto desktopFile=desktopDir/(std::to_wstring(CacheHash(bytes.data(),bytes.size()))+L".jpg");
+            if(!fs::exists(desktopFile))WriteFile(desktopFile,bytes);
+            std::error_code touchError;fs::last_write_time(desktopFile,fs::file_time_type::clock::now(),touchError);
+            const DWORD result = SWP_SetWallpaper(desktopFile.c_str());
             if (result != ERROR_SUCCESS) {
                 if (!currentImage.empty()) WriteFile(currentImagePath, currentImage);
                 else {
@@ -532,7 +609,14 @@ struct ProductBackend::Impl {
                 }
                 FailCode(L"Applying wallpaper", result);
             }
+            desktopApplied=true;
         }
+        // Keep at most eight prepared desktop files; the current and previous
+        // images survive while Explorer performs its transition.
+        try {std::vector<fs::directory_entry> files;auto dir=dataRoot/L"DesktopFrames";
+            if(fs::exists(dir)){for(const auto& e:fs::directory_iterator(dir))if(e.is_regular_file())files.push_back(e);
+                std::sort(files.begin(),files.end(),[](const auto& a,const auto& b){return a.last_write_time()<b.last_write_time();});
+                for(size_t i=0;i+8<files.size();++i){std::error_code ec;fs::remove(files[i].path(),ec);}}}catch(...){}
         config = nextConfig;
         current = record; hasCurrent = true;
         currentImage = std::move(bytes);
@@ -556,7 +640,7 @@ struct ProductBackend::Impl {
                 return DateOf(record) == date;
             });
             position = found == next.end() ? SequenceStart(next, date) : static_cast<size_t>(found - next.begin());
-        } else if (config.changeRandom && mode == SWP_GALLERY) {
+        } else if ((config.changeRandom && mode == SWP_GALLERY) || mode == SWP_FAVORITES) {
             position = ChooseRandomSequenceIndex(next.size(), random);
         } else {
             position = SequenceStart(next, hasCurrent && config.mode == mode ? DateOf(current) : std::wstring());
@@ -569,7 +653,9 @@ struct ProductBackend::Impl {
                 position = sequencePosition;
             next[position] = selectedRecord;
         }
-        ApplySequenceRecord(next[position], position, mode);
+        size_t attempt=0;
+        for(;;){try {ApplySequenceRecord(next[position], position, mode);break;}
+            catch(const UnreadableGalleryImage&){if(!date.empty()||++attempt>=next.size())throw;position=(position+1)%next.size();}}
         sequence = std::move(next);
         return true;
     }
@@ -602,19 +688,31 @@ struct ProductBackend::Impl {
     }
 
     bool ImportLatest(const SWN_Metadata& metadata) {
+        EnsureLibraryOpen();
         bool exists = false; FindRecord(Get(metadata.enddate), exists);
         if (exists) return false;
         TempDirectory temporary(dataRoot / L"work");
         std::array<fs::path, SWN_SIZE_COUNT> paths;
         std::array<const wchar_t*, SWN_SIZE_COUNT> imagePointers{};
+        // Independent HTTP transfers run concurrently; the legacy DLL import
+        // remains on its single owner thread after all five files are ready.
+        std::array<std::future<fs::path>,SWN_SIZE_COUNT> downloads;
+        for(DWORD size=0;size<SWN_SIZE_COUNT;++size)
+            downloads[size]=std::async(std::launch::async,[this,metadata,size,directory=temporary.path()]{return Download(metadata,size,directory);});
         for (DWORD size = 0; size < SWN_SIZE_COUNT; ++size) {
-            paths[size] = Download(metadata, size, temporary.path());
+            paths[size] = downloads[size].get();
             imagePointers[size] = paths[size].c_str();
         }
         SWL_Record record = NetworkRecord(metadata);
         CheckLibrary(Library_ImportW(&record, imagePointers.data()), L"Importing five gallery sizes");
         ClearImageCache();
-        LoadRecords();
+        // Check the DLL's append order rather than re-reading every existing
+        // record after one import. Fall back when the index is unexpected.
+        const int32_t count=Library_Count(0);SWL_Record appended{};
+        if(count>0&&static_cast<size_t>(count)==allRecords.size()+1&&
+           Library_GetRecord(count,0,&appended)>=0&&DateOf(appended)==DateOf(record)){
+            allRecords.push_back(appended);recordsDirty=true;
+        }else LoadRecords();
         return true;
     }
 
@@ -631,7 +729,9 @@ struct ProductBackend::Impl {
             [](const SWL_Record& r) { return r.favorite != 0; }));
         snapshot.intervalMs = cachedInterval; snapshot.hasCurrent = hasCurrent;
         snapshot.autoRunPreference = autoRunPreference;
+        snapshot.autoRunError = autoRunError; snapshot.autoRunOtherCommand = autoRunOtherCommand;
         snapshot.hasSelected = hasSelected;
+        bool found=false;if(hasCurrent)FindRecord(DateOf(current),found);snapshot.currentInLibrary=found;
         return snapshot;
     }
 
@@ -640,9 +740,9 @@ struct ProductBackend::Impl {
         bool inLibrary = false;
         SWL_Record record = FindRecord(Get(config.currentWall.enddate), inLibrary);
         if (inLibrary) {
-            auto bytes = GetImage(DateOf(record), LibrarySizeIndex(config.currentWall.size));
-            ApplyCurrent(record, std::move(bytes), config, true, false);
-            return;
+            try {auto bytes = GetImage(DateOf(record), LibrarySizeIndex(config.currentWall.size));
+                ApplyCurrent(record, std::move(bytes), config, true, false);return;}
+            catch(const UnreadableGalleryImage&){return;}
         }
         std::error_code error;
         if (!fs::is_regular_file(currentImagePath, error) || error) return;
@@ -657,6 +757,17 @@ struct ProductBackend::Impl {
         Put(current.link, Get(config.currentWall.copyrightlink), L"current link");
         current.favorite = static_cast<int32_t>(config.currentWall.favorite);
         currentImage = ReadFile(currentImagePath); hasCurrent = true;
+    }
+
+    void SetCurrentFromDiskConfigImmediate(){
+        if(!config.currentWall.enddate[0])return;std::error_code error;
+        if(!fs::is_regular_file(currentImagePath,error)||error)return;
+        SWN_ImageInfo imageInfo{};imageInfo.cbSize=sizeof(imageInfo);
+        if(SWN_ValidateImage(currentImagePath.c_str(),config.currentWall.size,&imageInfo)!=ERROR_SUCCESS)return;
+        current={};Put(current.date,Get(config.currentWall.enddate),L"current enddate");
+        Put(current.title,Get(config.currentWall.title),L"current title");Put(current.description,Get(config.currentWall.description),L"current description");
+        Put(current.author,Get(config.currentWall.author),L"current author");Put(current.link,Get(config.currentWall.copyrightlink),L"current link");
+        current.favorite=static_cast<int32_t>(config.currentWall.favorite);currentImage=ReadFile(currentImagePath);hasCurrent=true;
     }
 
     void ApplyDaily(const SWN_Metadata& metadata, SWP_Config nextConfig) {
@@ -688,16 +799,19 @@ struct ProductBackend::Impl {
         if (config.mode == SWP_DAILY) Fail(L"Previous/Next are available in gallery and favorites modes");
         if (sequence.size() < 2) return false;
         const bool atCurrent = hasCurrent && DateOf(sequence[sequencePosition]) == DateOf(current);
-        if (atCurrent && direction > 0 && sequencePosition + 1 == sequence.size() && config.changeRandom) {
-            auto next = BuildSequence(config.mode);
-            ApplySequenceRecord(next.front(), 0, config.mode);
-            sequence = std::move(next);
-        } else {
-            size_t next = sequencePosition;
-            if (atCurrent && direction > 0) next = (sequencePosition + 1) % sequence.size();
-            else if (direction < 0) next = sequencePosition == 0 ? sequence.size() - 1 : sequencePosition - 1;
-            ApplySequenceRecord(sequence[next], next, config.mode);
+        const bool wrap=atCurrent&&direction>0&&sequencePosition+1==sequence.size()&&(config.changeRandom||config.mode==SWP_FAVORITES);
+        auto nextSequence=wrap?BuildSequence(config.mode):std::vector<SWL_Record>();
+        const auto& candidates=wrap?nextSequence:sequence;
+        size_t position=wrap?0:sequencePosition;
+        // Never repeat the current wallpaper at a random cycle boundary.
+        if(wrap&&hasCurrent)while(position+1<candidates.size()&&DateOf(candidates[position])==DateOf(current))++position;
+        if(!wrap){if(atCurrent&&direction>0)position=(position+1)%candidates.size();else if(direction<0)position=position?position-1:candidates.size()-1;}
+        for(size_t attempt=0;;++attempt){
+            try {ApplySequenceRecord(candidates[position],position,config.mode);break;}
+            catch(const UnreadableGalleryImage&){if(attempt+1>=candidates.size())throw;
+                position=direction<0?(position?position-1:candidates.size()-1):(position+1)%candidates.size();}
         }
+        if(wrap)sequence=std::move(nextSequence);
         SaveConfig();
         return true;
     }
@@ -748,9 +862,8 @@ struct ProductBackend::Impl {
         } else RefreshSelectedImage();
     }
 
-    ProductSnapshot Initialize(const std::wstring& runtimeText, const std::wstring& dataRootText,
-                              const std::wstring& configText, bool testing, HANDLE cancelEvent,
-                              const std::wstring& proxyText) {
+    ProductSnapshot PrepareInitialize(const std::wstring& runtimeText,const std::wstring& dataRootText,const std::wstring& configText,bool testing,HANDLE cancelEvent,const std::wstring& proxyText) {
+        PerformanceTrace trace("startup_config_current");
         if (ownerThread && ownerThread != GetCurrentThreadId())
             Fail(L"ProductBackend must stay on its original worker thread");
         if (initialized || libraryOpen) Fail(L"ProductBackend is already initialized");
@@ -770,7 +883,7 @@ struct ProductBackend::Impl {
         EnsureDirectory(dataRoot / L"work");
         config = {}; config.cbSize = sizeof(config);
         CheckPlatform(SWP_LoadConfig(configPath.c_str(), &config), L"Loading StoutWall.cfg");
-        autoRunPreference = ReadAutoRunPreference(configPath);
+        ReadAutoRun();
         if (config.galleryDir[0]) {
             const auto configuredGallery = fs::path(config.galleryDir).lexically_normal();
             if (configuredGallery.is_absolute() && (!testMode || IsWithin(dataRoot, configuredGallery)))
@@ -782,9 +895,19 @@ struct ProductBackend::Impl {
         if (config.source < SWN_GLOBAL || config.source > SWN_CUSTOM) config.source = SWN_CN;
         if (config.currentWall.size > 4) config.currentWall.size = 0;
         Put(config.galleryDir, galleryDir.wstring(), L"galleryDir");
+        SetCurrentFromDiskConfigImmediate();
+        initializationPending=true;
+        return MakeSnapshot(L"Loading gallery index");
+    }
+
+    ProductSnapshot CompleteInitialization() {
+        PerformanceTrace trace("index_ready");
+        if(!ownerThread||ownerThread!=GetCurrentThreadId()||!initializationPending)Fail(L"Initialization is not pending on this worker");
+        uint64_t fingerprint=0;recordCacheEligible=GalleryFingerprint(galleryDir,fingerprint);recordCacheFingerprint=recordCacheEligible?fingerprint:0;
         CheckLibrary(Library_OpenW(runtime.c_str(), galleryDir.c_str(), 1), L"Opening gallery and releasing GalleryBase");
-        libraryOpen = true;
+        libraryOpen = true;lastLibraryUse=GetTickCount64();
         LoadRecords(); browseFavoritesOnly = false;
+        CloseLibraryAndSaveCache();
         SetCurrentFromDiskConfig();
         std::wstring message = L"Gallery and configuration loaded";
         if (config.mode == SWP_DAILY) {
@@ -826,9 +949,13 @@ struct ProductBackend::Impl {
             SelectBrowse(exists ? initialSelection : DateOf(allRecords.front()));
         }
         RefreshSelectedImage(); UpdateInterval(); SaveConfig();
-        initialized = true;
-        return MakeSnapshot(message);
+        initialized = true;initializationPending=false;
+        CloseLibraryAndSaveCache();
+        EnsureLibraryOpen();
+        auto snapshot=MakeSnapshot(message);lastLibraryUse=GetTickCount64();return snapshot;
     }
+
+    ProductSnapshot Initialize(const std::wstring& runtimeText,const std::wstring& dataRootText,const std::wstring& configText,bool testing,HANDLE cancelEvent,const std::wstring& proxyText){PrepareInitialize(runtimeText,dataRootText,configText,testing,cancelEvent,proxyText);return CompleteInitialization();}
 
     ProductSnapshot Execute(const ProductRequest& request) {
         CheckThread(request.action == ProductAction::Shutdown);
@@ -836,10 +963,12 @@ struct ProductBackend::Impl {
             if (libraryOpen) {
                 CheckLibrary(Library_Close(), L"Closing gallery");
                 libraryOpen = false;
+                SaveRecordCache();
             }
             initialized = false;
             return MakeSnapshot(L"Gallery closed");
         }
+        EnsureLibraryOpen();
         std::wstring message;
         switch (request.action) {
         case ProductAction::Initialize:
@@ -862,7 +991,9 @@ struct ProductBackend::Impl {
                 if (!found) Fail(L"Current wallpaper could not be added to the gallery");
             }
             CheckLibrary(Library_SetFavorite(record.date, record.favorite ? 0 : 1), L"Changing current favorite");
-            LoadRecords(); record = FindRecord(Get(current.date), found);
+            record.favorite=record.favorite?0:1;
+            for(auto& r:allRecords)if(DateOf(r)==DateOf(record))r.favorite=record.favorite;
+            recordsDirty=true;
             current.favorite = record.favorite; config.currentWall.favorite = static_cast<DWORD>(record.favorite);
             if (hasSelected && selectedDate == Get(record.date)) RefreshSelectedImage();
             RebuildSequence(); UpdateBrowseSelection(); UpdateInterval(); SaveConfig();
@@ -930,10 +1061,22 @@ struct ProductBackend::Impl {
         }
         case ProductAction::AutoRun:
             if (request.value != 0 && request.value != 1) Fail(L"AutoRun preference value must be 0 or 1");
-            WriteAutoRunPreference(configPath, request.value != 0);
-            autoRunPreference = request.value != 0;
-            message = autoRunPreference ? L"AutoRun preference saved; no operating-system startup entry was changed"
-                                        : L"AutoRun preference cleared; no operating-system startup entry was changed";
+            if (testMode) {
+                WriteAutoRunPreference(configPath, request.value != 0);
+                autoRunPreference = request.value != 0;
+            } else {
+                // A stale pre-implementation INI preference must not silently
+                // opt the user into startup. The registry is authoritative.
+                CheckPlatform(StartupRegistration((runtime / L"StoutWall.exe").wstring()).Set(request.value != 0),
+                    L"Updating current-user startup registration");
+                ReadAutoRun();
+                CheckPlatform(autoRunError, L"Reading current-user startup registration");
+                if (autoRunPreference != (request.value != 0)) Fail(L"Startup registration changed concurrently");
+            }
+            message = autoRunPreference ? L"Current-user startup enabled" : L"Current-user startup disabled";
+            break;
+        case ProductAction::RefreshAutoRun:
+            ReadAutoRun(); message = L"Startup registration refreshed";
             break;
         case ProductAction::Random:
             if (request.value != 0 && request.value != 1) Fail(L"Random value must be 0 or 1");
@@ -955,6 +1098,16 @@ struct ProductBackend::Impl {
                 message = L"Wallpaper sequence reshuffled";
             }
             break;
+        case ProductAction::BrowseSize:
+            if(request.value<0||request.value>4)Fail(L"Browse size must be 0..4");
+            browseSize=request.value;RefreshSelectedImage();message=L"Gallery preview size changed";break;
+        case ProductAction::ReloadLibrary:
+            CheckLibrary(Library_Close(),L"Closing gallery for refresh");libraryOpen=false;
+            // Explicit refresh always reads DLL records, even when a cache exists.
+            recordCacheEligible=false;
+            CheckLibrary(Library_OpenW(runtime.c_str(),galleryDir.c_str(),0),L"Reopening gallery");libraryOpen=true;
+            ClearImageCache();LoadRecords();RebuildSequence();UpdateBrowseSelection();
+            message=L"Gallery reloaded";break;
         case ProductAction::BrowseSelect: {
             if (!request.text.empty()) SelectBrowse(request.text);
             else {
@@ -972,7 +1125,8 @@ struct ProductBackend::Impl {
         case ProductAction::BrowseFavorite: {
             if (!hasSelected) Fail(L"Select a gallery record before changing its favorite status");
             CheckLibrary(Library_SetFavorite(selected.date, selected.favorite ? 0 : 1), L"Changing preview favorite");
-            LoadRecords(); bool found = false; selected = FindRecord(selectedDate, found);
+            for(auto& r:allRecords)if(DateOf(r)==selectedDate)r.favorite=selected.favorite?0:1;
+            recordsDirty=true;bool found = false; selected = FindRecord(selectedDate, found);
             if (!found) Fail(L"Selected gallery record disappeared");
             if (hasCurrent && Get(current.date) == selectedDate) {
                 current.favorite = selected.favorite;
@@ -987,7 +1141,9 @@ struct ProductBackend::Impl {
             if (allRecords.size() <= 2) Fail(L"The gallery must retain at least two records");
             CheckLibrary(Library_Delete(selected.date), L"Deleting gallery record");
             ClearImageCache();
-            LoadRecords();
+            const auto deleted=selectedDate;
+            allRecords.erase(std::remove_if(allRecords.begin(),allRecords.end(),[&](const SWL_Record& r){return DateOf(r)==deleted;}),allRecords.end());
+            recordsDirty=true;
             selectedDate.clear(); hasSelected = false; selectedImage.clear();
             RebuildSequence();
             UpdateBrowseSelection(); UpdateInterval(); SaveConfig();
@@ -1001,7 +1157,8 @@ struct ProductBackend::Impl {
                                : L"Preview applied as the current wallpaper";
             break;
         case ProductAction::ClearFavorites:
-            CheckLibrary(Library_ClearFavorites(), L"Clearing favorites"); LoadRecords();
+            CheckLibrary(Library_ClearFavorites(), L"Clearing favorites");
+            for(auto& record:allRecords)record.favorite=0;recordsDirty=true;
             if (hasCurrent) { current.favorite = 0; config.currentWall.favorite = 0; }
             if (config.mode == SWP_FAVORITES) config.mode = SWP_GALLERY;
             RebuildSequence(); UpdateBrowseSelection(); UpdateInterval(); SaveConfig();
@@ -1103,16 +1260,33 @@ struct ProductBackend::Impl {
             Fail(L"Invalid action dispatch");
         }
         status = message;
+        if(recordsDirty)CloseLibraryAndSaveCache();
         RefreshSelectedImage(); UpdateInterval();
-        return MakeSnapshot(message);
+        auto snapshot=MakeSnapshot(message);lastLibraryUse=GetTickCount64();return snapshot;
     }
+    bool CloseIfIdle(DWORD idleMs){CheckThread();if(!libraryOpen||GetTickCount64()-lastLibraryUse<idleMs)return false;CloseLibraryAndSaveCache();return true;}
 };
+
+void ProductBackend::PrefetchNext() {
+    auto& b=*impl_;b.CheckThread();if(b.config.mode==SWP_DAILY||b.sequence.size()<2)return;
+    try {
+        if(b.cancel&&WaitForSingleObject(b.cancel,0)==WAIT_OBJECT_0)return;
+        const auto& next=b.sequence[(b.sequencePosition+1)%b.sequence.size()];
+        b.GetImage(DateOf(next),LibrarySizeIndex(b.config.currentWall.size));
+        if(b.config.currentWall.size==SWN_UHD)b.GetImage(DateOf(next),LibrarySizeIndex(SWN_1920x1080));
+    }catch(...){} // a missing next image never invalidates the current one
+}
+std::wstring ProductBackend::PrefetchNextPreview(){auto& b=*impl_;b.CheckThread();if(b.config.mode==SWP_DAILY||b.sequence.size()<2)return {};try{if(b.cancel&&WaitForSingleObject(b.cancel,0)==WAIT_OBJECT_0)return {};const auto& next=b.sequence[(b.sequencePosition+1)%b.sequence.size()];const auto date=DateOf(next);const DWORD index=b.config.currentWall.size==SWN_UHD?LibrarySizeIndex(SWN_1920x1080):LibrarySizeIndex(b.config.currentWall.size);b.GetImage(date,index);return date;}catch(...){return {};}}
+void ProductBackend::PrefetchNextOriginal(const std::wstring& expectedDate){auto& b=*impl_;b.CheckThread();if(expectedDate.empty()||b.config.currentWall.size!=SWN_UHD||b.config.mode==SWP_DAILY||b.sequence.size()<2)return;try{if(b.cancel&&WaitForSingleObject(b.cancel,0)==WAIT_OBJECT_0)return;const auto& next=b.sequence[(b.sequencePosition+1)%b.sequence.size()];if(DateOf(next)!=expectedDate)return;b.GetImage(expectedDate,LibrarySizeIndex(SWN_UHD));}catch(...){}}
+std::vector<unsigned char> ProductBackend::ReadPreview(const std::wstring& date,DWORD uiSize){auto& b=*impl_;b.CheckThread();if(uiSize>4)Fail(L"Invalid preview size");const DWORD displaySize=uiSize==SWN_UHD?SWN_1920x1080:uiSize;return b.GetImage(date,LibrarySizeIndex(displaySize));}
+bool ProductBackend::CloseLibraryIfIdle(DWORD idleMs){return impl_->CloseIfIdle(idleMs);}
 
 ProductBackend::ProductBackend() : impl_(new Impl()) {}
 ProductBackend::~ProductBackend() {
     if (impl_ && impl_->libraryOpen && impl_->ownerThread == GetCurrentThreadId()) {
         Library_Close();
         impl_->libraryOpen = false;
+        if(impl_->initialized)impl_->SaveRecordCache();
     }
     delete impl_;
 }
@@ -1130,6 +1304,8 @@ ProductSnapshot ProductBackend::Initialize(const std::wstring& runtime, const st
         throw;
     }
 }
+ProductSnapshot ProductBackend::InitializeImmediate(const std::wstring& runtime,const std::wstring& dataRoot,const std::wstring& configPath,bool testMode,HANDLE cancel,const std::wstring& proxy){try{return impl_->PrepareInitialize(runtime,dataRoot,configPath,testMode,cancel,proxy);}catch(...){if(impl_->libraryOpen&&impl_->ownerThread==GetCurrentThreadId()){Library_Close();impl_->libraryOpen=false;}impl_->initializationPending=false;throw;}}
+ProductSnapshot ProductBackend::CompleteInitialization(){try{return impl_->CompleteInitialization();}catch(...){if(impl_->libraryOpen&&impl_->ownerThread==GetCurrentThreadId()){Library_Close();impl_->libraryOpen=false;}impl_->initialized=false;impl_->initializationPending=false;throw;}}
 
 ProductSnapshot ProductBackend::Execute(const ProductRequest& request) {
     return impl_->Execute(request);

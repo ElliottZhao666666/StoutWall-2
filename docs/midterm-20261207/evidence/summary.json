@@ -1,0 +1,26 @@
+{
+  "ui-core-results.log": {
+    "counts": {
+      "PASS": 133,
+      "LIMIT": 1,
+      "RESULT": 1
+    },
+    "nul_bytes": 0
+  },
+  "ui-refinement-results.log": {
+    "counts": {
+      "PASS": 68,
+      "RESULT": 1
+    },
+    "nul_bytes": 0
+  },
+  "startup-native-final.log": {
+    "counts": {
+      "PASS": 32,
+      "RESULT": 1
+    },
+    "nul_bytes": 0
+  },
+  "artifact_checks": 156,
+  "pe_passed": true
+}

@@ -1,0 +1,1390 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StoutWall UI修整与完整验收 20261201</title><style>
+    :root{color-scheme:light}*{box-sizing:border-box}body{margin:0;color:#1b1e21;background:#f6f6f4;font:15px/1.8 "Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif}
+    main{max-width:1180px;margin:auto;padding:32px 28px 80px}h1{font-size:28px;line-height:1.45;margin:10px 0 24px}h2{font-size:21px;margin:46px 0 18px;padding-bottom:10px;border-bottom:1px solid #ddd}h3{font-size:17px;margin:30px 0 12px}
+    a{color:#2b7a62;text-decoration:underline;text-underline-offset:3px}p{margin:12px 0}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;line-height:1.7;margin:18px 0}th,td{border:1px solid #d7d9d4;text-align:left;padding:8px;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}th{background:#e9ece6}tr:nth-child(even) td{background:#fafaf8}
+    code{font:11px/1.6 Consolas,"Microsoft YaHei",monospace;background:#eaece7;padding:2px 3px;overflow-wrap:anywhere;word-break:break-word}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eaece7;padding:15px;line-height:1.65}pre code{padding:0}.table-scroll{overflow-x:auto}.shot img{display:block;max-width:100%;height:auto;margin:12px 0;border:1px solid #d7d9d4}.shot{margin:28px 0 50px;padding-top:6px}nav{border:1px solid #ddd;background:#fff;padding:18px 24px;margin:24px 0}nav ul{margin:0;padding-left:20px}.shot figcaption{font-size:12px;color:#636a73}.footer{font-size:12px;color:#636a73;margin-top:40px}
+    @media print{@page{size:A4 portrait;margin:13mm 12mm 15mm}body{background:white;font-size:9pt;line-height:1.65;print-color-adjust:exact;-webkit-print-color-adjust:exact}main{max-width:none;padding:0}h1{font-size:21pt}h2{font-size:15pt;break-after:avoid;margin-top:20pt}h3{font-size:12pt;break-after:avoid}p{orphans:3;widows:3}table{font-size:7.8pt;line-height:1.55}th,td{padding:5pt}tr{break-inside:avoid}thead{display:table-header-group}code{font-size:7pt}nav{display:none}.shot{break-before:page;break-inside:avoid;margin:0;padding:0}.shot h3{margin:0 0 10pt}.shot img{max-width:100%;max-height:223mm;width:auto;height:auto;object-fit:contain;object-position:left top;margin:8pt 0}.shot figcaption{font-size:8pt}.footer{font-size:8pt}a{color:#245d4c;text-decoration:none}}
+    </style></head><body><main><nav><strong>报告目录</strong><ul><li><a href="#1">1. 交付结论与阅读方法</a></li><li><a href="#2">2. 本轮逐项变更与源码证据</a></li><li><a href="#3">3. 切换桌面壁纸的官方接口与淡入淡出边界</a></li><li><a href="#4">4. 加载过慢：根因、修改与定量对比</a></li><li><a href="#5-x86">5. 真实图库压力、x86内存与数据保护</a></li><li><a href="#6">6. 深度功能复核矩阵</a></li><li><a href="#7-dpiwindows-7">7. 设备资源、DPI与Windows 7硬兼容</a></li><li><a href="#8">8. 资源、构建与运行包体积</a></li><li><a href="#9">9. 工程模块与复现入口</a></li><li><a href="#10">10. 未闭环项目与建议优先级</a></li><li><a href="#11">11. 验证材料索引与使用说明</a></li><li><a href="#12-68">12. 全部页面与状态图录（68张）</a></li></ul></nav><h1 id="stoutwall-1192611bui">StoutWall 1.1.9.2611B：UI修整、性能排查与功能验收报告</h1>
+<p>2026-12-01 · PE四段版本1.1.9.2611 · x86 · Windows 7 SP1兼容目标</p>
+<p>本报告对应本轮源码和最终运行包，覆盖按钮布局、模式说明、菜单、五尺寸、图库和切图性能、故障兜底及完整页面图录。本轮未提交或推送Git。文中的“通过”仅指明确列出的验证层级。</p>
+<h2 id="1">1. 交付结论与阅读方法</h2>
+<p>已完成本轮截图批注涉及的UI调整，并优化兼容层上方的读取、缓存和预取实现；保留gallery.dll及DDT/EDT格式。主窗560×620 DIP、工作台1040×660 DIP和原有固定模态窗口保持，继续采用Direct2D 1.0 + DirectWrite 1.0。新增手机尺寸选项是按本轮最新要求恢复，不引入窄屏窗口或竖向卡片布局。</p>
+<p>建议先读第2节变更清单、第4节性能数据及第10节未闭环项目，再打开第12节全部实机帧图录。HTML与PDF为同一份报告；单文件HTML内嵌所有截图，便于直接转交。源代码定位均为生成报告时的仓库相对路径和1起始行号。</p>
+<table>
+<thead>
+<tr>
+<th>交付项</th>
+<th>内容 / 结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>运行包</td>
+<td>StoutWall-1.1.9.2611B-UI-20261201.zip；完整解压后运行；另附隔离查看入口</td>
+</tr>
+<tr>
+<td>版本核验</td>
+<td>从最终EXE的VERSIONINFO实际读取：产品1.1.9.2611B，文件1.1.9.2611</td>
+</tr>
+<tr>
+<td>全量构建</td>
+<td>/W4 /WX，编译和链接0 warning；日志evidence/build.log</td>
+</tr>
+<tr>
+<td>界面回归</td>
+<td>核心112项 / 专项68项 / 真实图库副本49项；共68张实际程序帧截图</td>
+</tr>
+<tr>
+<td>独立产物审查</td>
+<td>109项通过；PE、固定DIP、图标、业务资源像素等验证；与UI检查存在覆盖交集，不重复计为独立业务功能</td>
+</tr>
+<tr>
+<td>业务与在线链路</td>
+<td>backend、theme、preview、三源15张原图、真实在线五尺寸入库收藏导出均通过</td>
+</tr>
+<tr>
+<td>原图库保护</td>
+<td>D盘560个文件，1,408,936,386 B；无新增/缺失/内容或mtime变化</td>
+</tr>
+<tr>
+<td>仍需后续验收</td>
+<td>应用缓存冷态仍约15.4秒；真实D库独占打开-3；实际桌面动画、物理输入、Win7、多屏和RDP尚未闭环</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2">2. 本轮逐项变更与源码证据</h2>
+<table>
+<thead>
+<tr>
+<th>用户问题 / 要求</th>
+<th>本轮实现</th>
+<th>精确位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>图标文字偏左、尾部空白</td>
+<td>用DWrite实际测宽，图标+6DIP间距+文字作为整体居中；按钮按现有固定窗口收紧。普通操作按钮统一走同一原语</td>
+<td><code>src/ui/UiPrimitives.cpp:33</code></td>
+</tr>
+<tr>
+<td>下拉列表过宽</td>
+<td>按标题/副文实际测宽，160–420DIP限宽并受工作区限制；格式名称和扩展名分行。下拉项目保持常规左对齐，箭头/勾选独立对齐</td>
+<td><code>src/ui/UiPopup.cpp:61</code></td>
+</tr>
+<tr>
+<td>首页规格角标</td>
+<td>文本实测宽+两侧8DIP留白，居中显示；手机规格完整显示</td>
+<td><code>src/ui/MainWindow.cpp:22</code></td>
+</tr>
+<tr>
+<td>每日模式不需要上一张/下一张</td>
+<td>首页与托盘均不绘制；图库/收藏按实际数量控制可用性</td>
+<td><code>src/ui/MainWindow.cpp:33</code>；<code>src/ui/UiApp.cpp:143</code></td>
+</tr>
+<tr>
+<td>模式名称与设置一致</td>
+<td>统一为每日一图模式、壁纸库模式、收藏模式；首页同时显示图标、名称、箭头</td>
+<td><code>src/ui/UiApp.hpp:12</code></td>
+</tr>
+<tr>
+<td>暂停后黄色实心播放图标</td>
+<td>增加Fluent Play Regular透明图标，用空心播放轮廓和柔和选中底色，取消黄色实心效果</td>
+<td><code>src/ui/MainWindow.cpp:34</code></td>
+</tr>
+<tr>
+<td>新增三模式说明</td>
+<td>设置运行模式旁Info图标；悬停显示三行简述，点击打开三模式介绍；弹窗前关闭菜单与Tooltip</td>
+<td><code>src/ui/MainWindow.cpp:48</code>；<code>src/ui/MainWindow.cpp:83</code></td>
+</tr>
+<tr>
+<td>所有尺寸缺少1080×1920</td>
+<td>统一五尺寸数组接入桌面、工作台、主题与原图导出；4K界面显示仍限1080p；手机图在横框内完整contain</td>
+<td><code>src/ui/UiApp.hpp:10</code></td>
+</tr>
+<tr>
+<td>工作台详情松散</td>
+<td>title/description/作者/日期/thID按实际测高连续排布；长文本内部滚动；版权入口可点并显示完整链接提示；无来源字段</td>
+<td><code>src/ui/WorkbenchWindow.cpp:32</code></td>
+</tr>
+<tr>
+<td>独立浏览尺寸</td>
+<td>仅改变工作台显示源，不改桌面应用尺寸；原图主导出按工作台所选尺寸</td>
+<td><code>src/ui/WorkbenchWindow.cpp:48</code></td>
+</tr>
+<tr>
+<td>主题格式/颜色/文案</td>
+<td>格式菜单紧凑，旧版18色名称恢复；现代/兼容颜色标签联动；深色选项简写深色模式；保存路径旁浏览保留</td>
+<td><code>src/ui/UiApp.hpp:14</code>；<code>src/ui/ModalDialogs.cpp:55</code></td>
+</tr>
+<tr>
+<td>托盘顶部信息不全</td>
+<td>标题、©作者、description三行，顶部可开版权页，整体适当加宽并受屏幕工作区限制</td>
+<td><code>src/ui/UiApp.cpp:141</code></td>
+</tr>
+<tr>
+<td>三模式收入子菜单</td>
+<td>真正二级D2D菜单，左右键进入/返回，Esc/外点/失焦关闭；无关闭本菜单历史补丁</td>
+<td><code>src/ui/UiPopup.cpp:79</code></td>
+</tr>
+<tr>
+<td>打开主窗口图标</td>
+<td>改用Fluent Window Regular，不再用图片图标</td>
+<td><code>src/ui/UiApp.cpp:150</code></td>
+</tr>
+<tr>
+<td>刷新工作台效果可疑</td>
+<td>改为后端关闭/重开并重新读取索引，重建序列与预览，不仅清UI位图</td>
+<td><code>src/ProductBackend.cpp:1030</code></td>
+</tr>
+<tr>
+<td>损坏项会显示上一张图</td>
+<td>后端损坏选择返回空显示源，Frame清掉旧解码帧；首页给出预览暂不可用。显式应用失败保留当前，自动轮播有界跳过</td>
+<td><code>src/ui/UiApp.cpp:39</code>；<code>src/ui/MainWindow.cpp:18</code></td>
+</tr>
+</tbody>
+</table>
+<p>所有按钮并未改成内容决定整个窗口的流式布局：固定DIP窗口内按语义给定宽度，按钮内容整体居中；菜单与角标按实际文字宽度自适应。表单值、列表项、复选文字和正文按阅读习惯左对齐。模式信息Tooltip高度按三行内容扩展，避免把三种模式挤进26DIP单行。</p>
+<h2 id="3">3. 切换桌面壁纸的官方接口与淡入淡出边界</h2>
+<p>正式路径位于<code>src/Platform.cpp:192</code>：验证文件后运行时激活DesktopWallpaper COM，使用IDesktopWallpaper::SetWallpaper(NULL, path)；接口不存在或调用失败则回退SystemParametersInfoW(SPI_SETDESKWALLPAPER)。没有静态导入Win8新入口，也未改变Win7编译目标。</p>
+<p>必须区别“使用官方多显示器/幻灯片接口提供的SetWallpaper”与“把整个播放列表交给Windows自动计时”：本轮采用前者，仍由StoutWall维护唯一调度器、暂停状态、顺序和收藏筛选；没有调用SetSlideshow/SetSlideshowOptions另起系统轮播。否则会产生软件暂停但系统继续换图、随机顺序与当前元信息不同步等双调度风险。</p>
+<p>为避免Shell按固定文件名复用旧图，<code>src/ProductBackend.cpp:563</code>使用原JPEG内容哈希生成不可变路径，保留最近8个准备文件；兼容保存文件Current_Wall.jpg仍在。同图同尺寸同字节不重复写/应用。</p>
+<p>微软官方文档明确SetWallpaper的最低客户端为Windows 8，NULL monitorID作用于全部显示器；SetSlideshow则设置一个图像集合。所查文档没有承诺SetWallpaper必定播放淡入淡出，因此不能把接口切换等同于动画已验收。此次未在真实桌面上确认过渡动画，Windows视觉效果、Shell状态等影响也未做对照，留待手动验收。</p>
+<p>官方资料（2026-12-01核对）：<a href="https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-idesktopwallpaper-setwallpaper">SetWallpaper</a>、<a href="https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-idesktopwallpaper-setslideshow">SetSlideshow</a>、<a href="https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-idesktopwallpaper-setslideshowoptions">SetSlideshowOptions</a>。本节API行为来源于官方文档，实际应用链与回退路径为静态代码分析结论；本轮性能表不含真实桌面调用耗时。</p>
+<h2 id="4">4. 加载过慢：根因、修改与定量对比</h2>
+<h3 id="41">4.1 测试对象与统计口径</h3>
+<p>测试机Windows 10.0.26300；相同x86构建路线。真实图库来自D:/StoutWallGallery的完整字节副本：560个物理文件、1,408,936,386 B，其中557个DDT/EDT文件、1,408,503,516 B；gallery.dll实际索引275条。文件数量不等于有效壁纸数量。原库独占打开返回-3，未强制解除锁定、未停止用户程序，失败原因尚未进一步分离为权限或共享条件。</p>
+<p>“冷”均指新隔离数据根、应用缓存未建立，未清Windows文件缓存；“热”指相同运行/缓存已建立。下表是同机本轮一组前后结果，不是统计显著性结论，也不是磁盘硬件冷启动。性能基准与编译顺序执行，无并行编译干扰。工作台结构首帧与全部索引/图片就绪是不同指标。</p>
+<table>
+<thead>
+<tr>
+<th>真实275条压力指标</th>
+<th>修改前</th>
+<th>修改后</th>
+<th>解释 / 样本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>后端初始化</td>
+<td>31,692.259 ms</td>
+<td>15,424.904 ms</td>
+<td>应用缓存冷态；单次，缩短约51.3%，仍偏慢</td>
+</tr>
+<tr>
+<td>缓存重开初始化</td>
+<td>无同口径值</td>
+<td>232.241 ms</td>
+<td>单次；缓存必须在兼容层关闭后才能可靠建立</td>
+</tr>
+<tr>
+<td>单记录元数据P50 / P95</td>
+<td>93.570 / 176.986 ms</td>
+<td>58.685 / 99.732 ms</td>
+<td>275条；减少DLL字段调用次数</td>
+</tr>
+<tr>
+<td>1080p源提取P50 / P95</td>
+<td>44.055 / 61.302 ms</td>
+<td>46.611 / 59.758 ms</td>
+<td>275条；原兼容层提取无实质提速</td>
+</tr>
+<tr>
+<td>冷UHD下一张P50 / P95</td>
+<td>847.781 / 1,267.104 ms</td>
+<td>717.258 / 1,042.642 ms</td>
+<td>24次；no_desktop，不含实际Shell应用</td>
+</tr>
+<tr>
+<td>预取完成后UHD下一张P50 / P95</td>
+<td>无同口径值</td>
+<td>23.425 / 27.665 ms</td>
+<td>24次；最大仍1,039.158ms，不能只报告中位数</td>
+</tr>
+<tr>
+<td>预取本身P50 / P95</td>
+<td>无</td>
+<td>1,009.203 / 1,176.940 ms</td>
+<td>24次；成本移到提前准备，未凭空消失</td>
+</tr>
+<tr>
+<td>暂停操作P50 / P95</td>
+<td>7.963 / 9.405 ms</td>
+<td>8.339 / 10.335 ms</td>
+<td>12次；无显著改善宣称</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>真实库preview基准</th>
+<th>修改前</th>
+<th>修改后</th>
+<th>口径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>首次进入图库模式</td>
+<td>1,161.205 ms</td>
+<td>836.267 ms</td>
+<td>同工具单次，含原图读取；不等于骨架首帧</td>
+</tr>
+<tr>
+<td>热切图库模式P50 / P95</td>
+<td>33.070 / 55.236 ms</td>
+<td>16.250 / 18.815 ms</td>
+<td>15次</td>
+</tr>
+<tr>
+<td>热选中预览P50 / P95</td>
+<td>4.795 / 8.135 ms</td>
+<td>3.183 / 3.667 ms</td>
+<td>25次</td>
+</tr>
+<tr>
+<td>1080p显示源解码P50 / P95</td>
+<td>17.939 / 18.846 ms</td>
+<td>16.610 / 17.525 ms</td>
+<td>15次；像素8,294,400 B</td>
+</tr>
+<tr>
+<td>UHD原图解码P50 / P95</td>
+<td>74.298 / 83.268 ms</td>
+<td>62.130 / 67.521 ms</td>
+<td>15次；仅基准对照，界面仍用显示源</td>
+</tr>
+<tr>
+<td>进程首个主窗创建+首绘</td>
+<td>943.177 ms</td>
+<td>566.704 ms</td>
+<td>单次，含首个D2D设备等冷开销</td>
+</tr>
+<tr>
+<td>主窗后工作台结构首帧</td>
+<td>35.293 ms</td>
+<td>34.226 ms</td>
+<td>单次；不包含全部后端初始化/缩略图到齐</td>
+</tr>
+<tr>
+<td>查看器复用帧首绘</td>
+<td>43.036 ms</td>
+<td>22.767 ms</td>
+<td>单次；并非重新解码4K原图</td>
+</tr>
+<tr>
+<td>查看器模式重绘P50 / P95</td>
+<td>1.297 / 3.542 ms</td>
+<td>0.412 / 0.964 ms</td>
+<td>40次，保留ID2D1Bitmap</td>
+</tr>
+</tbody>
+</table>
+<p>原前置审计中的407.7ms查看器首绘和10.86ms模式重绘属于更早的渲染路径，不与本轮修改前真实HWND基准混用。本表把本轮baseline与final原样对照，完整日志见evidence/pressure-baseline.log、pressure-verified.log、baseline-real.log、preview-real-final.log。压力后端峰值工作集104,841,216 B；真实库UI滚动峰值156,762,112 B，属于不同进程/场景，不能互作同口径峰值。</p>
+<h3 id="42">4.2 调用链与瓶颈定位</h3>
+<table>
+<thead>
+<tr>
+<th>问题与真实原因</th>
+<th>调用链 / 证据</th>
+<th>本轮措施与剩余成本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>冷读索引：每条记录的字段经gallery.dll逐次取出，调用成本远大于UI绘制</td>
+<td>Initialize → LoadRecords → Library_GetRecord → Field；<code>src/Library.cpp:87</code>；<code>src/ProductBackend.cpp:358</code></td>
+<td>常见字段用8192B栈缓冲单次读，长字段不足才扩容重试；不再每字段先询长度再读取。冷读275条仍约15秒</td>
+</tr>
+<tr>
+<td>修改收藏等原先可能触发全库重读</td>
+<td><code>src/ProductBackend.cpp:920</code>；<code>src/ProductBackend.cpp:654</code></td>
+<td>收藏/删除/清收藏增量更新内存记录；新入库校验数量和末条再追加，否则回退全读</td>
+</tr>
+<tr>
+<td>重复选中/切图反复从EDT提取同原图</td>
+<td><code>src/ProductBackend.cpp:387</code>；<code>src/OriginalImageCache.hpp:14</code></td>
+<td>原JPEG内存16MiB+磁盘128MiB缓存，路径/日期/尺寸/源EDT大小mtime构成key，checksum/长度校验；原图不重编码</td>
+</tr>
+<tr>
+<td>下一张既要读4K原图又要读显示源</td>
+<td><code>src/ProductBackend.cpp:1195</code>；<code>src/ui/UiApp.cpp:91</code></td>
+<td>在同一兼容层线程提前准备下一张原尺寸和1080p；单次DLL调用不可抢占，提前连续点击仍可能排队</td>
+</tr>
+<tr>
+<td>UI快照重复昂贵查找/提取</td>
+<td><code>src/ui/UiApp.cpp:41</code>；<code>src/ProductBackend.cpp:536</code></td>
+<td>后端快照直接给入库状态；按日期/尺寸缓存选中源；UI仅持有有限解码帧</td>
+</tr>
+<tr>
+<td>五尺寸联网入库串行等待</td>
+<td><code>src/ProductBackend.cpp:664</code></td>
+<td>最多固定5路下载，结束后回到同一DLL线程提交入库；真实线上完整收藏入库1,836.107ms，单次网络结果非上界</td>
+</tr>
+<tr>
+<td>查看器切模式不该重新上传位图</td>
+<td><code>src/ui/ViewerWindow.cpp:4</code></td>
+<td>复用已解码显示帧和保留bitmap，仅更新绘制矩阵/平铺brush；目标使用IMMEDIATELY</td>
+</tr>
+<tr>
+<td>损坏图片造成图片/元数据错配或轮播失败</td>
+<td><code>src/ProductBackend.cpp:543</code>；<code>src/ui/UiApp.cpp:39</code></td>
+<td>真实库20260826无法解码；清旧图、保留说明；显式应用失败不提交当前状态；轮播有界尝试跳过</td>
+</tr>
+</tbody>
+</table>
+<h3 id="43">4.3 缓存正确性与生命周期修正</h3>
+<p>本轮额外发现兼容层打开期间会独占DDT：若此时计算源指纹，元数据缓存实际上不能建立。已在<code>src/ProductBackend.cpp:850</code>将指纹读取放在Library_OpenW之前，在关闭后保存缓存；SaveRecordCache在libraryOpen时不写，Shutdown/析构完成关闭后才保存。首次资格只消费一次，显式ReloadLibrary始终重新读取DLL。</p>
+<p>缓存只存兼容层返回的SWL_Record，不解释或改写DDT/EDT。<code>src/GalleryMetadataCache.hpp:22</code>校验magic、记录尺寸、count≤8000、文件精确长度、所有DDT名称/内容指纹、payload checksum及定长字符串终止。坏缓存直接丢弃回到兼容层读取。原JPEG缓存也验证header/长度/checksum并用临时文件替换；缓存异常不会使原本可读的图库失效。后台集成测试覆盖截断缓存、收藏持久化、外部DDT变化、显式刷新和重开失效。</p>
+<h2 id="5-x86">5. 真实图库压力、x86内存与数据保护</h2>
+<h3 id="51">5.1 实测范围</h3>
+<p>真实源库未迁移、未清空、未改正式配置。完整副本执行275条元数据和显示源扫描、24次冷UHD切图、24次预取后切图、12次暂停、坏图恢复及重开；UI执行28次快速大幅滚动和反向返回、模拟150%/200%DPI、WM_DISPLAYCHANGE资源恢复、手机尺寸切换。UI流程约75.06秒，退出码0，49项检查通过。</p>
+<p>结束后重新对源D库全部560文件核对：新增0、缺失0、内容变化0、mtime变化0。证据evidence/original-gallery-before.json与original-gallery-content-check-final.json。UI截图里的275条/37收藏是副本当时状态，不是按EDT文件个数推算。</p>
+<table>
+<thead>
+<tr>
+<th>内存/磁盘项目</th>
+<th>数量与预算 / 实测值</th>
+<th>生命周期与说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>100%缩略像素</td>
+<td>264×148×4=156,288 B；64张约9.54MiB</td>
+<td>WIC先缩放到图卡物理像素；上传D2D后释放pending CPU缓冲</td>
+</tr>
+<tr>
+<td>200%缩略像素</td>
+<td>528×296×4=625,152 B；64张约38.16MiB</td>
+<td>实际解码保持源比例，可能差1行；48MiB和64张双阈LRU</td>
+</tr>
+<tr>
+<td>任务与过时代际</td>
+<td>每批最多2张；滚动改变generation</td>
+<td>尚未开始/已经完成的旧结果丢弃；正在DLL调用的单项无法强行中止</td>
+</tr>
+<tr>
+<td>1080p CPU显示帧</td>
+<td>8,294,400 B=7.91MiB/帧</td>
+<td>当前/选中/worker/查看器有限共享；为恢复保留有限帧，不声称所有CPU帧上传后均释放</td>
+</tr>
+<tr>
+<td>原JPEG RAM缓存</td>
+<td>16MiB目标预算</td>
+<td>压缩字节，独立于UI缩略图；当前原图与瞬时返回副本还会另占内存</td>
+</tr>
+<tr>
+<td>原JPEG磁盘缓存</td>
+<td>128MiB目标预算；单项接受上限64MiB</td>
+<td>磁盘LRU、原始字节，非进程RAM预算；删除失败等文件系统异常不承诺严格硬上限</td>
+</tr>
+<tr>
+<td>真实库滚动峰值工作集</td>
+<td>156,762,112 B = 149.50MiB</td>
+<td>75秒流程的OS进程峰值工作集</td>
+</tr>
+<tr>
+<td>真实库最大采样PrivateUsage</td>
+<td>113,938,432 B = 108.66MiB</td>
+<td>离散采样最大值，不是严格全程虚拟地址峰值</td>
+</tr>
+<tr>
+<td>地址空间</td>
+<td>/LARGEADDRESSAWARE未启用，仍按x86默认2GiB预算</td>
+<td>无升级x64；没有实测2000条独立图片叠加4K主题导出</td>
+</tr>
+</tbody>
+</table>
+<p>缩略图实现：<code>src/ui/UiIcons.cpp:30</code>的WIC Fant缩放；<code>src/ui/WorkbenchWindow.cpp:59</code>仅请求可见区，每批2张；<code>src/ui/WorkbenchWindow.cpp:58</code>校验generation；<code>src/ui/WorkbenchWindow.cpp:60</code>执行64张/48MiB双阈值；上传后reset pending。缓存预算只约束该缓存，不是全进程RSS或VA上界。</p>
+<h2 id="6">6. 深度功能复核矩阵</h2>
+<p>验证层级：B=真实后端集成（隔离夹具）；N=实际联网；U=真实程序中的场景驱动/消息命中及D2D帧；S=静态源码分析；M=仍需真实系统交互。U不是桌面鼠标自动化，也不能替代IME、浏览器和Shell验收。</p>
+<table>
+<thead>
+<tr>
+<th>功能 / 边界</th>
+<th>本轮结果</th>
+<th>层级 / 证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>三运行模式与空集合</td>
+<td>0/1条图库、稀疏收藏、空收藏拦截；拒绝后模式/单选态不残留</td>
+<td>B+U；backend-final.log；core-ui-results.log</td>
+</tr>
+<tr>
+<td>每日一图手动刷新</td>
+<td>真实当日元数据拉取成功；不自动保存时保持未入库；暂停不被显式刷新解除</td>
+<td>N+B；live-backend-final.log</td>
+</tr>
+<tr>
+<td>未入库收藏</td>
+<td>确认取消回滚由UI受控状态验证；真实收藏触发五尺寸入库，成功后才提交收藏/入库状态</td>
+<td>U+N+B；unimported-favorite；live-backend-final.log</td>
+</tr>
+<tr>
+<td>五尺寸与重复入库</td>
+<td>五尺寸全部导出逐字节一致；重复StoreLatest不增加条数</td>
+<td>N+B；live-backend-final.log</td>
+</tr>
+<tr>
+<td>暂停与轮播调度</td>
+<td>intervalMs=0；暂停tick不换图；更改模式/频率同步；显式动作不偷偷恢复自动计时</td>
+<td>B+U；backend-final.log；core-ui-results.log</td>
+</tr>
+<tr>
+<td>图库顺序/随机与收藏随机</td>
+<td>保留原随机序列语义；修正收藏必须随机及周期边界相邻重复；2收藏tick回归通过</td>
+<td>B；SequenceRandom及backend-final.log</td>
+</tr>
+<tr>
+<td>上一张/下一张</td>
+<td>每日隐藏；图库/收藏数量不足禁用；失败应用保留状态，坏项有界跳过</td>
+<td>B+U；pressure-verified.log、detail-ui-results.log</td>
+</tr>
+<tr>
+<td>图库当前桌面标记</td>
+<td>仅已入库当前壁纸标记，不设当前使用页签</td>
+<td>U+S；工作台截图与currentInLibrary快照</td>
+</tr>
+<tr>
+<td>工作台全部/收藏筛选</td>
+<td>不改全局模式；空筛选清空右侧选中，不残留旧详情</td>
+<td>B+U；empty-favorites截图与core-ui-results.log</td>
+</tr>
+<tr>
+<td>工作台收藏/删除/清空</td>
+<td>收藏提交后刷新；删除保留至少2条约束；两步危险确认，默认取消；清空只移除标记</td>
+<td>B+U；四张确认图、backend-final.log</td>
+</tr>
+<tr>
+<td>工作台应用壁纸</td>
+<td>必要时询问切换模式；失败不提交当前/配置；测试模式不改真实桌面</td>
+<td>B+U；backend-final.log；真实Shell为M</td>
+</tr>
+<tr>
+<td>五尺寸/全部原图导出</td>
+<td>当前预览尺寸主按钮导出，Split菜单额外规格和全部详情；尺寸/原字节保真</td>
+<td>B+U；backend/theme/live测试</td>
+</tr>
+<tr>
+<td>重新读取图库</td>
+<td>关闭重开DLL、重读外部修改、缓存失效、序列和选中更新</td>
+<td>B+U；新增backend CheckRefinement与refreshed-workbench</td>
+</tr>
+<tr>
+<td>三壁纸源测试</td>
+<td>三个公开源元数据成功、15种图像下载校验成功；UI测试入口异步返回</td>
+<td>N+B+U；network-live.log；实际源按钮延迟不作为总体上界</td>
+</tr>
+<tr>
+<td>网络超时/取消/失败保存</td>
+<td>本地代理拒绝、CONNECT/TLS停滞、期限、下载取消、旧目标保留；未断开宿主网络</td>
+<td>B；backend-final.log，网络不可用截图为受控提示</td>
+</tr>
+<tr>
+<td>主题包现代/兼容</td>
+<td>收藏×2格式×5尺寸参数/原图校验、整库UHD、单收藏、中文名、防覆盖、非法输入/坏归档/重试</td>
+<td>B；theme-verified.log</td>
+</tr>
+<tr>
+<td>主题UI与导出过程</td>
+<td>范围/格式/尺寸/间隔/填充/18色/联动/名称/路径/浏览；忙时锁输入，结果复核成品非空</td>
+<td>U+B+S；theme系列截图；目录浏览取消为S/M</td>
+</tr>
+<tr>
+<td>图库位置/迁移</td>
+<td>迁移冲突、源锁失败回滚、字节一致重试通过；本轮未实际迁移D库</td>
+<td>B+U；backend-final.log、gallery-location</td>
+</tr>
+<tr>
+<td>目录/文件选择取消</td>
+<td>选择返回空串立即return，保留原路径；系统对话框物理取消未操作</td>
+<td>S；ModalDialogs；M待验收</td>
+</tr>
+<tr>
+<td>明暗/强调色/对比度</td>
+<td>浅深/青瓷绿、系统能力裁剪、WCAG对比度断言、Interface.ini偏好</td>
+<td>U+S；preview基准、浅深截图；Win7能力为M</td>
+</tr>
+<tr>
+<td>字体/图标与旧品牌</td>
+<td>DWrite字体回退；旧花形图标；32个内嵌Fluent PNG，无图标字体依赖</td>
+<td>产物审查+S；109检查与resources明细</td>
+</tr>
+<tr>
+<td>快捷指令/帮助/反馈</td>
+<td>双二维码、复制链接、教程；反馈main@ybjun.com；隔离模式只记外链/复制日志</td>
+<td>U+S；ios/about截图；真实剪贴板/默认浏览器为M</td>
+</tr>
+<tr>
+<td>首启/首关/托盘驻留</td>
+<td>提示/偏好与First更新；主窗隐藏后托盘可唤起；托盘不可用保留主窗</td>
+<td>U+S；first-run、first-close、tray-hidden-menu</td>
+</tr>
+<tr>
+<td>托盘完整菜单</td>
+<td>顶部标题作者说明；每日隐藏前后；暂停/收藏/保存/刷新；三模式子菜单；主窗/退出</td>
+<td>U+S；detail/core截图，原生任务栏鼠标路径为M</td>
+</tr>
+<tr>
+<td>设置模式介绍</td>
+<td>Info命中、Tooltip绑定、点击说明、弹窗前清浮层；真实350ms悬停仍需鼠标验收</td>
+<td>U+S；detail-ui-results.log，mode-info-tooltip、mode-information</td>
+</tr>
+<tr>
+<td>查看器</td>
+<td>四显示模式、保留bitmap、淡隐、Esc/双击/右键、受控设备恢复</td>
+<td>U+S；preview-real-final.log；真实副屏和RDP为M</td>
+</tr>
+<tr>
+<td>工作线程异常</td>
+<td>bad_alloc后续任务可执行；UI入队失败/资源错误兜底</td>
+<td>B+S；backend-final.log；TaskRunner</td>
+</tr>
+<tr>
+<td>开机自启</td>
+<td>仅单个开关保存界面偏好；未写注册表/任务计划</td>
+<td>B+U+S；保持用户既定边界，不宣称系统自启机制已重做</td>
+</tr>
+<tr>
+<td>退出</td>
+<td>确认后停调度、停止worker、关闭DLL、保存缓存、移除托盘</td>
+<td>B+U+S；UI场景正常退出与cache重开</td>
+</tr>
+</tbody>
+</table>
+<p>不开放七日壁纸、主题手动选图和停用合集站；取消旧主题导出测试提示。未新增自启写入，不重写或反编译gallery.dll。本轮保持业务功能的同时允许优化ProductBackend/Library/Platform实现，因此不沿用上一轮“所有后端源码完全不变”的旧报告表述。</p>
+<h2 id="7-dpiwindows-7">7. 设备资源、DPI与Windows 7硬兼容</h2>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>当前证据</th>
+<th>结论边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>渲染基线</td>
+<td><code>src/ui/UiWindowBase.cpp:83</code>；UiIcons共享D2D/DWrite/WIC工厂</td>
+<td>ID2D1HwndRenderTarget、DWrite1.0、WIC；未引入DeviceContext/Effects/DirectComposition</td>
+</tr>
+<tr>
+<td>D2D资源丢失</td>
+<td><code>src/ui/UiWindowBase.cpp:91</code>；OnResourcesLost清图标/图刷/工作台cache/查看器bitmap</td>
+<td>受控WM_DISPLAYCHANGE/目标重建通过；不是实际RDP断连、锁屏和驱动重置验证</td>
+</tr>
+<tr>
+<td>DPI声明</td>
+<td>resources/app.manifest：PerMonitorV2,PerMonitor及dpiAware=true/pm</td>
+<td>Win7读取旧声明；真实系统兼容需要Win7运行测试</td>
+</tr>
+<tr>
+<td>DPI响应</td>
+<td><code>src/ui/UiWindowBase.cpp:108</code></td>
+<td>重设矩形/SetDpi、布局与Edit字体；125/150/200%消息模拟通过，未真实跨屏拖拽</td>
+</tr>
+<tr>
+<td>多显示器/托盘位置</td>
+<td>Viewer取触发窗口所在监视器rcMonitor；Popup限制rcWork并支持负坐标</td>
+<td>静态分析+受控布局；真实负坐标副屏、独立DPI任务栏为待验收</td>
+</tr>
+<tr>
+<td>系统新入口</td>
+<td>DPI、DWM深色/圆角/强调色等动态GetProcAddress；DesktopWallpaper运行时COM探测</td>
+<td>导入表黑名单通过，不等于全部Win7运行路径已认证</td>
+</tr>
+<tr>
+<td>字体与系统外观</td>
+<td>Microsoft YaHei UI → Microsoft YaHei → Segoe UI；旧系统不显示跟随系统项</td>
+<td>字体族选择/系统能力判断为S；Win7无DWM、服务器实际行为待实机</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8">8. 资源、构建与运行包体积</h2>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>字节</th>
+<th>MiB</th>
+<th>PE子系统</th>
+<th>静态导入审查</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>StoutWall.exe</td>
+<td>909,824</td>
+<td>0.868</td>
+<td>6.01</td>
+<td>x86；无动态CRT/黑名单新系统API</td>
+</tr>
+<tr>
+<td>assets.dll</td>
+<td>284,672</td>
+<td>0.271</td>
+<td>6.00</td>
+<td>x86；无动态CRT/黑名单新系统API</td>
+</tr>
+<tr>
+<td>gallery.dll</td>
+<td>815,104</td>
+<td>0.777</td>
+<td>4.00</td>
+<td>x86；无动态CRT/黑名单新系统API</td>
+</tr>
+<tr>
+<td>7za.exe</td>
+<td>949,248</td>
+<td>0.905</td>
+<td>6.01</td>
+<td>x86；无动态CRT/黑名单新系统API</td>
+</tr>
+<tr>
+<td>cabarc.exe</td>
+<td>114,688</td>
+<td>0.109</td>
+<td>4.00</td>
+<td>x86；无动态CRT/黑名单新系统API</td>
+</tr>
+</tbody>
+</table>
+<p>assets.dll现为284,672 B（278 KiB），32项Fluent图标+9项旧业务资产，共41项；小于400KB。旧9项已经以RGBA逐像素/ICO各帧比对无损压缩，本轮新增空心Play和Window两个图标及MIT许可。上一轮清理的历史源码/payload保持移除，不把本轮缓存新增误称为旧UI复刻线。</p>
+<table>
+<thead>
+<tr>
+<th>旧业务资源ID</th>
+<th>当前文件</th>
+<th>像素/格式</th>
+<th>旧字节 → 新字节</th>
+<th>核验</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IMG/icon</td>
+<td>product/legacy-icon.ico</td>
+<td>256×256 ICO</td>
+<td>432,254 → 51,860</td>
+<td>RGBA/ICO帧相等</td>
+</tr>
+<tr>
+<td>IMG/nopic</td>
+<td>product/legacy-1.png</td>
+<td>496×280 PNG</td>
+<td>8,680 → 8,680</td>
+<td>RGBA/ICO帧相等</td>
+</tr>
+<tr>
+<td>XML/_启动窗口/图片框EX5/扩展属性数据/0</td>
+<td>product/legacy-2.png</td>
+<td>177×178 PNG</td>
+<td>11,139 → 9,842</td>
+<td>RGBA/ICO帧相等</td>
+</tr>
+<tr>
+<td>XML/_启动窗口/图片框EX4/扩展属性数据/0</td>
+<td>product/legacy-3.png</td>
+<td>311×313 PNG</td>
+<td>71,321 → 57,294</td>
+<td>RGBA/ICO帧相等</td>
+</tr>
+<tr>
+<td>XML/_启动窗口/图片框EX3/扩展属性数据/0</td>
+<td>product/legacy-4.png</td>
+<td>1710×624 PNG</td>
+<td>4,268,298 → 112,452</td>
+<td>RGBA/ICO帧相等</td>
+</tr>
+<tr>
+<td>XML/_启动窗口/图片框EX2/扩展属性数据/0</td>
+<td>product/legacy-5.png</td>
+<td>256×256 PNG</td>
+<td>10,697 → 8,643</td>
+<td>RGBA/ICO帧相等</td>
+</tr>
+<tr>
+<td>XML/iOS窗口/图片框EX1/扩展属性数据/0</td>
+<td>product/legacy-6.png</td>
+<td>450×450 PNG</td>
+<td>6,427 → 5,142</td>
+<td>RGBA/ICO帧相等</td>
+</tr>
+<tr>
+<td>XML/iOS窗口/图片框EX2/扩展属性数据/0</td>
+<td>product/legacy-7.png</td>
+<td>450×450 PNG</td>
+<td>6,458 → 5,162</td>
+<td>RGBA/ICO帧相等</td>
+</tr>
+<tr>
+<td>XML/大图窗口/超级按钮EX1/扩展属性数据/0</td>
+<td>product/legacy-8.png</td>
+<td>64×64 PNG</td>
+<td>554 → 424</td>
+<td>RGBA/ICO帧相等</td>
+</tr>
+</tbody>
+</table>
+<p>最终EXE SHA-256：<code>f4323931fcf13706a1e0675f1277f53f1c2fcbb160da38d639cd0fdac8700150</code>。</p>
+<p>gallery.dll SHA-256：<code>af9aaf5a5b2770632eaa7baa8d65cb02c773edb057bb694cf6e7960370f6bef4</code>，字节保持。</p>
+<p>运行包ZIP 64,355,365 B（61.37MiB）；解压后文件共65,727,250 B。大头是GalleryBase.EDT 62,590,577 B（59.69MiB）基础图库，不是可执行代码。主EXE仅909,824 B（约888.5KiB）；不包含测试EXE、不携带D盘私人图库或正式配置。完整文件hash见运行包manifest.json及evidence/package.json。</p>
+<h2 id="9">9. 工程模块与复现入口</h2>
+<table>
+<thead>
+<tr>
+<th>源码文件</th>
+<th>当前字节</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>src/ui/UiPrimitives.cpp</td>
+<td>9,044</td>
+<td>按钮/测宽/控件绘制与命中</td>
+</tr>
+<tr>
+<td>src/ui/UiPopup.cpp</td>
+<td>10,334</td>
+<td>本轮剥离的菜单/子菜单/Tooltip/浮窗宽度</td>
+</tr>
+<tr>
+<td>src/ui/MainWindow.cpp</td>
+<td>13,030</td>
+<td>三页与模式说明、完整名称、空心播放</td>
+</tr>
+<tr>
+<td>src/ui/WorkbenchWindow.cpp</td>
+<td>10,315</td>
+<td>虚拟两列、详情排版、独立五尺寸、LRU</td>
+</tr>
+<tr>
+<td>src/ui/ModalDialogs.cpp</td>
+<td>12,905</td>
+<td>主题/迁移/iOS/危险确认与三个逻辑Edit</td>
+</tr>
+<tr>
+<td>src/ui/ViewerWindow.cpp</td>
+<td>2,379</td>
+<td>保留位图四模式与淡隐</td>
+</tr>
+<tr>
+<td>src/ui/UiApp.cpp</td>
+<td>23,527</td>
+<td>后端快照绑定、菜单协调、预取、错误帧清理</td>
+</tr>
+<tr>
+<td>src/ui/UiIcons.cpp</td>
+<td>3,966</td>
+<td>共享工厂、WIC缩放、Alpha着色</td>
+</tr>
+<tr>
+<td>src/ui/UiWindowBase.cpp</td>
+<td>13,705</td>
+<td>固定DIP窗壳、DPI、目标重建与消息</td>
+</tr>
+<tr>
+<td>src/ui/UiTheme.cpp</td>
+<td>3,998</td>
+<td>系统能力、强调色、明暗持久化</td>
+</tr>
+<tr>
+<td>src/ProductBackend.cpp</td>
+<td>67,182</td>
+<td>业务编排、增量记录、原图缓存、预取、坏图回滚</td>
+</tr>
+<tr>
+<td>src/Library.cpp</td>
+<td>16,440</td>
+<td>原DLL桥接、字段读取、路径规范化</td>
+</tr>
+<tr>
+<td>src/Platform.cpp</td>
+<td>27,404</td>
+<td>官方桌面接口及Win7回退、既有主题输出</td>
+</tr>
+<tr>
+<td>src/GalleryMetadataCache.hpp</td>
+<td>3,564</td>
+<td>可丢弃SWL_Record缓存与DDT指纹</td>
+</tr>
+<tr>
+<td>src/OriginalImageCache.hpp</td>
+<td>2,885</td>
+<td>原JPEG磁盘缓存、校验与淘汰</td>
+</tr>
+<tr>
+<td>src/PerformanceTrace.hpp</td>
+<td>784</td>
+<td>仅环境变量启用的阶段CSV</td>
+</tr>
+</tbody>
+</table>
+<p>本轮新增测试/工具：library_pressure_probe、live_backend_smoke_test、run_ui_refinement、run_gallery_stress_ui；扩展backend_integration_test/UiTestDriver/verify_ui_artifacts。ProductBackend仍是较大的编排文件，后续可继续按缓存/播放/导出边界拆分，但不能在功能未确认时盲拆。</p>
+<p>复现时使用新的隔离数据根，避免覆盖测试结果；图库副本每次约1.4GB，不要无谓重复复制。原始命令、场景和指标以evidence为准。示例（在项目根目录PowerShell执行；构建先设STOUTWALL_OUT和STOUTWALL_OBJ）：</p>
+<pre><code class="language-powershell">$env:STOUTWALL_OUT=&quot;$PWD/build/ui-refinement-20261201/bin&quot;
+$env:STOUTWALL_OBJ=&quot;$PWD/build/ui-refinement-20261201/obj&quot;
+cmd /c build.cmd
+tools/run_ui_acceptance.ps1 -Runtime $env:STOUTWALL_OUT -Root build/tests/&lt;new-core-root&gt; -Wait
+tools/run_ui_refinement.ps1 -Runtime $env:STOUTWALL_OUT -Root build/tests/&lt;new-detail-root&gt;
+cmd /c tools/run_backend_integration_test.cmd
+cmd /c tools/run_theme_integration_test.cmd
+python -B tools/audit_product_pe.py $env:STOUTWALL_OUT build/&lt;new-pe-result&gt;.json
+</code></pre>
+<p>图库压力UI使用run_gallery_stress_ui.ps1对已有隔离库运行。所有UI场景都有ui-scenario.txt和ui-results.log可追溯。在线测试依赖外网，本轮首次默认沙箱DNS失败后，以已授权联网权限重跑通过；未把环境DNS失败伪装成业务通过。</p>
+<h2 id="10">10. 未闭环项目与建议优先级</h2>
+<table>
+<thead>
+<tr>
+<th>优先级</th>
+<th>尚存问题 / 事实</th>
+<th>下一步与验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0 数据与错误态</td>
+<td>真实库20260826对应EDT仅2560B、预览不可解码；当前已清旧图/应用回滚/轮播跳过</td>
+<td>保留原文件；如用户需要恢复再单独重下该日期，不能静默修复用户库</td>
+</tr>
+<tr>
+<td>P1 冷初始化</td>
+<td>应用缓存冷态仍15.4秒，不满足秒开索引预期</td>
+<td>在兼容层串行约束内研究分批元数据和优先当前项、可取消低优先级任务；保留缓存指纹正确性。比较首个可交互时刻与全库就绪，不能混口径</td>
+</tr>
+<tr>
+<td>P1 快速连续切图</td>
+<td>冷Next仍P50 717ms；预取工作约1秒且不可抢占单次DLL调用</td>
+<td>再做任务优先级/分阶段预取与过时日期丢弃；记录点击到当前图完成端到端，不只报告热路径</td>
+</tr>
+<tr>
+<td>P1 桌面动画</td>
+<td>代码已选官方接口，但未真实验证淡入淡出；SetWallpaper文档无动画保证</td>
+<td>在正常模式记录旧/新两图、系统视觉效果开关、调用耗时和录像；Win7单独验证SPI回退。若改系统SetSlideshow需先设计暂停/状态同步</td>
+</tr>
+<tr>
+<td>P1 原D库连接</td>
+<td>只读文件可读，但DLL独占打开返回-3；具体原因未定</td>
+<td>在用户可接受时对进程占用/ACL/目录共享条件做定向排查，再决定正式库路径；本轮未强制解锁</td>
+</tr>
+<tr>
+<td>P1 真实系统输入</td>
+<td>Computer Use在当前环境返回GetCursorPos拒绝访问和CreateForMonitor错误，不能可靠输入</td>
+<td>本轮改用真实HWND场景驱动；后续实际鼠标350msTooltip、菜单外点、IME、复制、系统选择取消、默认浏览器和托盘任务栏需手动验收</td>
+</tr>
+<tr>
+<td>P1 兼容实机</td>
+<td>Win7 SP1无Platform Update、真实异DPI/负坐标副屏、RDP断连未实测</td>
+<td>保留x86和D2D/DWrite1.0；实机逐项跑同场景，不用消息模拟代替</td>
+</tr>
+<tr>
+<td>P2 长期与极限负载</td>
+<td>本次275条、约75秒UI压力，并非2000条长期+4K导出并发</td>
+<td>补500/2000条独立图长期压力、VA碎片与PrivateUsage峰值、设备丢失循环、取消/退出时资源收敛</td>
+</tr>
+<tr>
+<td>P2 工程治理</td>
+<td>ProductBackend仍偏大，缓存与编排耦合仍有继续拆分空间</td>
+<td>功能固定后按记录仓储/原图缓存/播放调度拆模块；每步保留既有回归，不改变gallery.dll格式</td>
+</tr>
+</tbody>
+</table>
+<h2 id="11">11. 验证材料索引与使用说明</h2>
+<p>构建/PE：evidence/build.log、pe-audit-final.json、artifacts-final.json；功能：backend-final.log、theme-verified.log、network-live.log、live-backend-final.log；性能：pressure-baseline.log、pressure-verified.log、pressure-verified-profile.csv、baseline-real.log、preview-real-final.log；UI：core/detail/stress-ui-results.log及对应场景；数据保护：original-gallery-before.json、original-gallery-content-check-final.json；图录与包校验：screenshots.json、package.json。</p>
+<p>测试截图来自隔离运行的实际程序HWND/D2D表面读回，不是HTML模拟图或设计生图；可能不包含桌面合成阴影。部分空状态/首启/未入库收藏提示使用受控夹具，不能当作真实断网或自然首启录像。模式介绍Tooltip的截图由真实命中区绑定的文本生成，以保证稳定取帧；未宣称真实系统鼠标350ms悬停已成功。</p>
+<p>先解压运行包，双击“查看界面（隔离模式）.cmd”审阅；需要验证实际桌面时再正常运行StoutWall.exe。正常模式会使用专用配置并更换桌面，隔离模式不改桌面与系统自启。主窗口×隐藏到托盘，退出入口在设置/关于/托盘。旧版正式软件与新程序不要同时独占同一图库。</p>
+<h2 id="12-68">12. 全部页面与状态图录（68张）</h2>
+<p>每张图保留原始像素，不用缩略拼图替代。core为全功能基线，detail为本轮定向修整，stress为275条真实图库完整副本。含模拟DPI图时在标题中明确标注，实际窗口仍为固定逻辑尺寸。</p>
+<table>
+<thead>
+<tr>
+<th>序号</th>
+<th>组别</th>
+<th>页面 / 状态</th>
+<th>实际像素</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>core</td>
+<td>关于页面</td>
+<td>560×620</td>
+</tr>
+<tr>
+<td>2</td>
+<td>core</td>
+<td>清空收藏：第一次确认</td>
+<td>420×210</td>
+</tr>
+<tr>
+<td>3</td>
+<td>core</td>
+<td>清空收藏：最终确认</td>
+<td>420×210</td>
+</tr>
+<tr>
+<td>4</td>
+<td>core</td>
+<td>删除壁纸：第一次确认</td>
+<td>420×210</td>
+</tr>
+<tr>
+<td>5</td>
+<td>core</td>
+<td>删除壁纸：最终确认</td>
+<td>420×210</td>
+</tr>
+<tr>
+<td>6</td>
+<td>core</td>
+<td>空收藏筛选与空详情</td>
+<td>1040×660</td>
+</tr>
+<tr>
+<td>7</td>
+<td>core</td>
+<td>空收藏模式拦截提示</td>
+<td>420×210</td>
+</tr>
+<tr>
+<td>8</td>
+<td>core</td>
+<td>首次关闭主窗口提示</td>
+<td>540×540</td>
+</tr>
+<tr>
+<td>9</td>
+<td>core</td>
+<td>首次启动提示</td>
+<td>420×210</td>
+</tr>
+<tr>
+<td>10</td>
+<td>core</td>
+<td>图库完整路径提示</td>
+<td>420×46</td>
+</tr>
+<tr>
+<td>11</td>
+<td>core</td>
+<td>图库位置模态窗</td>
+<td>480×270</td>
+</tr>
+<tr>
+<td>12</td>
+<td>core</td>
+<td>当前壁纸：深色</td>
+<td>560×620</td>
+</tr>
+<tr>
+<td>13</td>
+<td>core</td>
+<td>当前壁纸：浅色</td>
+<td>560×620</td>
+</tr>
+<tr>
+<td>14</td>
+<td>core</td>
+<td>当前壁纸：兜底青瓷绿</td>
+<td>560×620</td>
+</tr>
+<tr>
+<td>15</td>
+<td>core</td>
+<td>原图导出分裂菜单</td>
+<td>278×238</td>
+</tr>
+<tr>
+<td>16</td>
+<td>core</td>
+<td>跨端快捷指令窗口</td>
+<td>480×390</td>
+</tr>
+<tr>
+<td>17</td>
+<td>core</td>
+<td>主窗口：125%模拟DPI</td>
+<td>700×775</td>
+</tr>
+<tr>
+<td>18</td>
+<td>core</td>
+<td>主窗口：150%模拟DPI</td>
+<td>840×930</td>
+</tr>
+<tr>
+<td>19</td>
+<td>core</td>
+<td>主窗口：200%模拟DPI</td>
+<td>1120×1240</td>
+</tr>
+<tr>
+<td>20</td>
+<td>core</td>
+<td>首页运行模式菜单</td>
+<td>160×124</td>
+</tr>
+<tr>
+<td>21</td>
+<td>core</td>
+<td>受控网络不可用提示</td>
+<td>420×210</td>
+</tr>
+<tr>
+<td>22</td>
+<td>core</td>
+<td>设置：底部动作与图库</td>
+<td>560×620</td>
+</tr>
+<tr>
+<td>23</td>
+<td>core</td>
+<td>设置：壁纸与播放</td>
+<td>560×620</td>
+</tr>
+<tr>
+<td>24</td>
+<td>core</td>
+<td>主题导出：兼容格式</td>
+<td>540×540</td>
+</tr>
+<tr>
+<td>25</td>
+<td>core</td>
+<td>主题导出：深色</td>
+<td>540×540</td>
+</tr>
+<tr>
+<td>26</td>
+<td>core</td>
+<td>主题导出：150%模拟DPI</td>
+<td>810×810</td>
+</tr>
+<tr>
+<td>27</td>
+<td>core</td>
+<td>主题导出：现代格式</td>
+<td>540×540</td>
+</tr>
+<tr>
+<td>28</td>
+<td>core</td>
+<td>主题包导出成功结果</td>
+<td>420×210</td>
+</tr>
+<tr>
+<td>29</td>
+<td>core</td>
+<td>普通图标提示</td>
+<td>92×26</td>
+</tr>
+<tr>
+<td>30</td>
+<td>core</td>
+<td>主窗口隐藏后的托盘菜单</td>
+<td>360×442</td>
+</tr>
+<tr>
+<td>31</td>
+<td>core</td>
+<td>托盘菜单：图库模式</td>
+<td>360×442</td>
+</tr>
+<tr>
+<td>32</td>
+<td>core</td>
+<td>未入库壁纸收藏询问</td>
+<td>420×210</td>
+</tr>
+<tr>
+<td>33</td>
+<td>core</td>
+<td>全屏查看器：悬浮操作栏</td>
+<td>2736×2904</td>
+</tr>
+<tr>
+<td>34</td>
+<td>core</td>
+<td>全屏查看器：沉浸态</td>
+<td>2736×2904</td>
+</tr>
+<tr>
+<td>35</td>
+<td>core</td>
+<td>工作台：深色</td>
+<td>1040×660</td>
+</tr>
+<tr>
+<td>36</td>
+<td>core</td>
+<td>工作台：150%模拟DPI</td>
+<td>1560×990</td>
+</tr>
+<tr>
+<td>37</td>
+<td>core</td>
+<td>工作台：浅色</td>
+<td>1040×660</td>
+</tr>
+<tr>
+<td>38</td>
+<td>core</td>
+<td>工作台：网格滚动</td>
+<td>1040×660</td>
+</tr>
+<tr>
+<td>39</td>
+<td>detail</td>
+<td>本轮关于页面：深色</td>
+<td>560×620</td>
+</tr>
+<tr>
+<td>40</td>
+<td>detail</td>
+<td>本轮关于页面：浅色</td>
+<td>560×620</td>
+</tr>
+<tr>
+<td>41</td>
+<td>detail</td>
+<td>紧凑主题格式菜单</td>
+<td>230×86</td>
+</tr>
+<tr>
+<td>42</td>
+<td>detail</td>
+<td>每日一图首页：深色</td>
+<td>560×620</td>
+</tr>
+<tr>
+<td>43</td>
+<td>detail</td>
+<td>每日一图首页：浅色</td>
+<td>560×620</td>
+</tr>
+<tr>
+<td>44</td>
+<td>detail</td>
+<td>每日一图托盘：隐藏前后切换</td>
+<td>360×366</td>
+</tr>
+<tr>
+<td>45</td>
+<td>detail</td>
+<td>桌面应用：五尺寸选项</td>
+<td>236×200</td>
+</tr>
+<tr>
+<td>46</td>
+<td>detail</td>
+<td>工作台：五尺寸预览</td>
+<td>164×200</td>
+</tr>
+<tr>
+<td>47</td>
+<td>detail</td>
+<td>主题导出：五尺寸选项</td>
+<td>230×200</td>
+</tr>
+<tr>
+<td>48</td>
+<td>detail</td>
+<td>首页完整运行模式名称</td>
+<td>160×124</td>
+</tr>
+<tr>
+<td>49</td>
+<td>detail</td>
+<td>恢复旧版18色名称</td>
+<td>230×694</td>
+</tr>
+<tr>
+<td>50</td>
+<td>detail</td>
+<td>模式介绍Tooltip：深色</td>
+<td>188×61</td>
+</tr>
+<tr>
+<td>51</td>
+<td>detail</td>
+<td>模式介绍Tooltip：浅色</td>
+<td>188×61</td>
+</tr>
+<tr>
+<td>52</td>
+<td>detail</td>
+<td>三种运行模式说明弹窗</td>
+<td>420×210</td>
+</tr>
+<tr>
+<td>53</td>
+<td>detail</td>
+<td>手机尺寸预览：深色</td>
+<td>1040×660</td>
+</tr>
+<tr>
+<td>54</td>
+<td>detail</td>
+<td>手机尺寸预览：浅色</td>
+<td>1040×660</td>
+</tr>
+<tr>
+<td>55</td>
+<td>detail</td>
+<td>手机尺寸大图查看器</td>
+<td>2736×2904</td>
+</tr>
+<tr>
+<td>56</td>
+<td>detail</td>
+<td>重新读取后的工作台</td>
+<td>1040×660</td>
+</tr>
+<tr>
+<td>57</td>
+<td>detail</td>
+<td>本轮设置顶部：深色</td>
+<td>560×620</td>
+</tr>
+<tr>
+<td>58</td>
+<td>detail</td>
+<td>本轮设置底部：居中按钮</td>
+<td>560×620</td>
+</tr>
+<tr>
+<td>59</td>
+<td>detail</td>
+<td>本轮设置顶部：模式说明入口</td>
+<td>560×620</td>
+</tr>
+<tr>
+<td>60</td>
+<td>detail</td>
+<td>本轮主题导出：深色</td>
+<td>540×540</td>
+</tr>
+<tr>
+<td>61</td>
+<td>detail</td>
+<td>本轮主题导出：浅色</td>
+<td>540×540</td>
+</tr>
+<tr>
+<td>62</td>
+<td>detail</td>
+<td>托盘运行模式二级菜单</td>
+<td>180×124</td>
+</tr>
+<tr>
+<td>63</td>
+<td>stress</td>
+<td>真实图库副本：150%模拟DPI</td>
+<td>1560×990</td>
+</tr>
+<tr>
+<td>64</td>
+<td>stress</td>
+<td>真实图库副本：200%模拟DPI</td>
+<td>2080×1320</td>
+</tr>
+<tr>
+<td>65</td>
+<td>stress</td>
+<td>真实275条图库副本：首屏</td>
+<td>1040×660</td>
+</tr>
+<tr>
+<td>66</td>
+<td>stress</td>
+<td>真实图库副本：尾屏</td>
+<td>1040×660</td>
+</tr>
+<tr>
+<td>67</td>
+<td>stress</td>
+<td>真实图库副本：手机尺寸预览</td>
+<td>1040×660</td>
+</tr>
+<tr>
+<td>68</td>
+<td>stress</td>
+<td>真实图库副本：返回首屏</td>
+<td>1040×660</td>
+</tr>
+</tbody>
+</table>
+<figure class="shot"><h3 id="01">图01 · 关于页面</h3><img alt="图01 关于页面" src="images/core-about.png"><figcaption>core · 560×620 px · 42,697 B</figcaption></figure>
+<figure class="shot"><h3 id="02">图02 · 清空收藏：第一次确认</h3><img alt="图02 清空收藏：第一次确认" src="images/core-clear-step1.png"><figcaption>core · 420×210 px · 7,852 B</figcaption></figure>
+<figure class="shot"><h3 id="03">图03 · 清空收藏：最终确认</h3><img alt="图03 清空收藏：最终确认" src="images/core-clear-step2.png"><figcaption>core · 420×210 px · 8,561 B</figcaption></figure>
+<figure class="shot"><h3 id="04">图04 · 删除壁纸：第一次确认</h3><img alt="图04 删除壁纸：第一次确认" src="images/core-delete-step1.png"><figcaption>core · 420×210 px · 9,666 B</figcaption></figure>
+<figure class="shot"><h3 id="05">图05 · 删除壁纸：最终确认</h3><img alt="图05 删除壁纸：最终确认" src="images/core-delete-step2.png"><figcaption>core · 420×210 px · 8,176 B</figcaption></figure>
+<figure class="shot"><h3 id="06">图06 · 空收藏筛选与空详情</h3><img alt="图06 空收藏筛选与空详情" src="images/core-empty-favorites.png"><figcaption>core · 1040×660 px · 21,787 B</figcaption></figure>
+<figure class="shot"><h3 id="07">图07 · 空收藏模式拦截提示</h3><img alt="图07 空收藏模式拦截提示" src="images/core-empty-mode-notice.png"><figcaption>core · 420×210 px · 6,055 B</figcaption></figure>
+<figure class="shot"><h3 id="08">图08 · 首次关闭主窗口提示</h3><img alt="图08 首次关闭主窗口提示" src="images/core-first-close.png"><figcaption>core · 540×540 px · 30,292 B</figcaption></figure>
+<figure class="shot"><h3 id="09">图09 · 首次启动提示</h3><img alt="图09 首次启动提示" src="images/core-first-run.png"><figcaption>core · 420×210 px · 7,444 B</figcaption></figure>
+<figure class="shot"><h3 id="10_1">图10 · 图库完整路径提示</h3><img alt="图10 图库完整路径提示" src="images/core-full-path-tooltip.png"><figcaption>core · 420×46 px · 4,745 B</figcaption></figure>
+<figure class="shot"><h3 id="11_1">图11 · 图库位置模态窗</h3><img alt="图11 图库位置模态窗" src="images/core-gallery-location.png"><figcaption>core · 480×270 px · 12,933 B</figcaption></figure>
+<figure class="shot"><h3 id="12">图12 · 当前壁纸：深色</h3><img alt="图12 当前壁纸：深色" src="images/core-home-dark.png"><figcaption>core · 560×620 px · 288,454 B</figcaption></figure>
+<figure class="shot"><h3 id="13">图13 · 当前壁纸：浅色</h3><img alt="图13 当前壁纸：浅色" src="images/core-home-light.png"><figcaption>core · 560×620 px · 288,330 B</figcaption></figure>
+<figure class="shot"><h3 id="14">图14 · 当前壁纸：兜底青瓷绿</h3><img alt="图14 当前壁纸：兜底青瓷绿" src="images/core-home-sage.png"><figcaption>core · 560×620 px · 288,454 B</figcaption></figure>
+<figure class="shot"><h3 id="15">图15 · 原图导出分裂菜单</h3><img alt="图15 原图导出分裂菜单" src="images/core-image-export-menu.png"><figcaption>core · 278×238 px · 4,613 B</figcaption></figure>
+<figure class="shot"><h3 id="16">图16 · 跨端快捷指令窗口</h3><img alt="图16 跨端快捷指令窗口" src="images/core-ios-shortcuts.png"><figcaption>core · 480×390 px · 23,896 B</figcaption></figure>
+<figure class="shot"><h3 id="17-125dpi">图17 · 主窗口：125%模拟DPI</h3><img alt="图17 主窗口：125%模拟DPI" src="images/core-main-dpi-125.png"><figcaption>core · 700×775 px · 54,596 B</figcaption></figure>
+<figure class="shot"><h3 id="18-150dpi">图18 · 主窗口：150%模拟DPI</h3><img alt="图18 主窗口：150%模拟DPI" src="images/core-main-dpi-150.png"><figcaption>core · 840×930 px · 69,602 B</figcaption></figure>
+<figure class="shot"><h3 id="19-200dpi">图19 · 主窗口：200%模拟DPI</h3><img alt="图19 主窗口：200%模拟DPI" src="images/core-main-dpi-200.png"><figcaption>core · 1120×1240 px · 138,285 B</figcaption></figure>
+<figure class="shot"><h3 id="20">图20 · 首页运行模式菜单</h3><img alt="图20 首页运行模式菜单" src="images/core-mode-menu.png"><figcaption>core · 160×124 px · 4,723 B</figcaption></figure>
+<figure class="shot"><h3 id="21">图21 · 受控网络不可用提示</h3><img alt="图21 受控网络不可用提示" src="images/core-offline-notice.png"><figcaption>core · 420×210 px · 5,654 B</figcaption></figure>
+<figure class="shot"><h3 id="22">图22 · 设置：底部动作与图库</h3><img alt="图22 设置：底部动作与图库" src="images/core-settings-bottom.png"><figcaption>core · 560×620 px · 32,029 B</figcaption></figure>
+<figure class="shot"><h3 id="23">图23 · 设置：壁纸与播放</h3><img alt="图23 设置：壁纸与播放" src="images/core-settings-top.png"><figcaption>core · 560×620 px · 33,818 B</figcaption></figure>
+<figure class="shot"><h3 id="24">图24 · 主题导出：兼容格式</h3><img alt="图24 主题导出：兼容格式" src="images/core-theme-compatible.png"><figcaption>core · 540×540 px · 29,171 B</figcaption></figure>
+<figure class="shot"><h3 id="25">图25 · 主题导出：深色</h3><img alt="图25 主题导出：深色" src="images/core-theme-dark.png"><figcaption>core · 540×540 px · 30,630 B</figcaption></figure>
+<figure class="shot"><h3 id="26-150dpi">图26 · 主题导出：150%模拟DPI</h3><img alt="图26 主题导出：150%模拟DPI" src="images/core-theme-dpi-150.png"><figcaption>core · 810×810 px · 49,265 B</figcaption></figure>
+<figure class="shot"><h3 id="27">图27 · 主题导出：现代格式</h3><img alt="图27 主题导出：现代格式" src="images/core-theme-modern.png"><figcaption>core · 540×540 px · 30,703 B</figcaption></figure>
+<figure class="shot"><h3 id="28">图28 · 主题包导出成功结果</h3><img alt="图28 主题包导出成功结果" src="images/core-theme-result.png"><figcaption>core · 420×210 px · 7,223 B</figcaption></figure>
+<figure class="shot"><h3 id="29">图29 · 普通图标提示</h3><img alt="图29 普通图标提示" src="images/core-tooltip.png"><figcaption>core · 92×26 px · 1,363 B</figcaption></figure>
+<figure class="shot"><h3 id="30">图30 · 主窗口隐藏后的托盘菜单</h3><img alt="图30 主窗口隐藏后的托盘菜单" src="images/core-tray-hidden-menu.png"><figcaption>core · 360×442 px · 16,198 B</figcaption></figure>
+<figure class="shot"><h3 id="31">图31 · 托盘菜单：图库模式</h3><img alt="图31 托盘菜单：图库模式" src="images/core-tray-menu.png"><figcaption>core · 360×442 px · 16,198 B</figcaption></figure>
+<figure class="shot"><h3 id="32">图32 · 未入库壁纸收藏询问</h3><img alt="图32 未入库壁纸收藏询问" src="images/core-unimported-favorite.png"><figcaption>core · 420×210 px · 8,286 B</figcaption></figure>
+<figure class="shot"><h3 id="33">图33 · 全屏查看器：悬浮操作栏</h3><img alt="图33 全屏查看器：悬浮操作栏" src="images/core-viewer-controls.png"><figcaption>core · 2736×2904 px · 4,377,347 B</figcaption></figure>
+<figure class="shot"><h3 id="34">图34 · 全屏查看器：沉浸态</h3><img alt="图34 全屏查看器：沉浸态" src="images/core-viewer-immersive.png"><figcaption>core · 2736×2904 px · 4,373,343 B</figcaption></figure>
+<figure class="shot"><h3 id="35">图35 · 工作台：深色</h3><img alt="图35 工作台：深色" src="images/core-workbench-dark.png"><figcaption>core · 1040×660 px · 550,751 B</figcaption></figure>
+<figure class="shot"><h3 id="36-150dpi">图36 · 工作台：150%模拟DPI</h3><img alt="图36 工作台：150%模拟DPI" src="images/core-workbench-dpi-150.png"><figcaption>core · 1560×990 px · 1,060,158 B</figcaption></figure>
+<figure class="shot"><h3 id="37">图37 · 工作台：浅色</h3><img alt="图37 工作台：浅色" src="images/core-workbench-light.png"><figcaption>core · 1040×660 px · 509,526 B</figcaption></figure>
+<figure class="shot"><h3 id="38">图38 · 工作台：网格滚动</h3><img alt="图38 工作台：网格滚动" src="images/core-workbench-scroll.png"><figcaption>core · 1040×660 px · 506,306 B</figcaption></figure>
+<figure class="shot"><h3 id="39">图39 · 本轮关于页面：深色</h3><img alt="图39 本轮关于页面：深色" src="images/detail-about-refined-dark.png"><figcaption>detail · 560×620 px · 42,339 B</figcaption></figure>
+<figure class="shot"><h3 id="40">图40 · 本轮关于页面：浅色</h3><img alt="图40 本轮关于页面：浅色" src="images/detail-about-refined-light.png"><figcaption>detail · 560×620 px · 42,697 B</figcaption></figure>
+<figure class="shot"><h3 id="41_1">图41 · 紧凑主题格式菜单</h3><img alt="图41 紧凑主题格式菜单" src="images/detail-compact-theme-formats.png"><figcaption>detail · 230×86 px · 4,848 B</figcaption></figure>
+<figure class="shot"><h3 id="42_1">图42 · 每日一图首页：深色</h3><img alt="图42 每日一图首页：深色" src="images/detail-daily-home-dark.png"><figcaption>detail · 560×620 px · 337,278 B</figcaption></figure>
+<figure class="shot"><h3 id="43_1">图43 · 每日一图首页：浅色</h3><img alt="图43 每日一图首页：浅色" src="images/detail-daily-home-light.png"><figcaption>detail · 560×620 px · 340,717 B</figcaption></figure>
+<figure class="shot"><h3 id="44">图44 · 每日一图托盘：隐藏前后切换</h3><img alt="图44 每日一图托盘：隐藏前后切换" src="images/detail-daily-tray-menu-dark.png"><figcaption>detail · 360×366 px · 14,416 B</figcaption></figure>
+<figure class="shot"><h3 id="45">图45 · 桌面应用：五尺寸选项</h3><img alt="图45 桌面应用：五尺寸选项" src="images/detail-five-desktop-sizes.png"><figcaption>detail · 236×200 px · 4,097 B</figcaption></figure>
+<figure class="shot"><h3 id="46">图46 · 工作台：五尺寸预览</h3><img alt="图46 工作台：五尺寸预览" src="images/detail-five-preview-sizes.png"><figcaption>detail · 164×200 px · 4,156 B</figcaption></figure>
+<figure class="shot"><h3 id="47">图47 · 主题导出：五尺寸选项</h3><img alt="图47 主题导出：五尺寸选项" src="images/detail-five-theme-sizes.png"><figcaption>detail · 230×200 px · 4,493 B</figcaption></figure>
+<figure class="shot"><h3 id="48">图48 · 首页完整运行模式名称</h3><img alt="图48 首页完整运行模式名称" src="images/detail-home-mode-menu.png"><figcaption>detail · 160×124 px · 4,497 B</figcaption></figure>
+<figure class="shot"><h3 id="49-18">图49 · 恢复旧版18色名称</h3><img alt="图49 恢复旧版18色名称" src="images/detail-legacy-theme-colors.png"><figcaption>detail · 230×694 px · 14,425 B</figcaption></figure>
+<figure class="shot"><h3 id="50-tooltip">图50 · 模式介绍Tooltip：深色</h3><img alt="图50 模式介绍Tooltip：深色" src="images/detail-mode-info-tooltip-dark.png"><figcaption>detail · 188×61 px · 3,819 B</figcaption></figure>
+<figure class="shot"><h3 id="51-tooltip">图51 · 模式介绍Tooltip：浅色</h3><img alt="图51 模式介绍Tooltip：浅色" src="images/detail-mode-info-tooltip.png"><figcaption>detail · 188×61 px · 3,608 B</figcaption></figure>
+<figure class="shot"><h3 id="52">图52 · 三种运行模式说明弹窗</h3><img alt="图52 三种运行模式说明弹窗" src="images/detail-mode-information.png"><figcaption>detail · 420×210 px · 10,898 B</figcaption></figure>
+<figure class="shot"><h3 id="53">图53 · 手机尺寸预览：深色</h3><img alt="图53 手机尺寸预览：深色" src="images/detail-portrait-preview-dark.png"><figcaption>detail · 1040×660 px · 214,584 B</figcaption></figure>
+<figure class="shot"><h3 id="54">图54 · 手机尺寸预览：浅色</h3><img alt="图54 手机尺寸预览：浅色" src="images/detail-portrait-preview-light.png"><figcaption>detail · 1040×660 px · 216,693 B</figcaption></figure>
+<figure class="shot"><h3 id="55">图55 · 手机尺寸大图查看器</h3><img alt="图55 手机尺寸大图查看器" src="images/detail-portrait-viewer.png"><figcaption>detail · 2736×2904 px · 5,230,482 B</figcaption></figure>
+<figure class="shot"><h3 id="56">图56 · 重新读取后的工作台</h3><img alt="图56 重新读取后的工作台" src="images/detail-refreshed-workbench.png"><figcaption>detail · 1040×660 px · 557,378 B</figcaption></figure>
+<figure class="shot"><h3 id="57">图57 · 本轮设置顶部：深色</h3><img alt="图57 本轮设置顶部：深色" src="images/detail-settings-dark-top.png"><figcaption>detail · 560×620 px · 33,590 B</figcaption></figure>
+<figure class="shot"><h3 id="58">图58 · 本轮设置底部：居中按钮</h3><img alt="图58 本轮设置底部：居中按钮" src="images/detail-settings-refined-bottom.png"><figcaption>detail · 560×620 px · 32,029 B</figcaption></figure>
+<figure class="shot"><h3 id="59">图59 · 本轮设置顶部：模式说明入口</h3><img alt="图59 本轮设置顶部：模式说明入口" src="images/detail-settings-refined-light.png"><figcaption>detail · 560×620 px · 33,818 B</figcaption></figure>
+<figure class="shot"><h3 id="60">图60 · 本轮主题导出：深色</h3><img alt="图60 本轮主题导出：深色" src="images/detail-theme-refined-dark.png"><figcaption>detail · 540×540 px · 30,620 B</figcaption></figure>
+<figure class="shot"><h3 id="61">图61 · 本轮主题导出：浅色</h3><img alt="图61 本轮主题导出：浅色" src="images/detail-theme-refined-light.png"><figcaption>detail · 540×540 px · 30,361 B</figcaption></figure>
+<figure class="shot"><h3 id="62">图62 · 托盘运行模式二级菜单</h3><img alt="图62 托盘运行模式二级菜单" src="images/detail-tray-mode-submenu-dark.png"><figcaption>detail · 180×124 px · 4,560 B</figcaption></figure>
+<figure class="shot"><h3 id="63-150dpi">图63 · 真实图库副本：150%模拟DPI</h3><img alt="图63 真实图库副本：150%模拟DPI" src="images/stress-real-gallery-dpi-150.png"><figcaption>stress · 1560×990 px · 1,182,558 B</figcaption></figure>
+<figure class="shot"><h3 id="64-200dpi">图64 · 真实图库副本：200%模拟DPI</h3><img alt="图64 真实图库副本：200%模拟DPI" src="images/stress-real-gallery-dpi-200.png"><figcaption>stress · 2080×1320 px · 1,982,211 B</figcaption></figure>
+<figure class="shot"><h3 id="65-275">图65 · 真实275条图库副本：首屏</h3><img alt="图65 真实275条图库副本：首屏" src="images/stress-real-gallery-first.png"><figcaption>stress · 1040×660 px · 570,233 B</figcaption></figure>
+<figure class="shot"><h3 id="66">图66 · 真实图库副本：尾屏</h3><img alt="图66 真实图库副本：尾屏" src="images/stress-real-gallery-last.png"><figcaption>stress · 1040×660 px · 458,273 B</figcaption></figure>
+<figure class="shot"><h3 id="67">图67 · 真实图库副本：手机尺寸预览</h3><img alt="图67 真实图库副本：手机尺寸预览" src="images/stress-real-gallery-portrait.png"><figcaption>stress · 1040×660 px · 223,860 B</figcaption></figure>
+<figure class="shot"><h3 id="68">图68 · 真实图库副本：返回首屏</h3><img alt="图68 真实图库副本：返回首屏" src="images/stress-real-gallery-return.png"><figcaption>stress · 1040×660 px · 570,233 B</figcaption></figure><p class="footer">StoutWall · 2026-12-01 · 详见同目录evidence；本报告不替代尚未执行的真实系统环境验收。</p></main></body></html>

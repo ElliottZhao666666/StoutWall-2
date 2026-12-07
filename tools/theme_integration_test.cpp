@@ -41,7 +41,11 @@ int wmain(int argc,wchar_t**argv){
             for(DWORD size=0;size<5;++size){
                 if(size&&!record.favorite)continue;
                 const fs::path path=root/L"images"/(std::wstring(record.date)+L"-"+std::to_wstring(size)+L".jpg");
-                Require(Library_ExportW(record.date,size+1,path.c_str(),0)>=0,"Cannot export fixture image");
+                stoutwall::ProductRequest select;select.action=stoutwall::ProductAction::BrowseSelect;select.text=record.date;
+                backend.Execute(select);
+                stoutwall::ProductRequest exportImage;exportImage.action=stoutwall::ProductAction::ExportBrowse;
+                exportImage.value=static_cast<int>(size+1);exportImage.text=path.wstring();
+                backend.Execute(exportImage);
                 SWP_Path image{};wcscpy_s(image.path,path.c_str());
                 if(size==0)allUhd.push_back(image);if(record.favorite)favorites[size].push_back(image);
             }

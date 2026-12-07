@@ -1,0 +1,750 @@
+[
+  {
+    "group": "core",
+    "name": "core-about.png",
+    "title": "关于页面",
+    "size": [
+      560,
+      620
+    ],
+    "bytes": 42697,
+    "sha256": "52f30159c2195e5375a8846a4f3ea721d540e638548f59c27d29e31eef0e1291"
+  },
+  {
+    "group": "core",
+    "name": "core-clear-step1.png",
+    "title": "清空收藏：第一次确认",
+    "size": [
+      420,
+      210
+    ],
+    "bytes": 7852,
+    "sha256": "865fe5f15522ade8026a7e03757bcb66b103f774b1c51ba38d2fbc700c4ba724"
+  },
+  {
+    "group": "core",
+    "name": "core-clear-step2.png",
+    "title": "清空收藏：最终确认",
+    "size": [
+      420,
+      210
+    ],
+    "bytes": 8561,
+    "sha256": "647b6df706bcfa788baef610fa4d97e6cc171314569dd1d2e37b57aa0d4d28a4"
+  },
+  {
+    "group": "core",
+    "name": "core-delete-step1.png",
+    "title": "删除壁纸：第一次确认",
+    "size": [
+      420,
+      210
+    ],
+    "bytes": 9666,
+    "sha256": "313972247e1c7f309992de7a85f56eb3d11043a10c6d7b5b9f3a4465dfa829b9"
+  },
+  {
+    "group": "core",
+    "name": "core-delete-step2.png",
+    "title": "删除壁纸：最终确认",
+    "size": [
+      420,
+      210
+    ],
+    "bytes": 8176,
+    "sha256": "23ef69d0677455136a185cb8dd3d687857cd630c93f256871dce3462b4af9b0b"
+  },
+  {
+    "group": "core",
+    "name": "core-empty-favorites.png",
+    "title": "空收藏筛选与空详情",
+    "size": [
+      1040,
+      660
+    ],
+    "bytes": 21787,
+    "sha256": "4df5cc292508180b69d3e2dbf8ca88fbcf82ce7f3ccd8619816c53ab4c6f9195"
+  },
+  {
+    "group": "core",
+    "name": "core-empty-mode-notice.png",
+    "title": "空收藏模式拦截提示",
+    "size": [
+      420,
+      210
+    ],
+    "bytes": 6055,
+    "sha256": "e6455a0e30c42a5e4dd7bdd3bfcf5728490b5fcb7d9fbc4bce864b69c2a68ac1"
+  },
+  {
+    "group": "core",
+    "name": "core-first-close.png",
+    "title": "首次关闭主窗口提示",
+    "size": [
+      540,
+      540
+    ],
+    "bytes": 30292,
+    "sha256": "014297d4ace51129cc20f7b801c104f08bcad6d16a977363361fd556a820eff4"
+  },
+  {
+    "group": "core",
+    "name": "core-first-run.png",
+    "title": "首次启动提示",
+    "size": [
+      420,
+      210
+    ],
+    "bytes": 7444,
+    "sha256": "b53c3605d2d46e3e2c83342a66927670e748d0db669ec153c6980a915fb29bde"
+  },
+  {
+    "group": "core",
+    "name": "core-full-path-tooltip.png",
+    "title": "图库完整路径提示",
+    "size": [
+      420,
+      46
+    ],
+    "bytes": 4745,
+    "sha256": "23cbedd951b591bae6d7de804c2477f95b651ea084b345843562ab7032d8db99"
+  },
+  {
+    "group": "core",
+    "name": "core-gallery-location.png",
+    "title": "图库位置模态窗",
+    "size": [
+      480,
+      270
+    ],
+    "bytes": 12933,
+    "sha256": "fda3dc3409b10eca7befaf2e17c88e26763d2cd5b42d7d22116f43bd2636e557"
+  },
+  {
+    "group": "core",
+    "name": "core-home-dark.png",
+    "title": "当前壁纸：深色",
+    "size": [
+      560,
+      620
+    ],
+    "bytes": 288454,
+    "sha256": "a0750477ec56512c84b6c8c837693a8f9da556fce76c08ce9c0f4d0d74adad84"
+  },
+  {
+    "group": "core",
+    "name": "core-home-light.png",
+    "title": "当前壁纸：浅色",
+    "size": [
+      560,
+      620
+    ],
+    "bytes": 288330,
+    "sha256": "d150e84cc7c3904ef4e1051884be75623e186e436f7dba8eb8d5cc0e48ab69a3"
+  },
+  {
+    "group": "core",
+    "name": "core-home-sage.png",
+    "title": "当前壁纸：兜底青瓷绿",
+    "size": [
+      560,
+      620
+    ],
+    "bytes": 288454,
+    "sha256": "a0750477ec56512c84b6c8c837693a8f9da556fce76c08ce9c0f4d0d74adad84"
+  },
+  {
+    "group": "core",
+    "name": "core-image-export-menu.png",
+    "title": "原图导出分裂菜单",
+    "size": [
+      278,
+      238
+    ],
+    "bytes": 4613,
+    "sha256": "69cc5bb9f66caae6d4fc4068526877a635a81e2555888e2ba7c118f193b050c0"
+  },
+  {
+    "group": "core",
+    "name": "core-ios-shortcuts.png",
+    "title": "跨端快捷指令窗口",
+    "size": [
+      480,
+      390
+    ],
+    "bytes": 23896,
+    "sha256": "e720b1c5a752cf16409b1676cb50281d675e45d3d6a33c44403fbae598dbbc4e"
+  },
+  {
+    "group": "core",
+    "name": "core-main-dpi-125.png",
+    "title": "主窗口：125%模拟DPI",
+    "size": [
+      700,
+      775
+    ],
+    "bytes": 54596,
+    "sha256": "814f990139219b4822a8de35c18460d5088bbe7388c22ef04f511d8b089a84ff"
+  },
+  {
+    "group": "core",
+    "name": "core-main-dpi-150.png",
+    "title": "主窗口：150%模拟DPI",
+    "size": [
+      840,
+      930
+    ],
+    "bytes": 69602,
+    "sha256": "25cbbf330bef7b89e1591fe4a8a790ca39ae86521be3ecc98eff81ccd27df6ef"
+  },
+  {
+    "group": "core",
+    "name": "core-main-dpi-200.png",
+    "title": "主窗口：200%模拟DPI",
+    "size": [
+      1120,
+      1240
+    ],
+    "bytes": 138285,
+    "sha256": "eff0f079d33cef53b18057df0f0a13ba6e3b57c710b0442bf87eb7fd3d6fee0b"
+  },
+  {
+    "group": "core",
+    "name": "core-mode-menu.png",
+    "title": "首页运行模式菜单",
+    "size": [
+      160,
+      124
+    ],
+    "bytes": 4723,
+    "sha256": "38094dcc048a3fda3c0588885caaf1df8c0202dfc0d2356dbf6dd093b806a33f"
+  },
+  {
+    "group": "core",
+    "name": "core-offline-notice.png",
+    "title": "受控网络不可用提示",
+    "size": [
+      420,
+      210
+    ],
+    "bytes": 5654,
+    "sha256": "3752bb4d3294f9ae452d4123a4a79d247f49f9b489b346463e893f6712f92f69"
+  },
+  {
+    "group": "core",
+    "name": "core-settings-bottom.png",
+    "title": "设置：底部动作与图库",
+    "size": [
+      560,
+      620
+    ],
+    "bytes": 32029,
+    "sha256": "7b406bfb8c96738f0e24764d0bb89b52d23b30b23c88b54134ff64dfc07dbc9a"
+  },
+  {
+    "group": "core",
+    "name": "core-settings-top.png",
+    "title": "设置：壁纸与播放",
+    "size": [
+      560,
+      620
+    ],
+    "bytes": 33818,
+    "sha256": "9025fd16c73631ae67ecabcb1935f133361b7518e30337a044fc99070847aac8"
+  },
+  {
+    "group": "core",
+    "name": "core-theme-compatible.png",
+    "title": "主题导出：兼容格式",
+    "size": [
+      540,
+      540
+    ],
+    "bytes": 29171,
+    "sha256": "e9f7384389c2edad0662917533b31efb94f957ede8587f4a8e4c3583efb6d3cc"
+  },
+  {
+    "group": "core",
+    "name": "core-theme-dark.png",
+    "title": "主题导出：深色",
+    "size": [
+      540,
+      540
+    ],
+    "bytes": 30630,
+    "sha256": "e57d79ecb6da63c92b50ac3ae0357a398cee206f0e6e5ba7ab9c4e489a18ae04"
+  },
+  {
+    "group": "core",
+    "name": "core-theme-dpi-150.png",
+    "title": "主题导出：150%模拟DPI",
+    "size": [
+      810,
+      810
+    ],
+    "bytes": 49265,
+    "sha256": "f960ca94b26c14eb49359b77f732c6dc9d1e26b30f57584c00ef40305c685a93"
+  },
+  {
+    "group": "core",
+    "name": "core-theme-modern.png",
+    "title": "主题导出：现代格式",
+    "size": [
+      540,
+      540
+    ],
+    "bytes": 30703,
+    "sha256": "3ef2c7a3b22e0542e358ebcdd81d073f0cc013ec3fe82afcce1b7c1c711ce9d0"
+  },
+  {
+    "group": "core",
+    "name": "core-theme-result.png",
+    "title": "主题包导出成功结果",
+    "size": [
+      420,
+      210
+    ],
+    "bytes": 7223,
+    "sha256": "f276d79caa5a53db157e935420fc96b71bd8aea3ab31d03c16d163444fa8f11a"
+  },
+  {
+    "group": "core",
+    "name": "core-tooltip.png",
+    "title": "普通图标提示",
+    "size": [
+      92,
+      26
+    ],
+    "bytes": 1363,
+    "sha256": "351a4e2a5731967fe34242ed5f3bf9a2b6abc050403d06b22fd86baa30f97ec7"
+  },
+  {
+    "group": "core",
+    "name": "core-tray-hidden-menu.png",
+    "title": "主窗口隐藏后的托盘菜单",
+    "size": [
+      360,
+      442
+    ],
+    "bytes": 16198,
+    "sha256": "9ee0e4370986be022ef379ba7fb0de72c10fa3c84d305681294b28d1bce16bc0"
+  },
+  {
+    "group": "core",
+    "name": "core-tray-menu.png",
+    "title": "托盘菜单：图库模式",
+    "size": [
+      360,
+      442
+    ],
+    "bytes": 16198,
+    "sha256": "9ee0e4370986be022ef379ba7fb0de72c10fa3c84d305681294b28d1bce16bc0"
+  },
+  {
+    "group": "core",
+    "name": "core-unimported-favorite.png",
+    "title": "未入库壁纸收藏询问",
+    "size": [
+      420,
+      210
+    ],
+    "bytes": 8286,
+    "sha256": "5db19fff94cdfc9a6018208343723ab43de3d707badac50b14a40c9ac9c0f878"
+  },
+  {
+    "group": "core",
+    "name": "core-viewer-controls.png",
+    "title": "全屏查看器：悬浮操作栏",
+    "size": [
+      2736,
+      2904
+    ],
+    "bytes": 4377347,
+    "sha256": "ccc46a29371848eac0f76a51cc0ed96e75f6153c884130ccfc9a605e247e5935"
+  },
+  {
+    "group": "core",
+    "name": "core-viewer-immersive.png",
+    "title": "全屏查看器：沉浸态",
+    "size": [
+      2736,
+      2904
+    ],
+    "bytes": 4373343,
+    "sha256": "2a34c7654f94520f51a6a04b80c95599853f42a9b606c7e5377e473093c52fd9"
+  },
+  {
+    "group": "core",
+    "name": "core-workbench-dark.png",
+    "title": "工作台：深色",
+    "size": [
+      1040,
+      660
+    ],
+    "bytes": 550751,
+    "sha256": "a2b2634c9a7f42881cc139335acebc83dac4527b8911bcc1f627a2b2e10a7739"
+  },
+  {
+    "group": "core",
+    "name": "core-workbench-dpi-150.png",
+    "title": "工作台：150%模拟DPI",
+    "size": [
+      1560,
+      990
+    ],
+    "bytes": 1060158,
+    "sha256": "dd820ebdfcc01e4cb0eeeae15d45bd0aba6ab075eeb923e21f35710de5fd9c68"
+  },
+  {
+    "group": "core",
+    "name": "core-workbench-light.png",
+    "title": "工作台：浅色",
+    "size": [
+      1040,
+      660
+    ],
+    "bytes": 509526,
+    "sha256": "342eb07cb213f81adede81d03b452b00584d471d9191199383367119516f63cc"
+  },
+  {
+    "group": "core",
+    "name": "core-workbench-scroll.png",
+    "title": "工作台：网格滚动",
+    "size": [
+      1040,
+      660
+    ],
+    "bytes": 506306,
+    "sha256": "bb422d0298b1992a09a6a514fe63c0e8ca68b670e4fb6f995c67ed5ddf59a8d7"
+  },
+  {
+    "group": "detail",
+    "name": "detail-about-refined-dark.png",
+    "title": "本轮关于页面：深色",
+    "size": [
+      560,
+      620
+    ],
+    "bytes": 42339,
+    "sha256": "61781c15d2afbca213dd2ed44fdc7271eb0b7e914280fffe97ccca597304f669"
+  },
+  {
+    "group": "detail",
+    "name": "detail-about-refined-light.png",
+    "title": "本轮关于页面：浅色",
+    "size": [
+      560,
+      620
+    ],
+    "bytes": 42697,
+    "sha256": "52f30159c2195e5375a8846a4f3ea721d540e638548f59c27d29e31eef0e1291"
+  },
+  {
+    "group": "detail",
+    "name": "detail-compact-theme-formats.png",
+    "title": "紧凑主题格式菜单",
+    "size": [
+      230,
+      86
+    ],
+    "bytes": 4848,
+    "sha256": "f82ac61bc5824cb77ad9d2e8bad83466592df5b717ebb60ee00cba222edb7f7f"
+  },
+  {
+    "group": "detail",
+    "name": "detail-daily-home-dark.png",
+    "title": "每日一图首页：深色",
+    "size": [
+      560,
+      620
+    ],
+    "bytes": 337278,
+    "sha256": "17cf0bf29aefec703a6fc8fa010a55146acbcb4ae140810ec6c54896bfa48fb4"
+  },
+  {
+    "group": "detail",
+    "name": "detail-daily-home-light.png",
+    "title": "每日一图首页：浅色",
+    "size": [
+      560,
+      620
+    ],
+    "bytes": 340717,
+    "sha256": "c673b44aefde338a6d5ecbd9a32e3f330336eb522f12f49e5fe1f7dcbb7a51bc"
+  },
+  {
+    "group": "detail",
+    "name": "detail-daily-tray-menu-dark.png",
+    "title": "每日一图托盘：隐藏前后切换",
+    "size": [
+      360,
+      366
+    ],
+    "bytes": 14416,
+    "sha256": "4a0f37d5302d71301da9519d4ef4b7ed20ff97ec2abc37199e55bdded9f9dd30"
+  },
+  {
+    "group": "detail",
+    "name": "detail-five-desktop-sizes.png",
+    "title": "桌面应用：五尺寸选项",
+    "size": [
+      236,
+      200
+    ],
+    "bytes": 4097,
+    "sha256": "c9fa6d3fa4803d386c4f14f60991f909e9d351848104882bb1c6d7471eef9683"
+  },
+  {
+    "group": "detail",
+    "name": "detail-five-preview-sizes.png",
+    "title": "工作台：五尺寸预览",
+    "size": [
+      164,
+      200
+    ],
+    "bytes": 4156,
+    "sha256": "e9bd7c977ef1a77e74ed0c537c71e0a655b40d3b87b086a4ac463fc42a9a6d32"
+  },
+  {
+    "group": "detail",
+    "name": "detail-five-theme-sizes.png",
+    "title": "主题导出：五尺寸选项",
+    "size": [
+      230,
+      200
+    ],
+    "bytes": 4493,
+    "sha256": "b467e2b3cf5bedd684516d4b0d822e2570f1766261a3a95c1f2517f6ad6076ee"
+  },
+  {
+    "group": "detail",
+    "name": "detail-home-mode-menu.png",
+    "title": "首页完整运行模式名称",
+    "size": [
+      160,
+      124
+    ],
+    "bytes": 4497,
+    "sha256": "e935ecdbf755484c2fea6b72a52fb26f2f81379679d440af5209ad8f6e49eabe"
+  },
+  {
+    "group": "detail",
+    "name": "detail-legacy-theme-colors.png",
+    "title": "恢复旧版18色名称",
+    "size": [
+      230,
+      694
+    ],
+    "bytes": 14425,
+    "sha256": "5887e5d7bce49f88a0fd1e9824e46bbe2a470d886b5b6ab79ad22e183cce945a"
+  },
+  {
+    "group": "detail",
+    "name": "detail-mode-info-tooltip-dark.png",
+    "title": "模式介绍Tooltip：深色",
+    "size": [
+      188,
+      61
+    ],
+    "bytes": 3819,
+    "sha256": "9cbaaabe75edf014f2d3ca309c865ee0e1357d51b31969d442bd6cdaf9f6143a"
+  },
+  {
+    "group": "detail",
+    "name": "detail-mode-info-tooltip.png",
+    "title": "模式介绍Tooltip：浅色",
+    "size": [
+      188,
+      61
+    ],
+    "bytes": 3608,
+    "sha256": "358d15ba6a1dcacf7f53eb37496b86f8aa837a05da10ef8fd8585b3b13e537ae"
+  },
+  {
+    "group": "detail",
+    "name": "detail-mode-information.png",
+    "title": "三种运行模式说明弹窗",
+    "size": [
+      420,
+      210
+    ],
+    "bytes": 10898,
+    "sha256": "8ef77f848cf8afeff5655b51ad7afb9189008f3c6d7b16b3541118c8f1d5d647"
+  },
+  {
+    "group": "detail",
+    "name": "detail-portrait-preview-dark.png",
+    "title": "手机尺寸预览：深色",
+    "size": [
+      1040,
+      660
+    ],
+    "bytes": 214584,
+    "sha256": "08f19efe4b8244259ee2a1b5ce395a836397492f73745e8e7c57c35357729995"
+  },
+  {
+    "group": "detail",
+    "name": "detail-portrait-preview-light.png",
+    "title": "手机尺寸预览：浅色",
+    "size": [
+      1040,
+      660
+    ],
+    "bytes": 216693,
+    "sha256": "d4171fe206830072aeb719733e23dc2662bac70e47c8ef4bd60101e88f3eabc2"
+  },
+  {
+    "group": "detail",
+    "name": "detail-portrait-viewer.png",
+    "title": "手机尺寸大图查看器",
+    "size": [
+      2736,
+      2904
+    ],
+    "bytes": 5230482,
+    "sha256": "66e8858bb065b60247e02fa88fb5b2e73d9a79153e11029af8190a05c1cca41c"
+  },
+  {
+    "group": "detail",
+    "name": "detail-refreshed-workbench.png",
+    "title": "重新读取后的工作台",
+    "size": [
+      1040,
+      660
+    ],
+    "bytes": 557378,
+    "sha256": "d76591867f335bb6119e80937bdf1811afcd166ca590a90ee86a0cece5084229"
+  },
+  {
+    "group": "detail",
+    "name": "detail-settings-dark-top.png",
+    "title": "本轮设置顶部：深色",
+    "size": [
+      560,
+      620
+    ],
+    "bytes": 33590,
+    "sha256": "16c24b4f730ca2533714f6520e45cfef7bdb3aa9e71364fbe0dd47d7b619a71e"
+  },
+  {
+    "group": "detail",
+    "name": "detail-settings-refined-bottom.png",
+    "title": "本轮设置底部：居中按钮",
+    "size": [
+      560,
+      620
+    ],
+    "bytes": 32029,
+    "sha256": "7b406bfb8c96738f0e24764d0bb89b52d23b30b23c88b54134ff64dfc07dbc9a"
+  },
+  {
+    "group": "detail",
+    "name": "detail-settings-refined-light.png",
+    "title": "本轮设置顶部：模式说明入口",
+    "size": [
+      560,
+      620
+    ],
+    "bytes": 33818,
+    "sha256": "9025fd16c73631ae67ecabcb1935f133361b7518e30337a044fc99070847aac8"
+  },
+  {
+    "group": "detail",
+    "name": "detail-theme-refined-dark.png",
+    "title": "本轮主题导出：深色",
+    "size": [
+      540,
+      540
+    ],
+    "bytes": 30620,
+    "sha256": "114d5869c5d741f09769b80c11b61b29346c28a6a4534f31707e25307b196296"
+  },
+  {
+    "group": "detail",
+    "name": "detail-theme-refined-light.png",
+    "title": "本轮主题导出：浅色",
+    "size": [
+      540,
+      540
+    ],
+    "bytes": 30361,
+    "sha256": "c1025c3802a3e3ca820082183b1842ebf9e23eea46b215b3f7814eef32bb1d86"
+  },
+  {
+    "group": "detail",
+    "name": "detail-tray-mode-submenu-dark.png",
+    "title": "托盘运行模式二级菜单",
+    "size": [
+      180,
+      124
+    ],
+    "bytes": 4560,
+    "sha256": "548bfa4d3062a4bf8ac0a83b82f3bfafbf4b4244f839706e0256f1be59df680f"
+  },
+  {
+    "group": "stress",
+    "name": "stress-real-gallery-dpi-150.png",
+    "title": "真实图库副本：150%模拟DPI",
+    "size": [
+      1560,
+      990
+    ],
+    "bytes": 1182558,
+    "sha256": "96b9d5e3d3e1026de5c7e0d3f4395c53684b0bb6036f609cf0baac8349466296"
+  },
+  {
+    "group": "stress",
+    "name": "stress-real-gallery-dpi-200.png",
+    "title": "真实图库副本：200%模拟DPI",
+    "size": [
+      2080,
+      1320
+    ],
+    "bytes": 1982211,
+    "sha256": "1c822d93073938239a891e646fe4d8a0dc31786d83353220ca3e68c79809e1e4"
+  },
+  {
+    "group": "stress",
+    "name": "stress-real-gallery-first.png",
+    "title": "真实275条图库副本：首屏",
+    "size": [
+      1040,
+      660
+    ],
+    "bytes": 570233,
+    "sha256": "d99dbdbb234e608bfa807d503aae4eadb660be03df7db337f3b9d6a162f5fb0f"
+  },
+  {
+    "group": "stress",
+    "name": "stress-real-gallery-last.png",
+    "title": "真实图库副本：尾屏",
+    "size": [
+      1040,
+      660
+    ],
+    "bytes": 458273,
+    "sha256": "efd9f09b6a7c33dd42a8cf7c72626e0111bb9a60d02382b4804519ef2e787ac7"
+  },
+  {
+    "group": "stress",
+    "name": "stress-real-gallery-portrait.png",
+    "title": "真实图库副本：手机尺寸预览",
+    "size": [
+      1040,
+      660
+    ],
+    "bytes": 223860,
+    "sha256": "093e04dd5ac8ee8222a4cb0e32f043ab3509df91ba9d18113dba6eb431346bb2"
+  },
+  {
+    "group": "stress",
+    "name": "stress-real-gallery-return.png",
+    "title": "真实图库副本：返回首屏",
+    "size": [
+      1040,
+      660
+    ],
+    "bytes": 570233,
+    "sha256": "d99dbdbb234e608bfa807d503aae4eadb660be03df7db337f3b9d6a162f5fb0f"
+  }
+]

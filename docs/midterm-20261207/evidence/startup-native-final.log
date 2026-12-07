@@ -1,0 +1,33 @@
+PASS arguments: StoutWall.exe new-test-root
+PASS query process token
+PASS running without elevation
+PASS test directory is new
+PASS create isolated registry root
+PASS missing entry is off
+PASS read never creates Run key
+PASS quoted Unicode path and quiet argument
+PASS Windows command line roundtrip
+PASS enable current-user registration
+PASS enable is idempotent
+PASS open isolated Run
+PASS create unrelated sentinel
+PASS other installation is not silently re-registered
+PASS missing executable rejected without overwriting entry
+PASS failed enable preserves existing entry
+PASS disable is idempotent
+PASS disable preserves unrelated values
+PASS wrong registry type handled
+PASS unterminated registry string handled
+PASS unexpected startup arguments rejected
+PASS explicit enable repairs our malformed value
+PASS prepare write-denied test ACL
+PASS apply isolated write-denied ACL
+PASS write failure preserves enabled state
+PASS prepare cleanup ACL
+PASS restore isolated test ACL
+PASS remove isolated registration
+PASS relative executable rejected
+PASS Run command limit enforced
+PASS one instance per data root
+PASS instance lock released after shutdown
+RESULT PASS: real Win32 registry operations only under disposable test key; no product Run entry changed

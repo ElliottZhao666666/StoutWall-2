@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <chrono>
 namespace stoutwall {
 inline constexpr UINT WM_STOUTWALL_TASK_DONE = WM_APP + 0x251;
 struct TaskResult {
@@ -22,6 +23,7 @@ public:
     using Work = std::function<TaskResult()>;
     bool Start(HWND uiWindow);
     uint64_t Submit(int32_t operation, Work work);
+    uint64_t SubmitLowPriority(std::chrono::milliseconds delay,int32_t operation,Work work);
     HANDLE CancellationEvent() const noexcept;
     void Stop();
     ~TaskRunner();

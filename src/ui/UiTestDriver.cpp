@@ -1,0 +1,116 @@
+#include "UiTestDriver.hpp"
+#include "UiApp.hpp"
+#include "MainWindow.hpp"
+#include "WorkbenchWindow.hpp"
+#include "ViewerWindow.hpp"
+#include "ModalDialogs.hpp"
+#include "../ThemeName.hpp"
+#include <filesystem>
+#include <sstream>
+#include <cmath>
+#include <algorithm>
+namespace stoutwall::ui {
+UiTestDriver::UiTestDriver(Application& a):app(a){auto root=std::filesystem::path(app.options.dataRoot);std::ifstream input(root/L"ui-scenario.txt",std::ios::binary);if(!input)return;std::string content((std::istreambuf_iterator<char>(input)),{});int n=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,content.data(),static_cast<int>(content.size()),nullptr,0);if(n<=0)return;std::wstring wide(static_cast<size_t>(n),L'\0');MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,content.data(),static_cast<int>(content.size()),wide.data(),n);std::wistringstream lines(wide);std::wstring line;while(std::getline(lines,line)){if(!line.empty()&&line.back()==L'\r')line.pop_back();if(!line.empty()&&line[0]!=L'#')lines_.push_back(line);}{std::ofstream reset(root/L"ui-results.log",std::ios::trunc);}log_.open(root/L"ui-results.log",std::ios::app);std::filesystem::create_directories(root/L"screenshots");}
+void UiTestDriver::Check(bool ok,const std::string& name){log_<<(ok?"PASS ":"FAIL ")<<name<<std::endl;if(!ok)failed_=true;}
+void UiTestDriver::Tick(){if(lines_.empty()||index_>=lines_.size())return;if(wait_){--wait_;return;}std::wistringstream line(lines_[index_]);std::wstring command,arg;line>>command>>arg;
+    if(command==L"ready"&&(!app.ready||app.busy||app.libraryLoading))return;if(command==L"interactive"&&(!app.ready||app.busy))return;++index_;
+    auto window=[&](const std::wstring& name)->UiWindowBase*{if(name==L"main")return app.main.get();if(name==L"workbench")return app.workbench.get();if(name==L"viewer")return app.viewer.get();if(name==L"modal")return app.modal;return nullptr;};
+    if(command==L"wait"){wait_=std::stoi(arg);return;}if(command==L"ready")return;
+    if(command==L"interactive")return;
+    if(command==L"page"){app.main->page=std::stoi(arg);app.main->scroll=app.main->targetScroll=0;app.main->Show();app.main->Invalidate();return;}
+    if(command==L"appearance"){app.theme.mode=std::stoi(arg);app.theme.Refresh();app.RefreshAll();return;}
+    if(command==L"accent"){app.theme.followAccent=arg==L"system";app.theme.Refresh();app.RefreshAll();return;}
+    if(command==L"key"){std::wstring key;line>>key;UINT code=key==L"down"?VK_DOWN:key==L"up"?VK_UP:key==L"enter"?VK_RETURN:key==L"tab"?VK_TAB:key==L"right"?VK_RIGHT:key==L"left"?VK_LEFT:VK_ESCAPE;auto w=window(arg);if(arg==L"popup")Check(PopupKey(code),"popup_keyboard");else if(w)SendMessageW(w->hwnd,WM_KEYDOWN,code,0);return;}
+    if(command==L"dpi"){
+        std::wstring scale;line>>scale;auto w=window(arg);
+        int value=scale==L"system"?(w?static_cast<int>(WindowDpi(w->hwnd)):96):std::stoi(scale);
+        Check(w&&value>=96&&value<=480,"dpi_test_target");
+        if(w){
+            RECT rect{};GetWindowRect(w->hwnd,&rect);
+            SendMessageW(w->hwnd,WM_DPICHANGED,MAKEWPARAM(value,value),reinterpret_cast<LPARAM>(&rect));
+            UpdateWindow(w->hwnd);GetWindowRect(w->hwnd,&rect);
+            const int actualWidth=rect.right-rect.left,actualHeight=rect.bottom-rect.top;
+            const int expectedWidth=static_cast<int>(w->width*value/96),expectedHeight=static_cast<int>(w->height*value/96);
+            MONITORINFO monitor{sizeof(monitor)};GetMonitorInfoW(MonitorFromWindow(w->hwnd,MONITOR_DEFAULTTONEAREST),&monitor);
+            const int workWidth=monitor.rcWork.right-monitor.rcWork.left,workHeight=monitor.rcWork.bottom-monitor.rcWork.top;
+            const bool fitsWorkArea=expectedWidth<=workWidth&&expectedHeight<=workHeight;
+            const bool geometryMatches=actualWidth==expectedWidth&&actualHeight==expectedHeight;
+            const bool logicalSizeFixed=arg==L"main"?(w->width==560&&w->height==620):
+                arg==L"workbench"?(w->width==1040&&w->height==660):
+                arg==L"modal"?(w->width==540&&w->height==540):true;
+            if(!fitsWorkArea){
+                log_<<"LIMIT fixed_dip_geometry dpi="<<value<<" wanted="<<expectedWidth<<"x"<<expectedHeight
+                    <<" work="<<workWidth<<"x"<<workHeight<<" actual="<<actualWidth<<"x"<<actualHeight<<std::endl;
+                Check(logicalSizeFixed,"fixed_dip_geometry");
+            }else{
+                if(!geometryMatches)log_<<"DETAIL fixed_dip_geometry dpi="<<value<<" actual="<<actualWidth<<"x"<<actualHeight
+                    <<" expected="<<expectedWidth<<"x"<<expectedHeight<<std::endl;
+                Check(geometryMatches&&logicalSizeFixed,"fixed_dip_geometry");
+            }
+        }
+        return;
+    }
+    if(command==L"recover"){auto w=window(arg);if(w){SendMessageW(w->hwnd,WM_DISPLAYCHANGE,0,0);UpdateWindow(w->hwnd);Check(!w->paint.hits.empty(),"render_target_recovered");}return;}
+    if(command==L"setedit"){int id=0;line>>id;std::wstring text;std::getline(line>>std::ws,text);auto w=window(arg);HWND edit=w?GetDlgItem(w->hwnd,id):nullptr;Check(edit!=nullptr,"native_edit_exists");if(edit){SetWindowTextW(edit,text.c_str());int n=GetWindowTextLengthW(edit);std::wstring actual(static_cast<size_t>(n)+1,L'\0');GetWindowTextW(edit,actual.data(),n+1);actual.resize(n);Check(actual==text,"native_edit_value");if(id==101)Check(stoutwall::ValidThemeName(actual),"native_theme_name_valid");}return;}
+    if(command==L"workbench"){app.OpenWorkbench();return;}if(command==L"theme"){app.OpenTheme(*app.workbench);return;}if(command==L"location"){app.OpenLocation(*app.main);return;}if(command==L"ios"){app.OpenIos(*app.main);return;}
+    if(command==L"viewer"){app.OpenViewer(arg==L"workbench"?static_cast<UiWindowBase&>(*app.workbench):static_cast<UiWindowBase&>(*app.main),arg==L"workbench");return;}
+    if(command==L"click"){int id=0;line>>id;auto w=window(arg);Check(w&&w->hwnd,"click_target_exists");if(w&&w->hwnd)w->OnClick(id);return;}
+    if(command==L"hover"||command==L"tap"){int id=0;line>>id;auto w=window(arg);bool found=false;if(w)for(auto hit:w->paint.hits)if(hit.id==id&&hit.enabled){found=true;auto pt=MAKELPARAM(static_cast<int>((hit.rect.left+hit.rect.right)*w->Scale()/2),static_cast<int>((hit.rect.top+hit.rect.bottom)*w->Scale()/2));SendMessageW(w->hwnd,WM_MOUSEMOVE,0,pt);if(command==L"tap"){SendMessageW(w->hwnd,WM_LBUTTONDOWN,MK_LBUTTON,pt);SendMessageW(w->hwnd,WM_LBUTTONUP,0,pt);}break;}Check(found,"native_pointer_hit");return;}
+    if(command==L"mode"){app.SetMode(std::stoi(arg));return;}
+    if(command==L"tooltiphit"){int id=0;line>>id;auto w=window(arg);bool found=false;if(w)for(const auto& hit:w->paint.hits)if(hit.id==id&&!hit.tooltip.empty()){found=true;ShowTooltip(*w,hit.rect,hit.tooltip);break;}Check(found,"tooltip_bound_to_control");return;}
+    if(command==L"size"){app.Submit(ProductAction::ChangeSize,std::stoi(arg));return;}
+    if(command==L"browsesize"){app.theme.previewSize=std::stoi(arg);if(app.workbench)app.workbench->OnResourcesLost();app.Submit(ProductAction::BrowseSize,std::stoi(arg));return;}
+    if(command==L"checkrefine"){
+        if(arg==L"dailybuttons"){bool previous=false,next=false;for(auto hit:app.main->paint.hits){previous|=hit.id==22;next|=hit.id==24;}Check(!previous&&!next,"daily_previous_next_hidden");}
+        else if(arg==L"five"){auto labels=PopupLabels();Check(labels.size()==5&&labels.back()==L"1080×1920","five_size_options");}
+        else if(arg==L"menuwidth")Check(PopupWidth()>0&&PopupWidth()<=420,"measured_menu_width");
+        else if(arg==L"traydaily"){auto labels=PopupLabels();Check(std::find(labels.begin(),labels.end(),L"上一张")==labels.end()&&std::find(labels.begin(),labels.end(),L"下一张")==labels.end()&&std::find(labels.begin(),labels.end(),L"运行模式")!=labels.end(),"daily_tray_hierarchy");}
+        else if(arg==L"modes")Check(PopupLabels()==ModeNames,"mode_names_consistent");
+        else if(arg==L"portrait")Check(app.selectedImage&&app.selectedImage->height>app.selectedImage->width&&app.snapshot.config.currentWall.size==0,"independent_portrait_preview");
+        else if(arg==L"colors")Check(PopupLabels()==ThemeColors,"legacy_18_theme_color_names");
+        else if(arg==L"play"){auto play=app.services.Resource(L"ICON/Play");Check(play&&play->pixels[(32*64+32)*4+3]==0,"outline_play_alpha");}
+        else Check(false,"unknown_refinement_check");return;
+    }
+    if(command==L"close"){ClosePopups();auto w=window(arg);if(w)w->OnClose();return;}
+    if(command==L"dismisspopups"){ClosePopups();return;}
+    if(command==L"scroll"){float delta=0,x=0;line>>delta>>x;auto w=window(arg);if(w)w->OnScroll(delta,x,300);return;}
+    if(command==L"capture"){
+        std::wstring name;line>>name;auto w=window(arg);
+        const auto path=(std::filesystem::path(app.options.dataRoot)/L"screenshots"/(name+L".png")).wstring();
+        Check(arg==L"popup"?CapturePopupPng(path):(w&&w->CapturePng(path)),"screenshot_saved");
+        if(w&&w->hwnd){
+            RECT outer{},client{};GetWindowRect(w->hwnd,&outer);GetClientRect(w->hwnd,&client);
+            auto pixels=w->target?w->target->GetPixelSize():D2D1::SizeU();
+            std::ofstream geometry(std::filesystem::path(app.options.dataRoot)/L"capture-geometry.csv",std::ios::app);
+            std::string id;for(wchar_t c:name)id.push_back(c<128?static_cast<char>(c):'?');
+            geometry<<id<<','<<w->width<<','<<w->height<<','<<w->dpi<<','<<WindowDpi(w->hwnd)<<','
+                <<outer.right-outer.left<<','<<outer.bottom-outer.top<<','<<client.right<<','<<client.bottom<<','
+                <<pixels.width<<','<<pixels.height<<std::endl;
+        }return;
+    }
+    if(command==L"tooltip"){
+        auto anchor=Box(502,399,38,38);
+        if(arg==L"path")for(const auto& hit:app.main->paint.hits)if(hit.id==135){anchor=hit.rect;break;}
+        ShowTooltip(*app.main,anchor,arg==L"path"?app.snapshot.galleryDir:L"收藏这张壁纸");
+        // Capture the explicitly requested test tooltip in the same message;
+        // real pointer leave events remain free to dismiss it afterwards.
+        std::wstring shot;line>>shot;if(!shot.empty())Check(CapturePopupPng((std::filesystem::path(app.options.dataRoot)/L"screenshots"/(shot+L".png")).wstring()),"screenshot_saved");
+        return;
+    }
+    if(command==L"modepopup"){app.ChooseMode(*app.main,Box(488,555,52,36));return;}
+    if(command==L"tray"){app.Tray();return;}
+    if(command==L"trayhidden"){ShowWindow(app.main->hwnd,SW_HIDE);app.Tray();return;}
+    if(command==L"outsidepopup"){Check(HasPopup(),"popup_open_before_outside_click");ReleaseCapture();Check(!HasPopup(),"popup_closed_after_capture_loss");return;}
+    if(command==L"firststart"){LRESULT result=0;app.Message(WM_APP+33,0,0,result);return;}
+    if(command==L"firstclose"){const auto ini=(std::filesystem::path(app.options.dataRoot)/L"Interface.ini").wstring();Check(app.ready&&!app.busy&&!app.libraryLoading,"first_close_ready");Check(app.modal==nullptr,"first_close_no_existing_modal");Check(!GetPrivateProfileIntW(L"First",L"CloseShown",0,ini.c_str()),"first_close_prompt_fresh");app.HideMain();return;}
+    if(command==L"restore"){app.main->Show();return;}
+    if(command==L"favoritecancel"){auto favorite=app.snapshot.current.favorite;bool stored=app.inLibrary;app.snapshot.current.favorite=0;app.inLibrary=false;app.Favorite();Check(!app.busy&&!app.snapshot.current.favorite,"unimported_favorite_cancel_no_commit");app.snapshot.current.favorite=favorite;app.inLibrary=stored;app.RefreshAll();return;}
+    if(command==L"emptyattempt"){DWORD mode=app.snapshot.config.mode;app.SetMode(3);Check(app.snapshot.config.mode==mode&&!app.busy,"empty_favorites_mode_unchanged");return;}
+    if(command==L"pausetoggle"){app.Submit(ProductAction::Pause,!app.snapshot.config.paused);return;}
+    if(command==L"delete"){app.DeleteSelected();return;}if(command==L"clear"){app.ClearFavorites();return;}
+    if(command==L"info"){app.Info(*app.main,L"网络不可用",L"网络不可用，当前壁纸已保留。");return;}
+    if(command==L"check"){int expected=0;line>>expected;if(arg==L"autorun")Check(app.snapshot.autoRunPreference==(expected!=0),"startup_toggle_state");else if(arg==L"visible")Check((IsWindowVisible(app.main->hwnd)!=FALSE)==(expected!=0),"main_window_visibility");else if(arg==L"quiet")Check(app.options.quiet==(expected!=0),"quiet_argument_route");else if(arg==L"mode")Check(app.snapshot.config.mode==static_cast<DWORD>(expected),"mode_state");else if(arg==L"paused")Check(app.snapshot.config.paused==static_cast<DWORD>(expected),"pause_state");else if(arg==L"cache")Check(app.workbench&&app.workbench->CacheBytes()<=48u*1024*1024&&app.workbench->CacheCount()<=64,"thumbnail_budget");else if(arg==L"nochildren"){HWND h=GetWindow(app.main->hwnd,GW_CHILD);Check(!h,"main_no_native_children");if(app.workbench)Check(!GetWindow(app.workbench->hwnd,GW_CHILD),"workbench_no_native_children");}else if(arg==L"modalcancel")Check(app.modal&&app.modal->focus==1,"cancel_default_focus");else if(arg==L"nopopup")Check(!HasPopup(),"no_popup_before_modal");else if(arg==L"edits"){int count=0;if(app.modal)for(HWND h=GetWindow(app.modal->hwnd,GW_CHILD);h;h=GetWindow(h,GW_HWNDNEXT)){wchar_t name[32]{};GetClassNameW(h,name,32);if(wcscmp(name,L"Edit")==0)++count;}Check(count==expected,"native_edit_count");}else if(arg==L"editfocus"){wchar_t name[32]{};GetClassNameW(GetFocus(),name,32);Check(wcscmp(name,L"Edit")==0,"native_edit_focus");}else if(arg==L"favoritecount")Check(app.snapshot.favorites==expected,"favorite_count");else if(arg==L"favoritefilterempty")Check(app.snapshot.records.empty()&&!app.snapshot.hasSelected,"empty_filter_clears_detail");else Check(false,"unknown_check");return;}
+    if(command==L"exit"){log_<<(failed_?"RESULT FAIL":"RESULT PASS")<<std::endl;app.closing=true;app.runner.Submit(9,[this]{app.backend->Execute(ProductRequest{ProductAction::Shutdown});return TaskResult{};});return;}
+    Check(false,"unknown_test_command");
+}
+}

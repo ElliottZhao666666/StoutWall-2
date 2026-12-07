@@ -6,6 +6,7 @@
 #include "ProductBackend.hpp"
 #include "SequenceRandom.hpp"
 #include "TaskRunner.hpp"
+#include "GalleryImage.hpp"
 
 #include <windows.h>
 
@@ -103,6 +104,50 @@ void CheckNoRotation(const stoutwall::ProductSnapshot& before, const stoutwall::
                 Date(after.current) == Date(before.current) && after.image == before.image &&
                 after.config.renderPoint == before.config.renderPoint,
             "disabled rotation changed the wallpaper or cursor");
+}
+
+void CheckRefinement(const fs::path& runtime, const fs::path& fixture, const fs::path& root) {
+    using stoutwall::ProductAction;
+    CopyFixture(fixture,root/L"Gallery");const auto config=root/L"StoutWall.cfg";
+    stoutwall::ProductBackend backend;
+    auto s=backend.Initialize(runtime.wstring(),root.wstring(),config.wstring(),true,nullptr,L"");
+    const auto date=Date(s.selected);const auto total=s.total;
+    Require(s.hasSelected&&total>2,"refinement fixture");
+    s=Run(backend,ProductAction::BrowseSize,4);
+    Require(s.config.currentWall.size==0&&stoutwall::ValidGalleryJpeg(s.selectedPreviewImage,5),
+            "portrait browser size changed desktop size or returned the wrong JPEG");
+    s=Run(backend,ProductAction::BrowseFavorite);const auto favorite=s.selected.favorite;
+    Run(backend,ProductAction::Shutdown);
+    Require(fs::file_size(root/L"GalleryMetadata.cache")>64,"metadata cache not created");
+    stoutwall::ProductBackend warm;
+    s=warm.Initialize(runtime.wstring(),root.wstring(),config.wstring(),true,nullptr,L"");
+    s=Run(warm,ProductAction::BrowseSelect,0,date);
+    Require(s.total==total&&s.selected.favorite==favorite,"metadata cache lost updated favorite");
+    const auto original=s.selectedPreviewImage;Run(warm,ProductAction::Shutdown);
+    {std::ofstream bad(root/L"GalleryMetadata.cache",std::ios::binary|std::ios::trunc);bad<<"truncated";}
+    unsigned corrupted=0;
+    for(const auto& e:fs::directory_iterator(root/L"ImageCache"))if(e.path().extension()==L".cache"){
+        std::ofstream bad(e.path(),std::ios::binary|std::ios::trunc);bad<<"truncated";++corrupted;
+    }
+    Require(corrupted>0,"image cache fixture empty");
+    stoutwall::ProductBackend recovered;
+    s=recovered.Initialize(runtime.wstring(),root.wstring(),config.wstring(),true,nullptr,L"");
+    s=Run(recovered,ProductAction::BrowseSelect,0,date);
+    Require(s.total==total&&s.selectedPreviewImage==original,"corrupt cache did not recover original bytes");
+    Require(Library_SetFavorite(date.c_str(),favorite?0:1)>=0,"external favorite edit");
+    s=Run(recovered,ProductAction::ReloadLibrary);
+    s=Run(recovered,ProductAction::BrowseSelect,0,date);
+    Require(s.selected.favorite!=favorite,"reload reused stale metadata after DLL edit");
+    const auto changed=s.selected.favorite;Run(recovered,ProductAction::Shutdown);
+    Require(Library_OpenW(runtime.c_str(),(root/L"Gallery").c_str(),0)>=0,"external reopen");
+    Require(Library_SetFavorite(date.c_str(),changed?0:1)>=0,"external cache invalidation edit");
+    Require(Library_Close()>=0,"external close");
+    stoutwall::ProductBackend invalidated;
+    s=invalidated.Initialize(runtime.wstring(),root.wstring(),config.wstring(),true,nullptr,L"");
+    s=Run(invalidated,ProductAction::BrowseSelect,0,date);
+    Require(s.selected.favorite==favorite,"DDT fingerprint failed to invalidate metadata cache");
+    Run(invalidated,ProductAction::Shutdown);
+    std::wcout<<L"PASS: independent portrait preview, persisted favorites, corrupt caches, reload and DDT fingerprint invalidation.\n";
 }
 
 void CheckTick(const fs::path& runtime, const fs::path& fixture, const fs::path& root) {
@@ -612,6 +657,34 @@ void CheckNetworkFailurePaths(const fs::path& root) {
                   L"destination preservation, and repeated callback cleanup.\n";
 }
 
+void CheckWorkerAllocationFailure() {
+    HWND window = CreateWindowExW(0, L"STATIC", L"StoutWall allocation test", 0,
+                                 0, 0, 0, 0, HWND_MESSAGE, nullptr, GetModuleHandleW(nullptr), nullptr);
+    Require(window != nullptr, "allocation test window failed");
+    try {
+        stoutwall::TaskRunner runner;
+        Require(runner.Start(window), "allocation test worker failed");
+        Require(runner.Submit(701, []() -> stoutwall::TaskResult { throw std::bad_alloc(); }) != 0,
+                "allocation failure task was not queued");
+        Require(runner.Submit(702, [] { return stoutwall::TaskResult{}; }) != 0,
+                "post-failure task was not queued");
+        bool failure = false, recovered = false;
+        const ULONGLONG deadline = GetTickCount64() + 3000;
+        while ((!failure || !recovered) && GetTickCount64() < deadline) {
+            MSG message{};
+            if (PeekMessageW(&message, window, stoutwall::WM_STOUTWALL_TASK_DONE,
+                             stoutwall::WM_STOUTWALL_TASK_DONE, PM_REMOVE)) {
+                std::unique_ptr<stoutwall::TaskResult> result(reinterpret_cast<stoutwall::TaskResult*>(message.lParam));
+                if (result && result->operation == 701) failure = result->code == ERROR_NOT_ENOUGH_MEMORY;
+                if (result && result->operation == 702) recovered = result->code == 0;
+            } else Sleep(1);
+        }
+        runner.Stop();
+        Require(failure && recovered, "worker did not recover after std::bad_alloc");
+    } catch (...) { DestroyWindow(window); throw; }
+    DestroyWindow(window);
+    std::wcout << L"PASS: worker reports allocation failure and executes the next queued task.\n";
+}
 } // namespace
 
 int wmain(int argc, wchar_t** argv) {
@@ -619,6 +692,7 @@ int wmain(int argc, wchar_t** argv) {
     try {
         CheckMetadataDates();
         CheckLegacyRandomSequence();
+        CheckWorkerAllocationFailure();
         const fs::path runtime = fs::absolute(Argument(argc, argv, L"--runtime"));
         const fs::path fixture = fs::absolute(Argument(argc, argv, L"--fixture"));
         const fs::path root = fs::absolute(Argument(argc, argv, L"--root"));
@@ -641,6 +715,13 @@ int wmain(int argc, wchar_t** argv) {
             snapshot = backend.Initialize(runtime.wstring(), root.wstring(), config.wstring(), true, nullptr, L"");
             Require(snapshot.total >= 3, "isolated gallery has too few records");
             Require(!snapshot.autoRunPreference, "test started with AutoRun preference enabled");
+            snapshot = Run(backend, stoutwall::ProductAction::AutoRun, 1);
+            Require(snapshot.autoRunPreference, "isolated AutoRun enable failed");
+            snapshot = Run(backend, stoutwall::ProductAction::RefreshAutoRun);
+            Require(snapshot.autoRunPreference && !snapshot.autoRunError, "isolated AutoRun refresh lost preference");
+            snapshot = Run(backend, stoutwall::ProductAction::AutoRun, 0);
+            Require(!snapshot.autoRunPreference, "isolated AutoRun disable failed");
+            std::wcout << L"PASS: isolated AutoRun enable, persisted refresh and disable." << std::endl;
             Require(!snapshot.hasCurrent, "daily test mode unexpectedly applied a wallpaper");
             const std::wstring firstDate = Date(snapshot.records.front());
             snapshot = Run(backend, stoutwall::ProductAction::Reshuffle);
@@ -827,6 +908,7 @@ int wmain(int argc, wchar_t** argv) {
         CheckTick(runtime, fixture, root / L"tick");
         CheckSparseGallery(runtime, fixture, root / L"sparse");
         CheckRelocationFailure(runtime, fixture, root / L"relocation-failure");
+        CheckRefinement(runtime,fixture,root/L"refinement");
         std::wcout << L"Retained test root: " << root.wstring() << L"\n";
         return 0;
     } catch (const std::exception& error) {

@@ -1,0 +1,78 @@
+{
+  "zip": "E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\deliverables\\StoutWall-1.1.9.2611B-UI-20261129.zip",
+  "bytes": 64353626,
+  "sha256": "b02ff248d4d72eee0aef21e87d2add52d790694dd57bcf26c838facbb9f587c3",
+  "runtime_bytes": 65642997,
+  "files": [
+    {
+      "name": "7za.exe",
+      "bytes": 949248,
+      "sha256": "8210f007e245091961630ecde158569ec58287e1cf5d8697f1aab49d87bdc3b9"
+    },
+    {
+      "name": "7zip-copying.txt",
+      "bytes": 27032,
+      "sha256": "1e7e6bae5a5bde32f1ae5a7c37a082d1ab03cf89354f7f936ac40be9e39a6531"
+    },
+    {
+      "name": "7zip-License.txt",
+      "bytes": 6341,
+      "sha256": "1c9df47267e358074616396e582aa2748fbc89fb0ac9e76af8faeb2018e595ff"
+    },
+    {
+      "name": "7zip-unRarLicense.txt",
+      "bytes": 1961,
+      "sha256": "bf6343bbe251ec177a0e8a371516c58350daac298eba6883cf978f456fae3d89"
+    },
+    {
+      "name": "assets.dll",
+      "bytes": 283648,
+      "sha256": "e803699c2d58cedf9b4fa48e7638d6672a4ad0e21db1b7c386cf39c45f4433d9"
+    },
+    {
+      "name": "cabarc.exe",
+      "bytes": 114688,
+      "sha256": "3ed33e71641645367442e65dca6dab0d326b22b48ef9a4c2a2488e67383aa9a6"
+    },
+    {
+      "name": "Fluent-System-Icons-LICENSE.txt",
+      "bytes": 1078,
+      "sha256": "69bc45dc42b9acb96a69823adbc6ae538374e3c0bde169b855b32c48eaaef52f"
+    },
+    {
+      "name": "ForTheme.EDT",
+      "bytes": 18880,
+      "sha256": "4b3ce2b05ecc0805163085d5d789a62feb03309ead35bfd0f3f1c90f2356f685"
+    },
+    {
+      "name": "gallery.dll",
+      "bytes": 815104,
+      "sha256": "af9aaf5a5b2770632eaa7baa8d65cb02c773edb057bb694cf6e7960370f6bef4"
+    },
+    {
+      "name": "GalleryBase.EDT",
+      "bytes": 62590577,
+      "sha256": "87fcc47d801eb70e8259cabf9d133a129eca8a6b5a61da9da15307059b5da58c"
+    },
+    {
+      "name": "LICENSE.txt",
+      "bytes": 4453,
+      "sha256": "64d492d425305ae43b7beaca7cc73c0826beffd40ea27517028c751663ecc841"
+    },
+    {
+      "name": "StoutWall.exe",
+      "bytes": 826880,
+      "sha256": "adf30bb79eb5bc4f23a7c4cfbd386aae3170e6eebb2522f7c5a60f9658244e48"
+    },
+    {
+      "name": "使用说明.txt",
+      "bytes": 752,
+      "sha256": "550ef88809c6295521ff22f79440037f6a52f90724327bf13ee29e59afdafd51"
+    },
+    {
+      "name": "查看界面（隔离模式）.cmd",
+      "bytes": 52,
+      "sha256": "74f7b6a9e830600f30cf284d3cc285c36596ab0dad7723d4a51425049f5da296"
+    }
+  ]
+}

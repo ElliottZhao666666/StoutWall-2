@@ -1,0 +1,15 @@
+{
+  "index_38_images": true,
+  "standalone_38_embedded_images": true,
+  "all_12_sections": true,
+  "all_10_tables": true,
+  "internal_anchors": true,
+  "screenshots_match": true,
+  "runtime_hashes": true,
+  "exe_matches_final_pe": true,
+  "archive_hash": true,
+  "launcher_crlf": true,
+  "preexisting_audit_unchanged": true,
+  "baseline_head_unchanged": true,
+  "zip_crc": true
+}

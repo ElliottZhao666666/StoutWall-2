@@ -13,7 +13,7 @@ enum class ProductAction {
     ChangeFrequency, AutoSave, AutoRun, Random, Pause, Reshuffle, BrowseSelect,
     BrowseFilter, BrowseFavorite, BrowseDelete, BrowseApply, ClearFavorites,
     Relocate, SaveCurrent, StoreLatest, ExportBrowse, ExportAllSizes, ExportTheme, Source,
-    Tick, Shutdown
+    Tick, Shutdown, BrowseSize, ReloadLibrary, RefreshAutoRun
 };
 
 // Integer conventions: mode=1 daily/2 gallery/3 favorites; size=0..4 in the
@@ -43,11 +43,14 @@ struct ProductSnapshot {
     DWORD intervalMs = 0;
     bool hasCurrent = false, hasSelected = false;
     bool autoRunPreference = false;
+    DWORD autoRunError = ERROR_SUCCESS;
+    bool autoRunOtherCommand = false;
+    bool currentInLibrary = false;
 };
 
 // Initialize requires an explicit isolated configPath; it never discovers a
-// config from runtime. AutoRun only reads/writes the preference in that INI,
-// never checks or changes an operating-system startup entry. Construct, call
+// config from runtime. AutoRun uses per-user Run registration in normal mode;
+// test mode only reads/writes the isolated INI preference. Construct, call
 // methods, and explicitly execute Shutdown on one persistent worker thread.
 class ProductBackend final {
 public:
@@ -61,7 +64,15 @@ public:
                                const std::wstring& configPath,
                                bool testMode, HANDLE cancel,
                                const std::wstring& proxy);
+    ProductSnapshot InitializeImmediate(const std::wstring& runtime,const std::wstring& dataRoot,const std::wstring& configPath,bool testMode,HANDLE cancel,const std::wstring& proxy);
+    ProductSnapshot CompleteInitialization();
     ProductSnapshot Execute(const ProductRequest& request);
+    // Best-effort bounded look-ahead on the same gallery worker thread.
+    void PrefetchNext();
+    std::wstring PrefetchNextPreview();
+    void PrefetchNextOriginal(const std::wstring& expectedDate);
+    std::vector<unsigned char> ReadPreview(const std::wstring& date,DWORD uiSize);
+    bool CloseLibraryIfIdle(DWORD idleMs);
 
 private:
     struct Impl;

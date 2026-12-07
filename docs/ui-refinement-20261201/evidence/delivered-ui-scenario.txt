@@ -1,0 +1,16 @@
+ready
+check mode 2
+page 0
+wait 2
+capture main delivered-home
+page 1
+wait 2
+checkrefine play
+page 2
+wait 2
+capture main delivered-about
+workbench
+ready
+wait 5
+capture workbench delivered-workbench
+exit

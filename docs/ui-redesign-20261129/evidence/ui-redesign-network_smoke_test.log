@@ -1,0 +1,2 @@
+network_smoke_test.cpp
+尝试对“FileSystem”提供程序执行 InitializeDefaultDrives 操作失败。

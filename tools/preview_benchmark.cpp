@@ -1,7 +1,10 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include "ProductBackend.hpp"
-#include "ReplicaUi.hpp"
+#include "ui/UiApp.hpp"
+#include "ui/MainWindow.hpp"
+#include "ui/WorkbenchWindow.hpp"
+#include "ui/ViewerWindow.hpp"
 #include "Assets.hpp"
 #ifndef STOUTWALL_PREVIEW_BASELINE
 #include "GalleryImage.hpp"
@@ -14,6 +17,7 @@
 #include <iomanip>
 #include <stdexcept>
 #include <set>
+#include <psapi.h>
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
@@ -81,109 +85,53 @@ void CheckLargeGalleryRead(const fs::path& runtime, const fs::path& root, const 
 #endif
 
 namespace stoutwall {
-// Use the real renderer with a private memory DC and hidden windows. No input
-// injection, desktop wallpaper changes or external user-data paths.
 struct PreviewProbe {
-    static void Check(ReplicaUi& ui, const std::vector<unsigned char>& original,
-                      const std::vector<unsigned char>& preview) {
-#ifndef STOUTWALL_PREVIEW_BASELINE
-        // Inspect the real renderer's native controls without input injection.
-        Need(ui.CreateProductWindow(L"_启动窗口")!=nullptr,"cannot create hidden main window");
-        Need(ui.CreateProductWindow(L"库管理窗口")!=nullptr,"cannot create hidden workbench");
-        const HWND gallery=ui.WindowHandle(L"库管理窗口");
-        Need(ui.CreateProductWindow(L"主题包窗口",gallery)!=nullptr,"cannot create embedded theme panel");
-        for(const auto* name:{L"iOS窗口",L"壁纸来源窗口",L"库迁移窗口"})
-            Need(ui.CreateProductWindow(name)!=nullptr,"auxiliary window creation failed");
-        for(const auto& entry:ui.windows_) {
-            std::set<std::wstring> names;
-            for(const auto& item:entry.second.children) {
-                Need(names.insert(item.name).second,"duplicate control name");
-                if(!item.visible)continue;
-                RECT rect{},parent{};GetWindowRect(item.hwnd,&rect);
-                MapWindowPoints(nullptr,GetParent(item.hwnd),reinterpret_cast<POINT*>(&rect),2);
-                GetClientRect(GetParent(item.hwnd),&parent);
-                if(rect.left<0||rect.top<0||rect.right>parent.right+1||rect.bottom>parent.bottom+1) {
-                    std::wcerr<<L"Out of bounds: "<<entry.first<<L"/"<<item.name<<L"\n";
-                    Need(false,"visible control outside its parent");
-                }
-            }
-        }
-        const auto* tabs=ui.Find(nullptr,L"_启动窗口",L"选择夹EX1");
-        Need(tabs&&TabCtrl_GetItemCount(tabs->hwnd)==3,"main navigation must have three pages");
-        const auto* split=ui.Find(nullptr,L"库管理窗口",L"多功能按钮EX1");
-        Need(split&&(GetWindowLongPtrW(split->hwnd,GWL_STYLE)&BS_TYPEMASK)==BS_SPLITBUTTON,
-             "export control is not a native split button");
-        Need(ui.Find(nullptr,L"库管理窗口",L"按钮EX4")!=nullptr,"theme navigation is missing");
-        Need(GetParent(ui.WindowHandle(L"主题包窗口"))==gallery,"theme panel is not inside the workbench");
-        ui.SetItems(L"库管理窗口",L"列表框EX1",{L"A",L"B"});
-        ui.SetSelection(L"库管理窗口",L"列表框EX1",1);
-        Need(ui.Selection(L"库管理窗口",L"列表框EX1")==1,"native grid selection failed");
-        Need(ui.SetListItemImage(L"库管理窗口",L"列表框EX1",0,{}),"missing thumbnail was not cached");
-        Need(ui.SetListItemImage(L"库管理窗口",L"列表框EX1",1,preview),"thumbnail decode failed");
-        auto* grid=ui.Find(nullptr,L"库管理窗口",L"列表框EX1");
-        Need(grid&&grid->tileImages.size()==2,"thumbnail cache size mismatch");
-        for(const auto& image:grid->tileImages)
-            Need(image.second.width<=1920&&image.second.height<=1080,"thumbnail exceeds preview bounds");
-        ui.SetAppearance(2);Need(ui.AppearanceMode()==2,"dark appearance failed");
-        ui.SetAppearance(1);Need(ui.AppearanceMode()==1,"light appearance failed");
-        std::cout<<"PASS: native UI geometry, unique controls, three pages, split export, embedded theme, grid and appearances\n";
-#endif
-        for (const auto* window : {L"_启动窗口", L"库管理窗口"}) {
-            Need(ui.CreateProductWindow(window) != nullptr, "cannot create hidden preview window");
-            Need(ui.SetImage(window, L"图片框EX1", preview), "window preview decode failed");
-#ifndef STOUTWALL_PREVIEW_BASELINE
-            const auto* picture = ui.Find(nullptr, window, L"图片框EX1");
-            Need(picture && picture->imageWidth == 1920 && picture->imageHeight == 1080,
-                 "main/gallery UHD preview is not 1080p");
-#endif
-        }
-        Need(ui.CreateProductWindow(L"大图窗口") != nullptr, "cannot create hidden viewer");
-        auto* child = ui.Find(nullptr, L"大图窗口", L"图片框EX1");
-        Need(child != nullptr, "viewer picture missing");
-        Samples("viewer_decode_original_UHD", 15, [&] {
-            Need(ui.SetImage(L"大图窗口", L"图片框EX1", original), "UHD decode failed");
-        });
-#ifndef STOUTWALL_PREVIEW_BASELINE
-        Need(child->imageWidth == 1920 && child->imageHeight == 1080, "UHD fallback not bounded to 1080p");
-#endif
-        Samples("viewer_decode_display_source", 15, [&] {
-            Need(ui.SetImage(L"大图窗口", L"图片框EX1", preview), "preview decode failed");
-        });
-        std::cout << "decoded_width=" << child->imageWidth << ",decoded_height=" << child->imageHeight
-                  << ",pixel_bytes=" << child->image.size() << '\n';
-#ifndef STOUTWALL_PREVIEW_BASELINE
-        Need(child->imageWidth == 1920 && child->imageHeight == 1080, "UHD display is not 1080p");
-        const auto good = child->image;
-        Need(!ui.SetImage(L"大图窗口", L"图片框EX1", {1,2,3}), "corrupt image accepted");
-        Need(good == child->image, "failed decode destroyed previous valid preview");
-#endif
-        HDC dc = CreateCompatibleDC(nullptr);
-        BITMAPINFO info{}; info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-        info.bmiHeader.biWidth = 1920; info.bmiHeader.biHeight = -1080;
-        info.bmiHeader.biPlanes = 1; info.bmiHeader.biBitCount = 32;
-        void* pixels = nullptr;
-        HBITMAP bitmap = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &pixels, nullptr, 0);
-        Need(dc && bitmap, "cannot create private render surface");
-        const auto previous = SelectObject(dc, bitmap);
-        DRAWITEMSTRUCT draw{}; draw.CtlType = ODT_STATIC; draw.hwndItem = child->hwnd;
-        draw.hDC = dc; draw.rcItem = {0,0,1920,1080};
-        auto paint = [&] { ui.OnDrawItem(ui.WindowHandle(L"大图窗口"), &draw); };
-        std::cout << "viewer_first_paint_ms=" << Measure(paint) << '\n';
-#ifndef STOUTWALL_PREVIEW_BASELINE
-        const auto* cached = child->imageBitmap.Get();
-        Need(cached != nullptr, "D2D bitmap not created");
-#endif
-        Samples("viewer_mode_repaint", 40, [&] {
-            static int mode = 0;
-            ui.SetImageMode(L"大图窗口", L"图片框EX1", static_cast<ReplicaUi::ImageMode>(mode++ % 4));
-            paint();
-        });
-#ifndef STOUTWALL_PREVIEW_BASELINE
-        Need(child->imageBitmap.Get() == cached, "mode changes recreated the D2D bitmap");
-        Need(ui.SetImage(L"大图窗口", L"图片框EX1", {}), "cannot clear preview");
-        Need(child->image.empty() && !child->imageBitmap, "cleared preview retained image resources");
-#endif
-        SelectObject(dc, previous); DeleteObject(bitmap); DeleteDC(dc);
+    static void Check(const fs::path& runtime,const std::vector<unsigned char>& original,
+                      const std::vector<unsigned char>& preview,const ProductSnapshot& snapshot) {
+        using namespace ui;
+        ProductOptions options;options.runtime=runtime.wstring();options.testMode=options.uiTest=true;
+        Application app(GetModuleHandleW(nullptr),options);app.services.Initialize(options.runtime);
+        app.theme.Load((runtime/L"benchmark-interface.ini").wstring());app.theme.mode=2;app.theme.Refresh();
+        std::shared_ptr<CpuImage> image;
+        Samples("viewer_decode_original_UHD",15,[&]{image=app.services.Decode(original,1920,1080);Need(static_cast<bool>(image),"original decode failed");});
+        Samples("viewer_decode_display_source",15,[&]{image=app.services.Decode(preview,1920,1080);Need(static_cast<bool>(image),"preview decode failed");});
+        Need(image->width==1920&&image->height==1080,"preview exceeds 1080p policy");
+        std::cout<<"decoded_width="<<image->width<<",decoded_height="<<image->height<<",pixel_bytes="<<image->pixels.size()<<'\n';
+        Need(!app.services.Decode({1,2,3},1920,1080),"corrupt image accepted");
+        ProductSnapshot frameInput;frameInput.previewImage=preview;frameInput.selectedPreviewImage=preview;
+        auto goodFrame=std::static_pointer_cast<FrameResult>(app.Frame(2,frameInput).payload);
+        Need(goodFrame->current&&goodFrame->selected,"valid frame was not decoded");
+        frameInput.previewImage={1,2,3};frameInput.selectedPreviewImage={1,2,3};
+        auto badFrame=std::static_pointer_cast<FrameResult>(app.Frame(2,frameInput).payload);
+        Need(!badFrame->current&&!badFrame->selected,"bad frame retained an unrelated old image");
+        std::cout<<"PASS: invalid image clears the old decoded frame\n";
+        auto thumb=app.services.Decode(preview,264,149);Need(thumb&&thumb->width<=264&&thumb->height<=149,"thumbnail decode was not scaled");
+        std::cout<<"thumbnail_pixel_bytes="<<thumb->pixels.size()<<'\n';
+        app.snapshot=snapshot;app.ready=true;app.busy=true;
+        MainWindow main(app);
+        // Keep the product's real order: its main window has already presented
+        // before the user opens the workbench. Report the cold first frame too.
+        std::cout<<"main_cold_create_and_first_paint_ms="<<Measure([&]{Need(main.Create(L"Benchmark main",560,620),"main create failed");ShowWindow(main.hwnd,SW_SHOWNOACTIVATE);UpdateWindow(main.hwnd);})<<'\n';
+        WorkbenchWindow gallery(app);
+        std::cout<<"workbench_create_and_skeleton_ms="<<Measure([&]{Need(gallery.Create(L"Benchmark workbench",1040,660,main.hwnd),"workbench create failed");ShowWindow(gallery.hwnd,SW_SHOWNOACTIVATE);UpdateWindow(gallery.hwnd);})<<'\n';
+        Need(!GetWindow(gallery.hwnd,GW_CHILD),"native workbench children remain");
+        ViewerWindow viewer(app);viewer.image=image;
+        Need(viewer.Create(L"Benchmark viewer",1920,1080,nullptr,true),"viewer create failed");
+        std::cout<<"viewer_first_paint_ms="<<Measure([&]{ShowWindow(viewer.hwnd,SW_SHOWNOACTIVATE);UpdateWindow(viewer.hwnd);})<<'\n';
+        auto identity=viewer.BitmapIdentity();Need(identity,"viewer bitmap missing");
+        Samples("viewer_mode_repaint",40,[&]{viewer.mode=(viewer.mode+1)%4;viewer.Invalidate();UpdateWindow(viewer.hwnd);});
+        Need(viewer.BitmapIdentity()==identity,"mode changes recreated D2D bitmap");
+        SendMessageW(viewer.hwnd,WM_DISPLAYCHANGE,0,0);viewer.Invalidate();UpdateWindow(viewer.hwnd);
+        Need(viewer.BitmapIdentity(),"target recreation failed");
+        Need(Contrast(app.theme.colors.accentText,app.theme.colors.soft)>=4.5,"accent text contrast too low");
+        Need(Contrast(app.theme.colors.onAccent,app.theme.colors.accent)>=4.5,"button contrast too low");
+        using MemoryFn=BOOL(WINAPI*)(HANDLE,PPROCESS_MEMORY_COUNTERS,DWORD);
+        auto memory=reinterpret_cast<MemoryFn>(GetProcAddress(GetModuleHandleW(L"kernel32.dll"),"K32GetProcessMemoryInfo"));
+        PROCESS_MEMORY_COUNTERS_EX counters{};counters.cb=sizeof(counters);
+        if(memory&&memory(GetCurrentProcess(),reinterpret_cast<PPROCESS_MEMORY_COUNTERS>(&counters),sizeof(counters)))
+            std::cout<<"probe_peak_working_set_bytes="<<counters.PeakWorkingSetSize<<",probe_current_private_bytes="<<counters.PrivateUsage<<'\n';
+        viewer.Destroy();gallery.Destroy();main.Destroy();
+        std::cout<<"PASS: D2D1 HWND renderer, DWrite, scaled thumbnail, retained bitmap, device recreation, contrast\n";
     }
 };
 }
@@ -231,9 +179,7 @@ int wmain(int argc, wchar_t** argv) {
                  "UHD save or export changed original bytes");
             std::ofstream previewFile(root / L"preview.jpg", std::ios::binary);
             previewFile.write(reinterpret_cast<const char*>(preview.data()), static_cast<std::streamsize>(preview.size())); previewFile.close();
-            v6::AssetModule assets; Need(assets.Open((runtime / L"assets.dll").wstring()), "cannot load assets");
-            stoutwall::ReplicaUi ui(GetModuleHandleW(nullptr), {}, nullptr, assets);
-            stoutwall::PreviewProbe::Check(ui, original, preview);
+            stoutwall::PreviewProbe::Check(runtime,original,preview,snapshot);
             Run(backend, stoutwall::ProductAction::Shutdown);
 #ifndef STOUTWALL_PREVIEW_BASELINE
             CheckLargeGalleryRead(runtime, root, date);

@@ -1,0 +1,119 @@
+ready
+appearance 1
+workbench
+wait 35
+capture workbench real-gallery-first
+check cache 0
+check nochildren 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+scroll workbench 1280 500
+wait 1
+check cache 0
+wait 30
+capture workbench real-gallery-last
+check cache 0
+scroll workbench -40000 500
+wait 30
+capture workbench real-gallery-return
+appearance 2
+dpi workbench 144
+wait 25
+capture workbench real-gallery-dpi-150
+check cache 0
+recover workbench
+wait 25
+check cache 0
+dpi workbench 192
+wait 25
+capture workbench real-gallery-dpi-200
+check cache 0
+dpi workbench 96
+browsesize 4
+ready
+wait 25
+capture workbench real-gallery-portrait
+check cache 0
+browsesize 2
+ready
+wait 20
+exit

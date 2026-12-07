@@ -2,7 +2,6 @@
 
 #include <windows.h>
 #include <string>
-#include <wincodec.h>
 
 namespace v6
 {
@@ -19,7 +18,6 @@ namespace v6
         void Close() noexcept;
         bool Bytes(const std::wstring &name, const BYTE **data, DWORD *size) const noexcept;
         HICON LoadIcon(const std::wstring &name, int desiredWidth, int desiredHeight) const noexcept;
-        HRESULT LoadBitmap(const std::wstring &name, IWICBitmap **bitmap) const noexcept;
 
     private:
         HMODULE module_ = nullptr;

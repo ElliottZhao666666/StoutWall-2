@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "ui_runs": {
+    "core": {
+      "passes": 112,
+      "screenshots": 38
+    },
+    "detail": {
+      "passes": 68,
+      "screenshots": 24
+    },
+    "stress": {
+      "passes": 49,
+      "screenshots": 6
+    }
+  },
+  "screenshot_count": 68,
+  "artifact_checks": 109,
+  "runtime": "E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\deliverables\\StoutWall-1.1.9.2611B-UI-20261201",
+  "zip": "E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\deliverables\\StoutWall-1.1.9.2611B-UI-20261201.zip",
+  "report": "E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\docs\\ui-refinement-20261201",
+  "version": {
+    "file_version": "1.1.9.2611",
+    "product_version": "1.1.9.2611B"
+  },
+  "source_gallery_unchanged": true,
+  "exe_sha256": "f4323931fcf13706a1e0675f1277f53f1c2fcbb160da38d639cd0fdac8700150",
+  "pdf_pages": 81,
+  "pdf_visual_review_passed": true,
+  "delivered_runtime_smoke_passed": true
+}

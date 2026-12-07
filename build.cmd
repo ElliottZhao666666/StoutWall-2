@@ -17,7 +17,7 @@ set "OUT=%STOUTWALL_OUT%"
 set "OBJ=%STOUTWALL_OBJ%"
 if not exist "%OUT%" mkdir "%OUT%"
 if not exist "%OBJ%" mkdir "%OBJ%"
-set "COMMON=/nologo /std:c++17 /EHsc /W4 /utf-8 /MT /O2 /Gy /Gw /DSTOUTWALL_STATIC_LINK /DUNICODE /D_UNICODE /D_WIN32_WINNT=0x0601 /DWINVER=0x0601 /Brepro"
+set "COMMON=/nologo /std:c++17 /EHsc /W4 /WX /utf-8 /MT /O2 /Gy /Gw /DSTOUTWALL_STATIC_LINK /DUNICODE /D_UNICODE /D_WIN32_WINNT=0x0601 /DWINVER=0x0601 /Brepro"
 rc /nologo /dSTOUTWALL_DLL_VERSION /fo"%OBJ%\dll-version.res" "%ROOT%resources\app.rc"
 if errorlevel 1 exit /b 9
 
@@ -29,6 +29,10 @@ for %%M in (Network Platform Library) do (
     if errorlevel 1 exit /b 11
 )
 echo [2/6] Building focused resource-only assets.dll
+cl %COMMON% /Fo"%OBJ%\StartupRegistration.obj" /c "%ROOT%src\StartupRegistration.cpp"
+if errorlevel 1 exit /b 12
+lib /nologo /OUT:"%OBJ%\Platform.lib" "%OBJ%\Platform.obj" "%OBJ%\StartupRegistration.obj"
+if errorlevel 1 exit /b 12
 pushd "%ROOT%resources"
 rc /nologo /c65001 /fo"%OBJ%\assets.res" product-assets.rc
 if errorlevel 1 (popd& exit /b 13)
@@ -42,17 +46,13 @@ cl %COMMON% /Fo"%OBJ%\ProductBackend.obj" /c "%ROOT%src\ProductBackend.cpp"
 if errorlevel 1 exit /b 19
 cl %COMMON% /Fo"%OBJ%\ProductUi.obj" /DSTOUTWALL_PRODUCT_UI_ENTRY /c "%ROOT%src\ProductUi.cpp"
 if errorlevel 1 exit /b 20
-cl %COMMON% /Fo"%OBJ%\ReplicaUi.obj" /c "%ROOT%src\ReplicaUi.cpp"
-if errorlevel 1 exit /b 21
-cl %COMMON% /Fo"%OBJ%\ProductLayout.obj" /c "%ROOT%src\ProductLayout.cpp"
-if errorlevel 1 exit /b 25
 cl %COMMON% /Fo"%OBJ%\TaskRunner.obj" /c "%ROOT%src\TaskRunner.cpp"
 if errorlevel 1 exit /b 22
 cl %COMMON% /Fo"%OBJ%\Assets.obj" /c "%ROOT%src\Assets.cpp"
 if errorlevel 1 exit /b 23
-cl %COMMON% /Fo"%OBJ%\GalleryWorkbench.obj" /c "%ROOT%src\GalleryWorkbench.cpp"
+cl %COMMON% /DNOMINMAX /MP4 /Fo"%OBJ%\\" /c "%ROOT%src\ui\UiTheme.cpp" "%ROOT%src\ui\UiIcons.cpp" "%ROOT%src\ui\UiPrimitives.cpp" "%ROOT%src\ui\UiPopup.cpp" "%ROOT%src\ui\UiWindowBase.cpp" "%ROOT%src\ui\UiSupport.cpp" "%ROOT%src\ui\ProductOptions.cpp" "%ROOT%src\ui\UiApp.cpp" "%ROOT%src\ui\MainWindow.cpp" "%ROOT%src\ui\ModalDialogs.cpp" "%ROOT%src\ui\WorkbenchWindow.cpp" "%ROOT%src\ui\ViewerWindow.cpp" "%ROOT%src\ui\UiTestDriver.cpp"
 if errorlevel 1 exit /b 26
-lib /nologo /OUT:"%OBJ%\stoutwall-ui.lib" "%OBJ%\ReplicaUi.obj" "%OBJ%\ProductLayout.obj" "%OBJ%\GalleryWorkbench.obj" "%OBJ%\Assets.obj"
+lib /nologo /OUT:"%OBJ%\stoutwall-ui.lib" "%OBJ%\Assets.obj" "%OBJ%\UiTheme.obj" "%OBJ%\UiIcons.obj" "%OBJ%\UiPrimitives.obj" "%OBJ%\UiPopup.obj" "%OBJ%\UiWindowBase.obj" "%OBJ%\UiSupport.obj" "%OBJ%\ProductOptions.obj" "%OBJ%\UiApp.obj" "%OBJ%\MainWindow.obj" "%OBJ%\ModalDialogs.obj" "%OBJ%\WorkbenchWindow.obj" "%OBJ%\ViewerWindow.obj" "%OBJ%\UiTestDriver.obj"
 if errorlevel 1 exit /b 27
 lib /nologo /OUT:"%OBJ%\stoutwall-backend.lib" "%OBJ%\ProductBackend.obj" "%OBJ%\TaskRunner.obj"
 if errorlevel 1 exit /b 28

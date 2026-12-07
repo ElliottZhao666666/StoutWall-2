@@ -1,0 +1,19 @@
+preview_benchmark.cpp
+尝试对“FileSystem”提供程序执行 InitializeDefaultDrives 操作失败。
+initialize_ms=232.506
+first_gallery_mode_ms=1572.726
+uncached_record_select_UHD,n=8,p50_ms=56.313,p95_ms=60.099
+warm_browse_select_UHD,n=25,p50_ms=1.382,p95_ms=1.722
+warm_gallery_mode_UHD,n=15,p50_ms=22.485,p95_ms=25.396
+viewer_decode_original_UHD,n=15,p50_ms=67.116,p95_ms=77.404
+viewer_decode_display_source,n=15,p50_ms=14.162,p95_ms=15.082
+decoded_width=1920,decoded_height=1080,pixel_bytes=8294400
+thumbnail_pixel_bytes=156288
+main_cold_create_and_first_paint_ms=679.119
+workbench_create_and_skeleton_ms=25.577
+viewer_first_paint_ms=28.802
+viewer_mode_repaint,n=40,p50_ms=0.608,p95_ms=0.983
+probe_peak_working_set_bytes=89559040,probe_current_private_bytes=73768960
+PASS: D2D1 HWND renderer, DWrite, scaled thumbnail, retained bitmap, device recreation, contrast
+PASS: gallery read above 4 MiB preserves all 4211824 bytes
+PASS: isolated preview benchmark and original-size save/export

@@ -1,0 +1,7 @@
+DIAG quiet windows: [(76419414, False)]
+PASS quiet launch creates one hidden main window
+PASS duplicate quiet launch exits and keeps original hidden
+PASS manual duplicate restores original window without a second backend
+PASS quiet route, visibility and isolated startup toggle scenario
+PASS process restart releases instance lock
+RESULT PASS; root=E:\BlahBlah\e\�ָ�ÿ�ձ�ֽ\1.1.0UNPACK\StoutWall_ReBuild_2\build\tests\startup-ui-accepted

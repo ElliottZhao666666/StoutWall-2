@@ -1,0 +1,200 @@
+[
+  {
+    "name": "Subtract",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Subtract/SVG/ic_fluent_subtract_24_regular.svg",
+    "bytes": 240,
+    "sha256": "079a9171bf0b6e44844b98940cc317bd04005d52e8efb4cc3376d28e83f73121"
+  },
+  {
+    "name": "Dismiss",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Dismiss/SVG/ic_fluent_dismiss_24_regular.svg",
+    "bytes": 413,
+    "sha256": "ce96c22e448e4b42f70cb8a58fd6921607557bfc4cc02aa1215b6050a958d6de"
+  },
+  {
+    "name": "Image",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Image/SVG/ic_fluent_image_24_regular.svg",
+    "bytes": 728,
+    "sha256": "dc6c05973114515d7ada9e48d4545aa589d79730aa7f31da519c4ce8083de9f7"
+  },
+  {
+    "name": "Settings",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Settings/SVG/ic_fluent_settings_24_regular.svg",
+    "bytes": 1059,
+    "sha256": "0574d632daf626b2a8fb4a1d7b9b61c56f08dc7f243d19d40b5a0d37fae1bc52"
+  },
+  {
+    "name": "Info",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Info/SVG/ic_fluent_info_24_regular.svg",
+    "bytes": 963,
+    "sha256": "6a9b5f910d4cf613f0d03e70152fd20632045dc5b6fecbce801580591221f2ca"
+  },
+  {
+    "name": "Grid",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Grid/SVG/ic_fluent_grid_24_regular.svg",
+    "bytes": 671,
+    "sha256": "a118114d91c23bf138afe9e7b40d61f2d9d2ecf21767311775532f4a62033a73"
+  },
+  {
+    "name": "FullScreenMaximize",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Full%20Screen%20Maximize/SVG/ic_fluent_full_screen_maximize_24_regular.svg",
+    "bytes": 478,
+    "sha256": "423d2f77c64c0fd0828a2ada9133a598a23459fe2e1708e7d40e543e5d91e1ad"
+  },
+  {
+    "name": "Star",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Star/SVG/ic_fluent_star_24_regular.svg",
+    "bytes": 907,
+    "sha256": "e1f87ff1c26735dd796bad195ce9d0552281dd97e11600464951f1b24d276fe5"
+  },
+  {
+    "name": "StarFilled",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Star/SVG/ic_fluent_star_24_filled.svg",
+    "bytes": 675,
+    "sha256": "505889b9ffedd2ef43da2093e02e5080ed14815e76c221e67d9bbcac69fcf175"
+  },
+  {
+    "name": "ChevronLeft",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Chevron%20Left/SVG/ic_fluent_chevron_left_24_regular.svg",
+    "bytes": 385,
+    "sha256": "c4d423d58a0a1837a45fdd72bfafef44edd543383d5d4547070b0307b63e8c63"
+  },
+  {
+    "name": "ChevronRight",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Chevron%20Right/SVG/ic_fluent_chevron_right_24_regular.svg",
+    "bytes": 399,
+    "sha256": "5d711889c252ae356e13aef563cc16144ac9cf69614fac16ec0bf0cf095fe478"
+  },
+  {
+    "name": "Pause",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Pause/SVG/ic_fluent_pause_24_regular.svg",
+    "bytes": 349,
+    "sha256": "24eb8a268734811b84d66e2806d150e22259cd0a9dea2e6777caa72a43c35ba3"
+  },
+  {
+    "name": "PlayFilled",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Play/SVG/ic_fluent_play_24_filled.svg",
+    "bytes": 552,
+    "sha256": "4dddf2c26f762316fb84bdcd5d1645328ef400e40d6d9b070fbaf79ae0d9dd79"
+  },
+  {
+    "name": "Globe",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Globe/SVG/ic_fluent_globe_24_regular.svg",
+    "bytes": 1065,
+    "sha256": "d82ffcb8bf4fee1635a461a69357c83fdb155806268865b67f5caadd2d42d5b3"
+  },
+  {
+    "name": "ArrowSync",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Arrow%20Sync/SVG/ic_fluent_arrow_sync_24_regular.svg",
+    "bytes": 870,
+    "sha256": "30e86ded5f29f16828026a065c1fafad3248c8e15eaf4a1fbe6be6a15bdddd44"
+  },
+  {
+    "name": "ArrowShuffle",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Arrow%20Shuffle/SVG/ic_fluent_arrow_shuffle_24_regular.svg",
+    "bytes": 833,
+    "sha256": "517f28b3ee30326a78b6a4b51f5f3b7b14cccb6ea65d7375692d618427fb89de"
+  },
+  {
+    "name": "ArrowDownload",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Arrow%20Download/SVG/ic_fluent_arrow_download_24_regular.svg",
+    "bytes": 487,
+    "sha256": "42ce9e1d02f3e2595ad2cc3bcaff386f3da46ad7264bff4b97a04c8280d32348"
+  },
+  {
+    "name": "Checkmark",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Checkmark/SVG/ic_fluent_checkmark_24_regular.svg",
+    "bytes": 413,
+    "sha256": "fb32df3f1d2634d3513e206914f0dacdccd8022d2d2518e4d861bc130e978e4d"
+  },
+  {
+    "name": "ChevronDown",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Chevron%20Down/SVG/ic_fluent_chevron_down_24_regular.svg",
+    "bytes": 379,
+    "sha256": "a8247b5906fdfe71a7efef2148a140a8128771fbde1d61b55c0474cfeca002e5"
+  },
+  {
+    "name": "CalendarToday",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Calendar%20Today/SVG/ic_fluent_calendar_today_24_regular.svg",
+    "bytes": 658,
+    "sha256": "81633e8a5e705254a90112e1e3b9c949dcdfc6c4f52494d56d29f6a9ce5905d1"
+  },
+  {
+    "name": "Library",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Library/SVG/ic_fluent_library_24_regular.svg",
+    "bytes": 687,
+    "sha256": "07f8174d22f659f716794aa8cab0de89d42f3ec2df62628322759a92294d9c8d"
+  },
+  {
+    "name": "Desktop",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Desktop/SVG/ic_fluent_desktop_24_regular.svg",
+    "bytes": 429,
+    "sha256": "42bb93c2f4c036ba1e7cf8752ba23a348f300b83a7e5d949b5ab519a4119be8c"
+  },
+  {
+    "name": "Delete",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Delete/SVG/ic_fluent_delete_24_regular.svg",
+    "bytes": 753,
+    "sha256": "0d6a863b239945073f3780b9764976fd0abaae3e5e5f524e3294b764be38b566"
+  },
+  {
+    "name": "ArrowExportUp",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Arrow%20Export%20Up/SVG/ic_fluent_arrow_export_up_24_regular.svg",
+    "bytes": 436,
+    "sha256": "1f8d0e0b9b93a2df6faf255500a3f938266e4e91ce5e4f9dfc239d404891d784"
+  },
+  {
+    "name": "PaintBrush",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Paint%20Brush/SVG/ic_fluent_paint_brush_24_regular.svg",
+    "bytes": 524,
+    "sha256": "270b621055abaf1dc0e76f33a55a6d88379ba55f30fcb99bbe32c8e21a28f623"
+  },
+  {
+    "name": "Folder",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Folder/SVG/ic_fluent_folder_24_regular.svg",
+    "bytes": 606,
+    "sha256": "5f262842c7f3bdeaacd6a5f2170cb40093d17a4484961d4578693ae59b5b8a7b"
+  },
+  {
+    "name": "Broom",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Broom/SVG/ic_fluent_broom_24_regular.svg",
+    "bytes": 759,
+    "sha256": "a6a094fc5f630867c12186fe7c6472a6cfecbfb52d06ccab9f750d8bb4738cf8"
+  },
+  {
+    "name": "Phone",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Phone/SVG/ic_fluent_phone_24_regular.svg",
+    "bytes": 407,
+    "sha256": "1784cb70669f45a2182306be15143996d3013cbb0d2e40878b7798e9821371aa"
+  },
+  {
+    "name": "SignOut",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Sign%20Out/SVG/ic_fluent_sign_out_24_regular.svg",
+    "bytes": 663,
+    "sha256": "742f90af057a7711f1a79a3ad69cc983414b5000e219b151bd3be59934fbad8a"
+  },
+  {
+    "name": "PlugConnected",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Plug%20Connected/SVG/ic_fluent_plug_connected_24_regular.svg",
+    "bytes": 928,
+    "sha256": "c469f41291620799b9409277f20814cac561c7088c61e3ba3a073255c86e87a9"
+  },
+  {
+    "name": "Play",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Play/SVG/ic_fluent_play_24_regular.svg",
+    "bytes": 754,
+    "sha256": "e35fc277ea273444c8b7a48db62955adc6533700d997fdb7472c605d29a5eb7e"
+  },
+  {
+    "name": "Window",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Window/SVG/ic_fluent_window_24_regular.svg",
+    "bytes": 431,
+    "sha256": "cf688f89ef66fb2478262d3c8eceec94c2454280b6b5bdba3ecd91bcf940265e"
+  },
+  {
+    "name": "Copy",
+    "source": "https://github.com/microsoft/fluentui-system-icons/blob/main/assets/Copy/SVG/ic_fluent_copy_24_regular.svg",
+    "bytes": 658,
+    "sha256": "cffbd62ec17477b8dd921a6214dad1e776bf3ebc229bf6ee0d1a1ba0f0d5b82e"
+  }
+]

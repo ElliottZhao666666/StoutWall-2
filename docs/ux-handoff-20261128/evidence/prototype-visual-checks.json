@@ -1,0 +1,177 @@
+[
+  {
+    "name": "01-home-light",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 0,
+    "errors": []
+  },
+  {
+    "name": "02-home-dark",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 0,
+    "errors": []
+  },
+  {
+    "name": "03-settings",
+    "width": 1360,
+    "scrollWidth": 1345,
+    "dialogs": 0,
+    "errors": []
+  },
+  {
+    "name": "04-about",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 0,
+    "errors": []
+  },
+  {
+    "name": "05-workbench",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 1,
+    "errors": []
+  },
+  {
+    "name": "06-workbench-portrait",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 1,
+    "errors": []
+  },
+  {
+    "name": "07-theme-modern",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 2,
+    "errors": []
+  },
+  {
+    "name": "08-theme-legacy",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 2,
+    "errors": []
+  },
+  {
+    "name": "09-export-menu",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 1,
+    "errors": []
+  },
+  {
+    "name": "10-delete-step1",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 2,
+    "errors": []
+  },
+  {
+    "name": "11-delete-step2",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 2,
+    "errors": []
+  },
+  {
+    "name": "12-library-location",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 1,
+    "errors": []
+  },
+  {
+    "name": "13-ios",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 1,
+    "errors": []
+  },
+  {
+    "name": "14-large-viewer",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 1,
+    "errors": []
+  },
+  {
+    "name": "15-tray",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 0,
+    "errors": []
+  },
+  {
+    "name": "16-empty-favorites",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 1,
+    "errors": []
+  },
+  {
+    "name": "17-offline",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 1,
+    "errors": []
+  },
+  {
+    "name": "18-first-run",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 1,
+    "errors": []
+  },
+  {
+    "name": "19-first-close",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 1,
+    "errors": []
+  },
+  {
+    "name": "24-workbench-dark",
+    "width": 1360,
+    "scrollWidth": 1360,
+    "dialogs": 1,
+    "errors": []
+  },
+  {
+    "name": "20-home-narrow",
+    "width": 430,
+    "scrollWidth": 415,
+    "dialogs": 0,
+    "errors": []
+  },
+  {
+    "name": "21-workbench-narrow",
+    "width": 430,
+    "scrollWidth": 415,
+    "dialogs": 1,
+    "errors": []
+  },
+  {
+    "name": "25-workbench-empty",
+    "width": 430,
+    "scrollWidth": 415,
+    "dialogs": 1,
+    "errors": []
+  },
+  {
+    "name": "22-settings-legacy",
+    "width": 430,
+    "scrollWidth": 415,
+    "dialogs": 0,
+    "errors": []
+  },
+  {
+    "name": "23-theme-narrow",
+    "width": 430,
+    "scrollWidth": 415,
+    "dialogs": 1,
+    "errors": []
+  }
+]

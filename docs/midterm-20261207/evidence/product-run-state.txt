@@ -1,0 +1,1 @@
+2026-12-07: HKCU Run value StoutWallReBuild2 was absent in the ordinary user session. No product Run value was enabled by this test.

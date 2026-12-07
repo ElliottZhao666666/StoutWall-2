@@ -1,0 +1,82 @@
+{
+  "zip": "E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\deliverables\\StoutWall-1.1.9.2611B-UI-20261201.zip",
+  "bytes": 64355365,
+  "sha256": "225d1d3844d924d07ac438083b3883388bea6314901013863f5d8876faf9d381",
+  "runtime_bytes": 65727250,
+  "version": {
+    "file_version": "1.1.9.2611",
+    "product_version": "1.1.9.2611B"
+  },
+  "files": [
+    {
+      "name": "7za.exe",
+      "bytes": 949248,
+      "sha256": "8210f007e245091961630ecde158569ec58287e1cf5d8697f1aab49d87bdc3b9"
+    },
+    {
+      "name": "7zip-copying.txt",
+      "bytes": 27032,
+      "sha256": "1e7e6bae5a5bde32f1ae5a7c37a082d1ab03cf89354f7f936ac40be9e39a6531"
+    },
+    {
+      "name": "7zip-License.txt",
+      "bytes": 6341,
+      "sha256": "1c9df47267e358074616396e582aa2748fbc89fb0ac9e76af8faeb2018e595ff"
+    },
+    {
+      "name": "7zip-unRarLicense.txt",
+      "bytes": 1961,
+      "sha256": "bf6343bbe251ec177a0e8a371516c58350daac298eba6883cf978f456fae3d89"
+    },
+    {
+      "name": "assets.dll",
+      "bytes": 284672,
+      "sha256": "e5c26f51e80a43efbf72fe66c7726603fefd978ad49890f513a33df5cea44de3"
+    },
+    {
+      "name": "cabarc.exe",
+      "bytes": 114688,
+      "sha256": "3ed33e71641645367442e65dca6dab0d326b22b48ef9a4c2a2488e67383aa9a6"
+    },
+    {
+      "name": "Fluent-System-Icons-LICENSE.txt",
+      "bytes": 1078,
+      "sha256": "69bc45dc42b9acb96a69823adbc6ae538374e3c0bde169b855b32c48eaaef52f"
+    },
+    {
+      "name": "ForTheme.EDT",
+      "bytes": 18880,
+      "sha256": "4b3ce2b05ecc0805163085d5d789a62feb03309ead35bfd0f3f1c90f2356f685"
+    },
+    {
+      "name": "gallery.dll",
+      "bytes": 815104,
+      "sha256": "af9aaf5a5b2770632eaa7baa8d65cb02c773edb057bb694cf6e7960370f6bef4"
+    },
+    {
+      "name": "GalleryBase.EDT",
+      "bytes": 62590577,
+      "sha256": "87fcc47d801eb70e8259cabf9d133a129eca8a6b5a61da9da15307059b5da58c"
+    },
+    {
+      "name": "LICENSE.txt",
+      "bytes": 4453,
+      "sha256": "64d492d425305ae43b7beaca7cc73c0826beffd40ea27517028c751663ecc841"
+    },
+    {
+      "name": "StoutWall.exe",
+      "bytes": 909824,
+      "sha256": "f4323931fcf13706a1e0675f1277f53f1c2fcbb160da38d639cd0fdac8700150"
+    },
+    {
+      "name": "使用说明.txt",
+      "bytes": 1001,
+      "sha256": "3a0052da9c713504ab132368dfa89bcc5943430d02e021096fa5ea7360b48d80"
+    },
+    {
+      "name": "查看界面（隔离模式）.cmd",
+      "bytes": 52,
+      "sha256": "74f7b6a9e830600f30cf284d3cc285c36596ab0dad7723d4a51425049f5da296"
+    }
+  ]
+}

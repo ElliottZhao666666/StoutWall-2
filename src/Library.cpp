@@ -1,5 +1,6 @@
 #define SW_LIBRARY_BUILD
 #include "LibraryApi.h"
+#include "PerformanceTrace.hpp"
 #include <algorithm>
 #include <array>
 #include <filesystem>
@@ -82,20 +83,25 @@ void Bind(const fs::path& runtime) {
     }
 }
 std::string Date(int ordinal,int fav) {
-    char b[32]{}; Check(apiDate(ordinal,fav,b,32),L"枚举壁纸"); return b;
+    stoutwall::PerformanceTrace trace("metadata_api_date");char b[32]{}; Check(apiDate(ordinal,fav,b,32),L"枚举壁纸"); return b;
 }
 std::wstring Field(const std::string& d,int field) {
-    int32_t n=apiField(d.c_str(),field,nullptr,0); Check(n,L"读取壁纸信息");
+    // The DLL performs the lookup even for a length query. All fixed API
+    // fields fit this first buffer, so do not pay for two lookups per field.
+    std::array<char,8192> first{};
+    int32_t n=0;{stoutwall::PerformanceTrace apiTrace("metadata_api_field");n=apiField(d.c_str(),field,first.data(),static_cast<int32_t>(first.size()));}Check(n,L"读取壁纸信息");
+    if(n<static_cast<int32_t>(first.size())&&memchr(first.data(),0,first.size())){stoutwall::PerformanceTrace conversion("metadata_field_decode");return Wide(first.data());}
     if(n>1024*1024) Fail(L"图库字段长度异常。");
     std::vector<char> buf(static_cast<size_t>(n)+1);
     Check(apiField(d.c_str(),field,buf.data(),static_cast<int32_t>(buf.size())),L"读取壁纸信息");
-    return Wide(buf.data());
+    stoutwall::PerformanceTrace conversion("metadata_field_decode");return Wide(buf.data());
 }
 template<size_t N> void Assign(wchar_t(&out)[N],const std::wstring& s) {
     if(s.size()>=N) Fail(L"壁纸字段超出接口容量；未截断原文。");
     wcscpy_s(out,s.c_str());
 }
 void ReadRecord(const std::string& d,SWL_Record* r) {
+    stoutwall::PerformanceTrace trace("metadata_record_wrapper");
     if(!r) Fail(L"输出为空。",-1); *r={};
     Assign(r->date,Wide(d)); Assign(r->urlbase,Field(d,2)); Assign(r->title,Field(d,3));
     Assign(r->description,Field(d,4)); Assign(r->author,Field(d,5)); Assign(r->link,Field(d,6));
@@ -125,7 +131,7 @@ template<class F> int32_t Guard(F f) {
 SWL_API int32_t __stdcall Library_OpenW(const wchar_t* runtime,const wchar_t* path,int32_t init) {return Guard([&]()->int32_t{
     Thread(false); if(!runtime||!path||!*path) Fail(L"未指定图库位置。",-1);
     if(opened) Fail(L"请先关闭当前图库。",-8);
-    owner=GetCurrentThreadId();root=fs::absolute(runtime);directory=fs::absolute(path);Bind(root);
+    owner=GetCurrentThreadId();root=fs::absolute(runtime).make_preferred();directory=fs::absolute(path).make_preferred();Bind(root);
     if(init) Initialize(directory);
     auto p=Ansi(directory.wstring());int rc=apiOpen(p.c_str(),0);Check(rc,L"打开壁纸库");opened=true;return 0;
 });}

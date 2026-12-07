@@ -24,6 +24,14 @@ local.settings.json
 /tools/__pycache__/
 /resources/assets.dll
 
+# Duplicate local review exports; keep editable reports, images and prototypes.
+/docs/StoutWall-UI-Refinement-20261201-Handoff.zip
+/docs/StoutWall-UIUX-Handoff-20261129.zip
+/docs/ui-redesign-20261129/REPORT_SINGLE_FILE.html
+/docs/ui-refinement-20261201/REPORT_SINGLE_FILE.html
+/docs/ui-refinement-20261201/StoutWall-UI-Refinement-20261201.pdf
+/docs/ux-handoff-20261128/**/*.pdf
+
 # Required original runtime inputs are part of a standalone checkout.
 !dependencies/runtime/
 !dependencies/runtime/cabarc.exe

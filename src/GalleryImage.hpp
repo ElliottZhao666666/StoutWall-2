@@ -3,6 +3,21 @@
 #include <vector>
 
 namespace stoutwall {
+inline bool ValidGalleryJpeg(const std::vector<unsigned char>& b,DWORD size){
+    if(size<1||size>5||b.size()<4||b[0]!=0xff||b[1]!=0xd8)return false;
+    size_t p=2;
+    while(p+4<=b.size()){
+        if(b[p++]!=0xff)return false;while(p<b.size()&&b[p]==0xff)++p;if(p>=b.size())return false;
+        const unsigned marker=b[p++];if(marker==0xda||marker==0xd9)return false;
+        if(marker==0x01||(marker>=0xd0&&marker<=0xd8))continue;
+        if(p+2>b.size())return false;size_t n=static_cast<size_t>(b[p])*256+b[p+1];if(n<2||n>b.size()-p)return false;
+        if(marker>=0xc0&&marker<=0xcf&&marker!=0xc4&&marker!=0xc8&&marker!=0xcc){
+            if(n<8)return false;unsigned h=b[p+3]*256u+b[p+4],w=b[p+5]*256u+b[p+6];
+            static constexpr unsigned xy[][2]={{3840,2160},{1920,1200},{1920,1080},{1024,768},{1080,1920}};
+            return size==1?w>=3840&&h>=2160&&w<=12000&&h<=12000:w==xy[size-1][0]&&h==xy[size-1][1];
+        }p+=n;
+    }return false;
+}
 // The legacy DLL reads/decompresses even for a length query. Its API returns
 // required bytes without writing when capacity is insufficient. Avoid a second
 // read for common JPEGs while retaining a bounded fallback for larger images.

@@ -1,0 +1,124 @@
+ready
+appearance 1
+mode 1
+ready
+wait 3
+checkrefine dailybuttons
+checkrefine play
+capture main daily-home-light
+tap main 28
+wait 2
+checkrefine modes
+capture popup home-mode-menu
+key popup escape
+page 1
+wait 2
+hover main 103
+wait 4
+tooltiphit main 103
+capture popup mode-info-tooltip
+tap main 103
+wait 2
+check nopopup 0
+capture modal mode-information
+click modal 1
+tap main 112
+wait 2
+checkrefine five
+checkrefine menuwidth
+capture popup five-desktop-sizes
+key popup escape
+appearance 2
+wait 2
+capture main settings-dark-top
+hover main 103
+wait 4
+tooltiphit main 103
+capture popup mode-info-tooltip-dark
+dismisspopups
+page 0
+wait 2
+capture main daily-home-dark
+tray
+wait 2
+checkrefine traydaily
+capture popup daily-tray-menu-dark
+key popup down
+key popup down
+key popup down
+key popup down
+key popup down
+key popup right
+wait 2
+checkrefine modes
+capture popup tray-mode-submenu-dark
+key popup left
+wait 1
+outsidepopup
+mode 2
+ready
+workbench
+wait 12
+tap workbench 10
+wait 2
+checkrefine five
+capture popup five-preview-sizes
+key popup escape
+browsesize 4
+ready
+wait 12
+checkrefine portrait
+check cache 0
+capture workbench portrait-preview-dark
+viewer workbench
+wait 2
+capture viewer portrait-viewer
+close viewer
+appearance 1
+wait 3
+capture workbench portrait-preview-light
+browsesize 2
+ready
+wait 8
+theme
+wait 2
+tap modal 11
+wait 2
+checkrefine menuwidth
+capture popup compact-theme-formats
+key popup escape
+tap modal 15
+wait 2
+checkrefine colors
+capture popup legacy-theme-colors
+key popup escape
+tap modal 12
+wait 2
+checkrefine five
+capture popup five-theme-sizes
+key popup escape
+capture modal theme-refined-light
+appearance 2
+wait 2
+capture modal theme-refined-dark
+click modal 1
+tap workbench 11
+ready
+wait 8
+check cache 0
+capture workbench refreshed-workbench
+close workbench
+page 1
+appearance 1
+wait 2
+capture main settings-refined-light
+scroll main 254 400
+wait 8
+capture main settings-refined-bottom
+page 2
+wait 2
+capture main about-refined-light
+appearance 2
+wait 2
+capture main about-refined-dark
+exit

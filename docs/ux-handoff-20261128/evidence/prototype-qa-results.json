@@ -1,0 +1,167 @@
+{
+  "passed": 40,
+  "total": 40,
+  "results": [
+    {
+      "name": "首页无设为壁纸",
+      "pass": true
+    },
+    {
+      "name": "title/description/author三层",
+      "pass": true
+    },
+    {
+      "name": "4K预览不超过1080p",
+      "pass": true
+    },
+    {
+      "name": "工作台含5项",
+      "pass": true
+    },
+    {
+      "name": "显示尺寸不影响桌面",
+      "pass": true
+    },
+    {
+      "name": "无当前使用标签",
+      "pass": true
+    },
+    {
+      "name": "详情无来源字段",
+      "pass": true
+    },
+    {
+      "name": "空筛选不误称图库为空",
+      "pass": true
+    },
+    {
+      "name": "工作台再次打开保留显示尺寸",
+      "pass": true
+    },
+    {
+      "name": "取消入库收藏不改变状态",
+      "pass": true
+    },
+    {
+      "name": "入库收藏联动",
+      "pass": true
+    },
+    {
+      "name": "已入库当前图卡标记",
+      "pass": true
+    },
+    {
+      "name": "组合导出五尺寸加全部",
+      "pass": true
+    },
+    {
+      "name": "全部导出说明含TXT",
+      "pass": true
+    },
+    {
+      "name": "删除首步未执行",
+      "pass": true
+    },
+    {
+      "name": "删除二步可取消",
+      "pass": true
+    },
+    {
+      "name": "删除二步才执行",
+      "pass": true
+    },
+    {
+      "name": "清收藏保留图片",
+      "pass": true
+    },
+    {
+      "name": "空收藏保持原模式",
+      "pass": true
+    },
+    {
+      "name": "旧系统禁跟随",
+      "pass": true
+    },
+    {
+      "name": "手动深色有效",
+      "pass": true
+    },
+    {
+      "name": "仅一个开机自启开关",
+      "pass": true
+    },
+    {
+      "name": "主题间隔六项",
+      "pass": true
+    },
+    {
+      "name": "主题颜色十八项",
+      "pass": true
+    },
+    {
+      "name": "主题填充五项",
+      "pass": true
+    },
+    {
+      "name": "旧主题透明选项",
+      "pass": true
+    },
+    {
+      "name": "现代主题深色选项",
+      "pass": true
+    },
+    {
+      "name": "空主题名校验",
+      "pass": true
+    },
+    {
+      "name": "主题流程完成模拟",
+      "pass": true
+    },
+    {
+      "name": "迁移空路径阻止",
+      "pass": true
+    },
+    {
+      "name": "迁移演示更新位置",
+      "pass": true
+    },
+    {
+      "name": "离线保留当前壁纸",
+      "pass": true
+    },
+    {
+      "name": "大图拉伸联动",
+      "pass": true
+    },
+    {
+      "name": "托盘展开",
+      "pass": true
+    },
+    {
+      "name": "托盘外点关闭",
+      "pass": true
+    },
+    {
+      "name": "首关驻托盘",
+      "pass": true
+    },
+    {
+      "name": "恢复主窗",
+      "pass": true
+    },
+    {
+      "name": "退出可取消",
+      "pass": true
+    },
+    {
+      "name": "反馈域名邮箱",
+      "pass": true
+    },
+    {
+      "name": "运行无JS错误",
+      "pass": true
+    }
+  ],
+  "runtimeErrors": []
+}

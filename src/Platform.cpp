@@ -2,9 +2,12 @@
 #define NOMINMAX
 #include "PlatformApi.h"
 #include "ThemeName.hpp"
+#include "PerformanceTrace.hpp"
 #include <windows.h>
 #include <objbase.h>
 #include <shellapi.h>
+#include <shobjidl.h>
+#include <wrl/client.h>
 #include <algorithm>
 #include <map>
 #include <cstring>
@@ -16,6 +19,14 @@
 #include <sstream>
 #include <cwctype>
 #include <new>
+
+// The SDK hides IDesktopWallpaper's definition when targeting Win7. Declare
+// its documented IUnknown + SetWallpaper vtable prefix without raising the
+// project's _WIN32_WINNT baseline. Activation still fails safely on Win7.
+MIDL_INTERFACE("B92B56A9-8B55-4E14-9A89-0199BBB6F93B")
+NativeDesktopWallpaper : public IUnknown {
+    virtual HRESULT STDMETHODCALLTYPE SetWallpaper(LPCWSTR monitorID,LPCWSTR wallpaper)=0;
+};
 
 #pragma comment(lib,"shell32.lib")
 #pragma comment(lib,"ole32.lib")
@@ -182,6 +193,22 @@ extern "C" DWORD SWP_CALL SWP_SetWallpaper(const wchar_t* imagePath) {
     if (!imagePath || !*imagePath) return ERROR_INVALID_PARAMETER;
     const DWORD attributes = GetFileAttributesW(imagePath);
     if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY)) return ERROR_FILE_NOT_FOUND;
+    // IDesktopWallpaper is the documented multi-monitor/slideshow interface
+    // (Win8+). COM activation is a runtime capability probe: Win7 never imports
+    // a newer Shell entry point. Keep our scheduler as the single clock, rather
+    // than installing a second independent Windows slideshow timer.
+    const HRESULT initialized=CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
+    bool applied=false;
+    {
+        Microsoft::WRL::ComPtr<NativeDesktopWallpaper> desktop;
+        if(SUCCEEDED(CoCreateInstance(__uuidof(DesktopWallpaper),nullptr,CLSCTX_ALL,IID_PPV_ARGS(&desktop)))) {
+            stoutwall::PerformanceTrace trace("wallpaper_idesktopwallpaper");
+            applied=SUCCEEDED(desktop->SetWallpaper(nullptr,imagePath));
+        }
+    }
+    if(SUCCEEDED(initialized))CoUninitialize();
+    if(applied)return ERROR_SUCCESS;
+    stoutwall::PerformanceTrace trace("wallpaper_spi_fallback");
     SetLastError(ERROR_SUCCESS);
     if (SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, const_cast<wchar_t*>(imagePath),
                               SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)) return ERROR_SUCCESS;

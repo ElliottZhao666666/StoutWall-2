@@ -1,0 +1,20 @@
+Retained network test root: E:\BlahBlah\e\胖哥每日壁纸\1.1.0UNPACK\StoutWall_ReBuild_2\build\tests\network-refinement-20261201
+PASS: source 1 metadata 20261201 (7275 ms).
+PASS: source 1 size 0 3840x2160 3649954 bytes (691 ms).
+PASS: source 1 size 1 1920x1200 983652 bytes (37 ms).
+PASS: source 1 size 2 1920x1080 339320 bytes (31 ms).
+PASS: source 1 size 3 1024x768 70107 bytes (22 ms).
+PASS: source 1 size 4 1080x1920 330442 bytes (38 ms).
+PASS: source 2 metadata 20261201 (2566 ms).
+PASS: source 2 size 0 3840x2160 3649954 bytes (688 ms).
+PASS: source 2 size 1 1920x1200 983652 bytes (217 ms).
+PASS: source 2 size 2 1920x1080 339320 bytes (30 ms).
+PASS: source 2 size 3 1024x768 70107 bytes (22 ms).
+PASS: source 2 size 4 1080x1920 330442 bytes (66 ms).
+PASS: source 3 metadata 20261201 (763 ms).
+PASS: source 3 size 0 3840x2160 3649954 bytes (612 ms).
+PASS: source 3 size 1 1920x1200 983652 bytes (77 ms).
+PASS: source 3 size 2 1920x1080 339320 bytes (48 ms).
+PASS: source 3 size 3 1024x768 70107 bytes (22 ms).
+PASS: source 3 size 4 1080x1920 330442 bytes (42 ms).
+PASS: all three live sources and all fifteen JPEG downloads.

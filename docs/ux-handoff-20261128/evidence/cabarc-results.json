@@ -1,0 +1,165 @@
+{
+  "acp": 936,
+  "cases": [
+    {
+      "case": "ascii-cp936",
+      "returncode": 0,
+      "console": "\r\nMicrosoft (R) Cabinet Tool - Version 1.00.0601 (03/18/97)\r\nCopyright (c) Microsoft Corp 1996-1997. All rights reserved.\r\n\r\nCreating new cabinet 'E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\ux-handoff\\cabarc-encoding\\ascii-cp936\\test.cab' with compression 'LZX:16':\r\n  -- adding main.theme\r\n\r\nCompleted successfully\r\n",
+      "cab_entries": [
+        {
+          "name_hex": "6d61696e2e7468656d65",
+          "name_utf8": "main.theme",
+          "name_cp936": "main.theme",
+          "attrib": "0x20",
+          "utf8_flag": false
+        }
+      ],
+      "extract_exit": 0,
+      "extracted": [
+        "main.theme"
+      ],
+      "bytes_preserved": true,
+      "profile_api_DisplayName": "中文主题测试"
+    },
+    {
+      "case": "ascii-utf-8",
+      "returncode": 0,
+      "console": "\r\nMicrosoft (R) Cabinet Tool - Version 1.00.0601 (03/18/97)\r\nCopyright (c) Microsoft Corp 1996-1997. All rights reserved.\r\n\r\nCreating new cabinet 'E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\ux-handoff\\cabarc-encoding\\ascii-utf-8\\test.cab' with compression 'LZX:16':\r\n  -- adding main.theme\r\n\r\nCompleted successfully\r\n",
+      "cab_entries": [
+        {
+          "name_hex": "6d61696e2e7468656d65",
+          "name_utf8": "main.theme",
+          "name_cp936": "main.theme",
+          "attrib": "0x20",
+          "utf8_flag": false
+        }
+      ],
+      "extract_exit": 0,
+      "extracted": [
+        "main.theme"
+      ],
+      "bytes_preserved": true,
+      "profile_api_DisplayName": "涓枃涓婚娴嬭瘯"
+    },
+    {
+      "case": "ascii-utf-8-sig",
+      "returncode": 0,
+      "console": "\r\nMicrosoft (R) Cabinet Tool - Version 1.00.0601 (03/18/97)\r\nCopyright (c) Microsoft Corp 1996-1997. All rights reserved.\r\n\r\nCreating new cabinet 'E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\ux-handoff\\cabarc-encoding\\ascii-utf-8-sig\\test.cab' with compression 'LZX:16':\r\n  -- adding main.theme\r\n\r\nCompleted successfully\r\n",
+      "cab_entries": [
+        {
+          "name_hex": "6d61696e2e7468656d65",
+          "name_utf8": "main.theme",
+          "name_cp936": "main.theme",
+          "attrib": "0x20",
+          "utf8_flag": false
+        }
+      ],
+      "extract_exit": 0,
+      "extracted": [
+        "main.theme"
+      ],
+      "bytes_preserved": true,
+      "profile_api_DisplayName": ""
+    },
+    {
+      "case": "ascii-utf-16",
+      "returncode": 0,
+      "console": "\r\nMicrosoft (R) Cabinet Tool - Version 1.00.0601 (03/18/97)\r\nCopyright (c) Microsoft Corp 1996-1997. All rights reserved.\r\n\r\nCreating new cabinet 'E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\ux-handoff\\cabarc-encoding\\ascii-utf-16\\test.cab' with compression 'LZX:16':\r\n  -- adding main.theme\r\n\r\nCompleted successfully\r\n",
+      "cab_entries": [
+        {
+          "name_hex": "6d61696e2e7468656d65",
+          "name_utf8": "main.theme",
+          "name_cp936": "main.theme",
+          "attrib": "0x20",
+          "utf8_flag": false
+        }
+      ],
+      "extract_exit": 0,
+      "extracted": [
+        "main.theme"
+      ],
+      "bytes_preserved": true,
+      "profile_api_DisplayName": "中文主题测试"
+    },
+    {
+      "case": "chinese-cp936",
+      "returncode": 0,
+      "console": "\r\nMicrosoft (R) Cabinet Tool - Version 1.00.0601 (03/18/97)\r\nCopyright (c) Microsoft Corp 1996-1997. All rights reserved.\r\n\r\nCreating new cabinet 'E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\ux-handoff\\cabarc-encoding\\chinese-cp936\\test.cab' with compression 'LZX:16':\r\n  -- adding 中文主题.theme\r\n\r\nCompleted successfully\r\n",
+      "cab_entries": [
+        {
+          "name_hex": "d6d0cec4d6f7cce22e7468656d65",
+          "name_utf8": "��������.theme",
+          "name_cp936": "中文主题.theme",
+          "attrib": "0x20",
+          "utf8_flag": false
+        }
+      ],
+      "extract_exit": 0,
+      "extracted": [
+        "中文主题.theme"
+      ],
+      "bytes_preserved": true,
+      "profile_api_DisplayName": "中文主题测试"
+    },
+    {
+      "case": "chinese-utf-8",
+      "returncode": 0,
+      "console": "\r\nMicrosoft (R) Cabinet Tool - Version 1.00.0601 (03/18/97)\r\nCopyright (c) Microsoft Corp 1996-1997. All rights reserved.\r\n\r\nCreating new cabinet 'E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\ux-handoff\\cabarc-encoding\\chinese-utf-8\\test.cab' with compression 'LZX:16':\r\n  -- adding 中文主题.theme\r\n\r\nCompleted successfully\r\n",
+      "cab_entries": [
+        {
+          "name_hex": "d6d0cec4d6f7cce22e7468656d65",
+          "name_utf8": "��������.theme",
+          "name_cp936": "中文主题.theme",
+          "attrib": "0x20",
+          "utf8_flag": false
+        }
+      ],
+      "extract_exit": 0,
+      "extracted": [
+        "中文主题.theme"
+      ],
+      "bytes_preserved": true,
+      "profile_api_DisplayName": "涓枃涓婚娴嬭瘯"
+    },
+    {
+      "case": "chinese-utf-8-sig",
+      "returncode": 0,
+      "console": "\r\nMicrosoft (R) Cabinet Tool - Version 1.00.0601 (03/18/97)\r\nCopyright (c) Microsoft Corp 1996-1997. All rights reserved.\r\n\r\nCreating new cabinet 'E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\ux-handoff\\cabarc-encoding\\chinese-utf-8-sig\\test.cab' with compression 'LZX:16':\r\n  -- adding 中文主题.theme\r\n\r\nCompleted successfully\r\n",
+      "cab_entries": [
+        {
+          "name_hex": "d6d0cec4d6f7cce22e7468656d65",
+          "name_utf8": "��������.theme",
+          "name_cp936": "中文主题.theme",
+          "attrib": "0x20",
+          "utf8_flag": false
+        }
+      ],
+      "extract_exit": 0,
+      "extracted": [
+        "中文主题.theme"
+      ],
+      "bytes_preserved": true,
+      "profile_api_DisplayName": ""
+    },
+    {
+      "case": "chinese-utf-16",
+      "returncode": 0,
+      "console": "\r\nMicrosoft (R) Cabinet Tool - Version 1.00.0601 (03/18/97)\r\nCopyright (c) Microsoft Corp 1996-1997. All rights reserved.\r\n\r\nCreating new cabinet 'E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\ux-handoff\\cabarc-encoding\\chinese-utf-16\\test.cab' with compression 'LZX:16':\r\n  -- adding 中文主题.theme\r\n\r\nCompleted successfully\r\n",
+      "cab_entries": [
+        {
+          "name_hex": "d6d0cec4d6f7cce22e7468656d65",
+          "name_utf8": "��������.theme",
+          "name_cp936": "中文主题.theme",
+          "attrib": "0x20",
+          "utf8_flag": false
+        }
+      ],
+      "extract_exit": 0,
+      "extracted": [
+        "中文主题.theme"
+      ],
+      "bytes_preserved": true,
+      "profile_api_DisplayName": "中文主题测试"
+    }
+  ]
+}

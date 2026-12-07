@@ -1,0 +1,11 @@
+library_open_ms=218.978
+record_count=275
+record_metadata,n=275,p50_ms=93.570,p95_ms=176.986,max_ms=222.345
+undecodable_preview=20260826
+extract_1080p,n=275,p50_ms=44.055,p95_ms=61.302,max_ms=125.855
+preview_failures=1
+backend_initialize_ms=31692.259
+next_UHD_no_desktop,n=24,p50_ms=847.781,p95_ms=1267.104,max_ms=1440.867
+pause,n=12,p50_ms=7.963,p95_ms=9.405,max_ms=21.770
+peak_working_set_bytes=77488128,private_bytes=42389504
+RESULT PASS

@@ -1,0 +1,81 @@
+{
+  "Time": "2026-12-07T17:42:52.6421860+08:00",
+  "Destination": "C:\\StoutWall_R",
+  "DataRoot": "C:\\Users\\CRH38\\AppData\\Local\\StoutWallReBuild2",
+  "PriorDataBackup": "C:\\Users\\CRH38\\AppData\\Local\\StoutWallReBuild2.before-longtest-20261207-174251",
+  "FreshDataRootAbsent": true,
+  "ConfigurationsIncluded": 0,
+  "StagingHashesMatched": true,
+  "Files": [
+    {
+      "Name": "7za.exe",
+      "Bytes": 949248,
+      "SHA256": "8210F007E245091961630ECDE158569EC58287E1CF5D8697F1AAB49D87BDC3B9"
+    },
+    {
+      "Name": "7zip-copying.txt",
+      "Bytes": 27032,
+      "SHA256": "1E7E6BAE5A5BDE32F1AE5A7C37A082D1AB03CF89354F7F936AC40BE9E39A6531"
+    },
+    {
+      "Name": "7zip-License.txt",
+      "Bytes": 6341,
+      "SHA256": "1C9DF47267E358074616396E582AA2748FBC89FB0AC9E76AF8FAEB2018E595FF"
+    },
+    {
+      "Name": "7zip-unRarLicense.txt",
+      "Bytes": 1961,
+      "SHA256": "BF6343BBE251EC177A0E8A371516C58350DAAC298EBA6883CF978F456FAE3D89"
+    },
+    {
+      "Name": "assets.dll",
+      "Bytes": 285696,
+      "SHA256": "D153448C28DD41E1F20363E5A6381E564475A50391AC953846DA0B0C8CE9F40E"
+    },
+    {
+      "Name": "cabarc.exe",
+      "Bytes": 114688,
+      "SHA256": "3ED33E71641645367442E65DCA6DAB0D326B22B48EF9A4C2A2488E67383AA9A6"
+    },
+    {
+      "Name": "Fluent-System-Icons-LICENSE.txt",
+      "Bytes": 1078,
+      "SHA256": "69BC45DC42B9ACB96A69823ADBC6AE538374E3C0BDE169B855B32C48EAAEF52F"
+    },
+    {
+      "Name": "ForTheme.EDT",
+      "Bytes": 18880,
+      "SHA256": "4B3CE2B05ECC0805163085D5D789A62FEB03309EAD35BFD0F3F1C90F2356F685"
+    },
+    {
+      "Name": "gallery.dll",
+      "Bytes": 815104,
+      "SHA256": "AF9AAF5A5B2770632EAA7BAA8D65CB02C773EDB057BB694CF6E7960370F6BEF4"
+    },
+    {
+      "Name": "GalleryBase.EDT",
+      "Bytes": 62590577,
+      "SHA256": "87FCC47D801EB70E8259CABF9D133A129ECA8A6B5A61DA9DA15307059B5DA58C"
+    },
+    {
+      "Name": "LICENSE",
+      "Bytes": 4453,
+      "SHA256": "64D492D425305AE43B7BEACA7CC73C0826BEFFD40EA27517028C751663ECC841"
+    },
+    {
+      "Name": "MIDTERM_REBUILD_REPORT_20261207.md",
+      "Bytes": 37784,
+      "SHA256": "B5ECDC465DA7BBFCC9EE261AF40DF2B4659472DC6FBFC8619E9CB113C7AD0358"
+    },
+    {
+      "Name": "README_长期测试.md",
+      "Bytes": 1231,
+      "SHA256": "A818BFB5B8DB302F9E5D80B02B85DFC906E28DA160BB3A9AB9E9443CCA7B54B3"
+    },
+    {
+      "Name": "StoutWall.exe",
+      "Bytes": 941568,
+      "SHA256": "AB0AF97A2EE7486E7B466CD6B16268435B877F52D498349C7895CD5E71B6CE41"
+    }
+  ]
+}

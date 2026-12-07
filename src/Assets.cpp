@@ -1,14 +1,9 @@
 #include "Assets.hpp"
-#include <wrl/client.h>
-#include <algorithm>
 #include <cstring>
 #include <limits>
-#include <vector>
 
 namespace v6
 {
-    using Microsoft::WRL::ComPtr;
-
     namespace
     {
 #pragma pack(push, 2)
@@ -69,40 +64,47 @@ namespace v6
         if (!module_)
             return false;
 
-        auto upper = [](std::wstring value) {
-            for (wchar_t &character : value)
-            {
-                if (character >= L'a' && character <= L'z')
-                    character = static_cast<wchar_t>(character - (L'a' - L'A'));
-            }
-            return value;
-        };
-        auto withQuotes = [](const std::wstring &value) {
-            return std::wstring(L"\"") + value + L"\"";
-        };
-        const std::wstring normalized = upper(name);
-        const std::wstring quoted = withQuotes(name);
-        const std::wstring quotedNormalized = withQuotes(normalized);
-        const std::wstring candidates[] = {name, normalized, quoted, quotedNormalized};
-        HRSRC resource = nullptr;
-        for (const std::wstring &candidate : candidates)
+        try
         {
-            resource = FindResourceW(module_, candidate.c_str(), RT_RCDATA);
-            if (resource)
-                break;
+            auto upper = [](std::wstring value) {
+                for (wchar_t &character : value)
+                {
+                    if (character >= L'a' && character <= L'z')
+                        character = static_cast<wchar_t>(character - (L'a' - L'A'));
+                }
+                return value;
+            };
+            auto withQuotes = [](const std::wstring &value) {
+                return std::wstring(L"\"") + value + L"\"";
+            };
+            const std::wstring normalized = upper(name);
+            const std::wstring quoted = withQuotes(name);
+            const std::wstring quotedNormalized = withQuotes(normalized);
+            const std::wstring candidates[] = {name, normalized, quoted, quotedNormalized};
+            HRSRC resource = nullptr;
+            for (const std::wstring &candidate : candidates)
+            {
+                resource = FindResourceW(module_, candidate.c_str(), RT_RCDATA);
+                if (resource)
+                    break;
+            }
+            if (!resource)
+                return false;
+            const DWORD length = SizeofResource(module_, resource);
+            const HGLOBAL loaded = LoadResource(module_, resource);
+            if (!loaded || length == 0)
+                return false;
+            const auto *bytes = static_cast<const BYTE *>(LockResource(loaded));
+            if (!bytes)
+                return false;
+            *data = bytes;
+            *size = length;
+            return true;
         }
-        if (!resource)
+        catch (...)
+        {
             return false;
-        const DWORD length = SizeofResource(module_, resource);
-        const HGLOBAL loaded = LoadResource(module_, resource);
-        if (!loaded || length == 0)
-            return false;
-        const auto *bytes = static_cast<const BYTE *>(LockResource(loaded));
-        if (!bytes)
-            return false;
-        *data = bytes;
-        *size = length;
-        return true;
+        }
     }
 
     HICON AssetModule::LoadIcon(const std::wstring &name, int desiredWidth, int desiredHeight) const noexcept
@@ -151,66 +153,4 @@ namespace v6
         return icon;
     }
 
-    HRESULT AssetModule::LoadBitmap(const std::wstring &name, IWICBitmap **bitmap) const noexcept
-    {
-        if (!bitmap)
-            return E_POINTER;
-        *bitmap = nullptr;
-
-        const BYTE *resourceBytes = nullptr;
-        DWORD resourceSize = 0;
-        if (!Bytes(name, &resourceBytes, &resourceSize))
-            return HRESULT_FROM_WIN32(ERROR_RESOURCE_NAME_NOT_FOUND);
-
-        try
-        {
-            // WIC's in-memory stream borrows its input, so keep a private copy through decode.
-            std::vector<BYTE> copy(resourceBytes, resourceBytes + resourceSize);
-            ComPtr<IWICImagingFactory> factory;
-            HRESULT hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
-                                          IID_PPV_ARGS(&factory));
-            if (FAILED(hr))
-                return hr;
-
-            ComPtr<IWICStream> stream;
-            hr = factory->CreateStream(&stream);
-            if (FAILED(hr))
-                return hr;
-            hr = stream->InitializeFromMemory(copy.data(), resourceSize);
-            if (FAILED(hr))
-                return hr;
-
-            ComPtr<IWICBitmapDecoder> decoder;
-            hr = factory->CreateDecoderFromStream(stream.Get(), nullptr, WICDecodeMetadataCacheOnLoad,
-                                                  &decoder);
-            if (FAILED(hr))
-                return hr;
-            ComPtr<IWICBitmapFrameDecode> frame;
-            hr = decoder->GetFrame(0, &frame);
-            if (FAILED(hr))
-                return hr;
-            ComPtr<IWICFormatConverter> converter;
-            hr = factory->CreateFormatConverter(&converter);
-            if (FAILED(hr))
-                return hr;
-            hr = converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppPBGRA,
-                                       WICBitmapDitherTypeNone, nullptr, 0.0,
-                                       WICBitmapPaletteTypeMedianCut);
-            if (FAILED(hr))
-                return hr;
-            ComPtr<IWICBitmap> decoded;
-            hr = factory->CreateBitmapFromSource(converter.Get(), WICBitmapCacheOnLoad, &decoded);
-            if (SUCCEEDED(hr))
-                *bitmap = decoded.Detach();
-            return hr;
-        }
-        catch (const std::bad_alloc &)
-        {
-            return E_OUTOFMEMORY;
-        }
-        catch (...)
-        {
-            return E_FAIL;
-        }
-    }
 }

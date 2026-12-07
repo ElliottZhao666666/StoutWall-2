@@ -1,0 +1,6 @@
+PASS mode_state
+PASS screenshot_saved
+PASS outline_play_alpha
+PASS screenshot_saved
+PASS screenshot_saved
+RESULT PASS

@@ -1,0 +1,17 @@
+initialize_ms=225.269
+first_gallery_mode_ms=778.463
+uncached_record_select_UHD,n=8,p50_ms=52.472,p95_ms=59.250
+warm_browse_select_UHD,n=25,p50_ms=1.365,p95_ms=1.632
+warm_gallery_mode_UHD,n=15,p50_ms=18.811,p95_ms=19.843
+viewer_decode_original_UHD,n=15,p50_ms=76.589,p95_ms=85.707
+viewer_decode_display_source,n=15,p50_ms=15.459,p95_ms=16.965
+decoded_width=1920,decoded_height=1080,pixel_bytes=8294400
+thumbnail_pixel_bytes=156288
+main_cold_create_and_first_paint_ms=560.203
+workbench_create_and_skeleton_ms=26.445
+viewer_first_paint_ms=21.425
+viewer_mode_repaint,n=40,p50_ms=0.615,p95_ms=0.907
+probe_peak_working_set_bytes=90083328,probe_current_private_bytes=74416128
+PASS: D2D1 HWND renderer, DWrite, scaled thumbnail, retained bitmap, device recreation, contrast
+PASS: gallery read above 4 MiB preserves all 4211824 bytes
+PASS: isolated preview benchmark and original-size save/export
