@@ -33,7 +33,7 @@ void Painter::HitArea(int id,D2D1_RECT_F r,bool enabled,const std::wstring& tool
 void Painter::Button(int id,D2D1_RECT_F r,const std::wstring& label,const std::wstring& icon,ButtonStyle style,bool enabled,const std::wstring& tip,bool leading){
     auto& c=theme.colors;D2D1_COLOR_F bg=c.control,fg=enabled?c.text:c.disabled;
     if(style==ButtonStyle::Plain)bg=D2D1::ColorF(0,0.f);
-    if(style==ButtonStyle::Primary){bg=c.accent;fg=c.onAccent;}
+    if(style==ButtonStyle::Primary){bg=enabled?c.accent:c.disabled;fg=enabled?c.onAccent:ContrastForeground(bg);}
     if(style==ButtonStyle::Selected){bg=c.soft;fg=c.accentText;}
     if(style==ButtonStyle::Danger){bg=c.danger;fg=Hex(0xffffff);}
     if(style==ButtonStyle::DangerPlain){bg=D2D1::ColorF(0,0.f);fg=enabled?c.danger:c.disabled;}
@@ -51,12 +51,13 @@ void Painter::Button(int id,D2D1_RECT_F r,const std::wstring& label,const std::w
     HitArea(id,r,enabled,tip);
 }
 void Painter::Toggle(int id,D2D1_RECT_F r,bool on,bool enabled,const std::wstring& tip){
+    // Keep thumb contrast tied to its actual track; disabled tracks are not accent-colored.
     auto& c=theme.colors;Fill(r,on?(enabled?c.accent:c.disabled):c.control,11);if(!on)Stroke(r,c.border,11);
-    Fill(Box(on?r.right-19:r.left+3,r.top+3,16,16),on?c.onAccent:(enabled?c.secondary:c.disabled),8);HitArea(id,r,enabled,tip);
+    Fill(Box(on?r.right-19:r.left+3,r.top+3,16,16),on?(enabled?c.onAccent:ContrastForeground(c.disabled)):(enabled?c.secondary:c.disabled),8);HitArea(id,r,enabled,tip);
 }
 void Painter::Check(int id,D2D1_RECT_F r,const std::wstring& label,bool on,bool enabled){
-    auto& c=theme.colors;auto square=Box(r.left,r.top+(r.bottom-r.top-16)/2,16,16);Fill(square,on?c.accent:c.control,4);Stroke(square,on?c.accent:(theme.Dark()?Hex(0x505863):Hex(0xb5bcc4)),4);
-    if(on)Icon(L"Checkmark",square,c.onAccent);Text(label,Box(r.left+24,r.top,r.right-r.left-24,r.bottom-r.top),13,enabled?c.text:c.disabled);HitArea(id,r,enabled);
+    auto& c=theme.colors;auto square=Box(r.left,r.top+(r.bottom-r.top-16)/2,16,16);const auto fill=on?(enabled?c.accent:c.disabled):c.control;Fill(square,fill,4);Stroke(square,on?fill:(theme.Dark()?Hex(0x505863):Hex(0xb5bcc4)),4);
+    if(on)Icon(L"Checkmark",square,enabled?c.onAccent:ContrastForeground(fill));Text(label,Box(r.left+24,r.top,r.right-r.left-24,r.bottom-r.top),13,enabled?c.text:c.disabled);HitArea(id,r,enabled);
 }
 void Painter::Combo(int id,D2D1_RECT_F r,const std::wstring& value,bool enabled){
     auto& c=theme.colors;Fill(r,id==hover_?c.hover:c.control,7);Stroke(r,c.border,7);Text(value,Box(r.left+10,r.top,r.right-r.left-34,r.bottom-r.top),12.5f,enabled?c.text:c.disabled);Icon(L"ChevronDown",Box(r.right-23,(r.top+r.bottom-12)/2,12,12),enabled?c.secondary:c.disabled);HitArea(id,r,enabled);
