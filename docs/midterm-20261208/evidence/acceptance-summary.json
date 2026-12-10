@@ -1,0 +1,44 @@
+{
+  "core": {
+    "root": "E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\tests\\ui-core-resume-20261208-01",
+    "passed": 142,
+    "failed": 0,
+    "limits": [
+      "LIMIT fixed_dip_geometry dpi=192 wanted=1120x1240 work=1920x1032 actual=1120x1240"
+    ],
+    "nul_bytes": 0,
+    "result": "RESULT PASS",
+    "screenshots": 41
+  },
+  "refinement": {
+    "root": "E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\tests\\ui-refinement-resume-20261208-02",
+    "passed": 87,
+    "failed": 0,
+    "limits": [],
+    "nul_bytes": 0,
+    "result": "RESULT PASS",
+    "screenshots": 27
+  },
+  "startup": [
+    {
+      "name": "quiet launch creates one hidden main window",
+      "passed": true
+    },
+    {
+      "name": "duplicate quiet launch exits and keeps original hidden",
+      "passed": true
+    },
+    {
+      "name": "manual duplicate restores original window without a second backend",
+      "passed": true
+    },
+    {
+      "name": "quiet route, visibility and isolated startup toggle scenario",
+      "passed": true
+    },
+    {
+      "name": "process restart releases instance lock",
+      "passed": true
+    }
+  ]
+}

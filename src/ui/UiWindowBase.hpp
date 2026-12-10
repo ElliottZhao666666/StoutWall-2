@@ -10,7 +10,7 @@ class UiWindowBase {
 public:
     UiWindowBase(RenderServices& s,UiTheme& t):services(s),theme(t),paint(s,t){}
     virtual ~UiWindowBase();
-    bool Create(const std::wstring& title,float width,float height,HWND owner=nullptr,bool popup=false,bool fullscreen=false);
+    bool Create(const std::wstring& title,float width,float height,HWND owner=nullptr,bool popup=false,bool fullscreen=false,bool taskbarWindow=false);
     void Show(int command=SW_SHOWNORMAL);void Destroy();void Invalidate();
     void Toast(const std::wstring&);
     void RefreshTheme();

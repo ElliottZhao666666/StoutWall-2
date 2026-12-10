@@ -1,0 +1,10 @@
+targeted_fixes_test.cpp
+尝试对“FileSystem”提供程序执行 InitializeDefaultDrives 操作失败。
+PASS source URL preserved; UTC previous date, year and leap boundaries
+TEST_ROOT=E:\BlahBlah\e\鑳栧摜姣忔棩澹佺焊\1.1.0UNPACK\StoutWall_ReBuild_2\build\fixes-20261209\targeted-24097
+PASS atomic JPEG locked failure retains bytes; transient lock recovery; no temporary leak
+PASS Interface.ini readonly/lock callbacks and byte preservation
+PASS occupied clipboard rejected without changing user clipboard
+PASS minimum-two blocks deletion; cancellation leaves all target bytes identical
+PASS idle-close external favorite/delete; refreshed index and sequence; unchanged reopen avoids rescan
+RESULT PASS checks=86

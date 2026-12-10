@@ -1,0 +1,4 @@
+SCAN_COMPLETE total=275 damaged=1
+DAMAGE 20260826 mask=31
+PASS cancel byte-for-byte unchanged
+PASS confirmed repair; all remaining five-size JPEGs fully decoded; count=274

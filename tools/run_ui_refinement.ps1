@@ -54,6 +54,7 @@ checkrefine menuwidth
 capture popup five-desktop-sizes
 key popup escape
 appearance 2
+page 1
 wait 2
 capture main settings-dark-top
 hover main 103
@@ -67,23 +68,38 @@ capture main daily-home-dark
 tray
 wait 2
 checkrefine traydaily
+checkrefine trayheader
 capture popup daily-tray-menu-dark
-key popup down
-key popup down
-key popup down
-key popup down
-key popup down
-key popup right
+openchild 5
 wait 2
 checkrefine modes
 capture popup tray-mode-submenu-dark
 key popup left
 wait 1
+checkrefine traydaily
+key popup right
+wait 1
+checkrefine modes
+key popup left
+wait 1
 outsidepopup
+traylong
+wait 2
+checkrefine traylong
+capture popup tray-long-information-dark
+key popup escape
+appearance 1
+traylong
+wait 2
+checkrefine traylong
+capture popup tray-long-information-light
+key popup escape
+appearance 2
 mode 2
 ready
 workbench
 wait 12
+checkrefine workbenchtask
 tap workbench 10
 wait 2
 checkrefine five
@@ -132,6 +148,7 @@ ready
 wait 8
 check cache 0
 capture workbench refreshed-workbench
+checkrefine workbenchlayout
 close workbench
 page 1
 appearance 1
@@ -153,4 +170,6 @@ Write-Output "UI_REFINEMENT_ROOT=$Root"
 Write-Output "UI_REFINEMENT_PID=$($process.Id)"
 if(!$process.WaitForExit(240000)){throw 'UI refinement exceeded four minutes.'}
 Write-Output "UI_REFINEMENT_EXIT=$($process.ExitCode)"
-if(!(Select-String -LiteralPath (Join-Path $Root 'ui-results.log') -Pattern '^RESULT PASS$' -Quiet)){throw 'UI refinement did not report RESULT PASS.'}
+$results=Join-Path $Root 'ui-results.log'
+$resultBytes=[IO.File]::ReadAllBytes($results)
+if($process.ExitCode -ne 0 -or $resultBytes.Contains([byte]0) -or (Select-String -LiteralPath $results -Pattern '^FAIL ' -Quiet) -or !(Select-String -LiteralPath $results -Pattern '^RESULT PASS$' -Quiet)){throw 'UI refinement failed its exit, assertion, completion, or log integrity checks.'}

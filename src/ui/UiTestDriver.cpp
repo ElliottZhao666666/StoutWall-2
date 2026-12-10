@@ -21,6 +21,7 @@ void UiTestDriver::Tick(){if(lines_.empty()||index_>=lines_.size())return;if(wai
     if(command==L"appearance"){app.theme.mode=std::stoi(arg);app.theme.Refresh();app.RefreshAll();return;}
     if(command==L"accent"){app.theme.followAccent=arg==L"system";app.theme.Refresh();app.RefreshAll();return;}
     if(command==L"key"){std::wstring key;line>>key;UINT code=key==L"down"?VK_DOWN:key==L"up"?VK_UP:key==L"enter"?VK_RETURN:key==L"tab"?VK_TAB:key==L"right"?VK_RIGHT:key==L"left"?VK_LEFT:VK_ESCAPE;auto w=window(arg);if(arg==L"popup")Check(PopupKey(code),"popup_keyboard");else if(w)SendMessageW(w->hwnd,WM_KEYDOWN,code,0);return;}
+    if(command==L"openchild"){Check(!arg.empty()&&PopupOpenChild(std::stoi(arg)),"popup_submenu_open");return;}
     if(command==L"dpi"){
         std::wstring scale;line>>scale;auto w=window(arg);
         int value=scale==L"system"?(w?static_cast<int>(WindowDpi(w->hwnd)):96):std::stoi(scale);
@@ -52,6 +53,10 @@ void UiTestDriver::Tick(){if(lines_.empty()||index_>=lines_.size())return;if(wai
     }
     if(command==L"recover"){auto w=window(arg);if(w){SendMessageW(w->hwnd,WM_DISPLAYCHANGE,0,0);UpdateWindow(w->hwnd);Check(!w->paint.hits.empty(),"render_target_recovered");}return;}
     if(command==L"setedit"){int id=0;line>>id;std::wstring text;std::getline(line>>std::ws,text);auto w=window(arg);HWND edit=w?GetDlgItem(w->hwnd,id):nullptr;Check(edit!=nullptr,"native_edit_exists");if(edit){SetWindowTextW(edit,text.c_str());int n=GetWindowTextLengthW(edit);std::wstring actual(static_cast<size_t>(n)+1,L'\0');GetWindowTextW(edit,actual.data(),n+1);actual.resize(n);Check(actual==text,"native_edit_value");if(id==101)Check(stoutwall::ValidThemeName(actual),"native_theme_name_valid");}return;}
+    if(command==L"repairdialog"){
+        app.snapshot.targetLibraryTotal=5;app.snapshot.damagedRecords.clear();SWL_DamagedRecord item{};wcscpy_s(item.date,L"20260826");item.sizeMask=31;app.snapshot.damagedRecords.push_back(item);
+        ModalDialog location(app,DialogKind::Location);app.modal=&location;location.Create(L"图库位置 · 测试",480,390,app.main->hwnd);location.Show();location.LibraryValidationComplete(true,L"检查完成");location.Destroy();app.modal=nullptr;return;
+    }
     if(command==L"workbench"){app.OpenWorkbench();return;}if(command==L"theme"){app.OpenTheme(*app.workbench);return;}if(command==L"location"){app.OpenLocation(*app.main);return;}if(command==L"ios"){app.OpenIos(*app.main);return;}
     if(command==L"viewer"){app.OpenViewer(arg==L"workbench"?static_cast<UiWindowBase&>(*app.workbench):static_cast<UiWindowBase&>(*app.main),arg==L"workbench");return;}
     if(command==L"click"){int id=0;line>>id;auto w=window(arg);Check(w&&w->hwnd,"click_target_exists");if(w&&w->hwnd)w->OnClick(id);return;}
@@ -64,7 +69,34 @@ void UiTestDriver::Tick(){if(lines_.empty()||index_>=lines_.size())return;if(wai
         if(arg==L"dailybuttons"){bool previous=false,next=false;for(auto hit:app.main->paint.hits){previous|=hit.id==22;next|=hit.id==24;}Check(!previous&&!next,"daily_previous_next_hidden");}
         else if(arg==L"five"){auto labels=PopupLabels();Check(labels.size()==5&&labels.back()==L"1080×1920","five_size_options");}
         else if(arg==L"menuwidth")Check(PopupWidth()>0&&PopupWidth()<=420,"measured_menu_width");
+        else if(arg==L"workbenchlayout"){
+            auto apply=app.workbench->paint.hits.end(),favorite=apply,remove=apply;
+            for(auto it=app.workbench->paint.hits.begin();it!=app.workbench->paint.hits.end();++it){if(it->id==32)apply=it;else if(it->id==33)favorite=it;else if(it->id==34)remove=it;}
+            const auto end=app.workbench->paint.hits.end();
+            const bool equal=apply!=end&&favorite!=end&&remove!=end&&std::abs((apply->rect.right-apply->rect.left)-(favorite->rect.right-favorite->rect.left))<0.1f&&std::abs((favorite->rect.left-apply->rect.right)-8.f)<0.1f&&std::abs((remove->rect.left-favorite->rect.right)-8.f)<0.1f;
+            Check(equal,"apply_favorite_equal_width");
+            const auto savedCurrent=app.snapshot.current;const bool savedInLibrary=app.inLibrary;
+            if(!app.snapshot.records.empty()){app.snapshot.current=app.snapshot.records.front();app.inLibrary=true;app.workbench->Refresh();UpdateWindow(app.workbench->hwnd);}
+            const float measured=MeasureText(app.services,L"当前桌面",11).width+16.f;
+            Check(!app.snapshot.records.empty()&&std::abs(app.workbench->CurrentDesktopBadgeWidth()-measured)<0.1f&&app.workbench->CurrentDesktopBadgeWidth()<=68.f,"current_desktop_badge_content_width");
+            const auto badgeShot=(std::filesystem::path(app.options.dataRoot)/L"screenshots"/L"current-desktop-badge-test.png").wstring();
+            Check(app.workbench->CapturePng(badgeShot),"current_desktop_badge_screenshot");
+            app.snapshot.current=savedCurrent;app.inLibrary=savedInLibrary;app.workbench->Refresh();UpdateWindow(app.workbench->hwnd);
+            auto size=Sizes[std::min<size_t>(app.theme.previewSize,Sizes.size()-1)];std::replace(size.begin(),size.end(),L'×',L'x');
+            Check(app.workbench->ExportButtonLabel()==L"导出原图（"+size+L"）","export_button_shows_selected_size");
+        }
         else if(arg==L"traydaily"){auto labels=PopupLabels();Check(std::find(labels.begin(),labels.end(),L"上一张")==labels.end()&&std::find(labels.begin(),labels.end(),L"下一张")==labels.end()&&std::find(labels.begin(),labels.end(),L"运行模式")!=labels.end(),"daily_tray_hierarchy");}
+        else if(arg==L"trayheader"||arg==L"traylong"){const auto header=PopupHeaderLayout();
+            log_<<"DETAIL tray_header width="<<header.width<<" title="<<header.titleHeight<<" subtitle="<<header.subtitleHeight<<" author="<<header.detailHeight<<" bottom_gap="<<header.bottomGap<<std::endl;
+            Check(header.width>0&&header.width<=320,"tray_header_maximum_width");
+            Check(header.bottomGap>=6&&header.bottomGap<=10,"tray_header_tight_separator");
+            Check(header.subtitleHeight>=16,"tray_description_larger_text");
+            if(arg==L"traylong")Check(header.titleHeight>20&&header.subtitleHeight>20&&header.detailHeight>20,"tray_header_all_fields_wrap");}
+        else if(arg==L"sourceoptions")Check(PopupLabels()==std::vector<std::wstring>{L"必应中国",L"必应国际",L"胖哥自建 API"},"manual_source_options");
+        else if(arg==L"customsource")Check(app.snapshot.config.source==3&&app.snapshot.status==L"Wallpaper source updated","custom_source_selected_without_automatic_fetch");
+        else if(arg==L"workbenchtask"){const auto taskWindow=app.workbench->hwnd;const auto style=GetWindowLongPtrW(taskWindow,GWL_EXSTYLE);Check((style&WS_EX_APPWINDOW)&&!(style&WS_EX_TOOLWINDOW)&&!GetWindow(taskWindow,GW_OWNER),"workbench_independent_taskbar_window");}
+        else if(arg==L"libraryform"){bool select=false,migrate=false,remove=false;for(const auto& hit:app.modal->paint.hits){select|=hit.id==201;migrate|=hit.id==202;remove|=hit.id==205;}Check(select&&migrate&&remove,"library_select_and_migrate_tabs");Check(GetWindowTextLengthW(GetDlgItem(app.modal->hwnd,101))==0,"library_target_starts_empty");}
+        else if(arg==L"librarymigration"){bool remove=false;for(const auto& hit:app.modal->paint.hits)remove|=hit.id==205;Check(!remove,"migration_has_no_optional_delete");}
         else if(arg==L"modes")Check(PopupLabels()==ModeNames,"mode_names_consistent");
         else if(arg==L"portrait")Check(app.selectedImage&&app.selectedImage->height>app.selectedImage->width&&app.snapshot.config.currentWall.size==0,"independent_portrait_preview");
         else if(arg==L"colors")Check(PopupLabels()==ThemeColors,"legacy_18_theme_color_names");
@@ -99,6 +131,13 @@ void UiTestDriver::Tick(){if(lines_.empty()||index_>=lines_.size())return;if(wai
     }
     if(command==L"modepopup"){app.ChooseMode(*app.main,Box(488,555,52,36));return;}
     if(command==L"tray"){app.Tray();return;}
+    if(command==L"traylong"){
+        const auto saved=app.snapshot.current;const bool hadCurrent=app.snapshot.hasCurrent;app.snapshot.hasCurrent=true;
+        wcscpy_s(app.snapshot.current.title,L"沿着群山与海岸寻找季节的颜色，这是一段需要完整显示并自动换行的长壁纸标题");
+        wcscpy_s(app.snapshot.current.description,L"从清晨的薄雾到傍晚的霞光，长壁纸说明在限定菜单宽度内自然折行，完整展示画面内容与拍摄地点。");
+        wcscpy_s(app.snapshot.current.author,L"A very long photographer name / International Landscape Photography Collection / Alamy");
+        app.Tray();app.snapshot.current=saved;app.snapshot.hasCurrent=hadCurrent;return;
+    }
     if(command==L"trayhidden"){ShowWindow(app.main->hwnd,SW_HIDE);app.Tray();return;}
     if(command==L"outsidepopup"){Check(HasPopup(),"popup_open_before_outside_click");ReleaseCapture();Check(!HasPopup(),"popup_closed_after_capture_loss");return;}
     if(command==L"firststart"){LRESULT result=0;app.Message(WM_APP+33,0,0,result);return;}

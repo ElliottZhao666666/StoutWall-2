@@ -51,12 +51,16 @@ ProductOptions ParseProductOptions(HINSTANCE instance) {
     }
 
     const auto productRoot = fs::absolute(DefaultDataRoot()).lexically_normal();
+    const auto legacyRoot = fs::absolute(LegacyDataRoot()).lexically_normal();
     if (!options.testMode && (!options.dataRoot.empty() || !options.configPath.empty()))
         throw std::runtime_error("--data-root and --config require --test-mode or --ui-test");
     if (options.dataRoot.empty()) options.dataRoot = (options.testMode ? NewTestDataRoot() : productRoot).wstring();
     options.dataRoot = fs::absolute(options.dataRoot).lexically_normal().make_preferred().wstring();
-    if (options.testMode && (IsWithin(productRoot, options.dataRoot) || IsWithin(options.dataRoot, productRoot)))
-        throw std::runtime_error("The test data root must be separate from the product data root");
+    if (options.testMode && (IsWithin(productRoot, options.dataRoot) || IsWithin(options.dataRoot, productRoot) ||
+                            IsWithin(legacyRoot, options.dataRoot) || IsWithin(options.dataRoot, legacyRoot)))
+        throw std::runtime_error("The test data root must be separate from both product data roots");
+    if (options.testMode && IsolatedDestination(options.dataRoot, options.dataRoot).empty())
+        throw std::runtime_error("The isolated data root must not use a redirected directory");
 
     if (options.configPath.empty()) options.configPath = (fs::path(options.dataRoot) / L"StoutWall.cfg").wstring();
     options.configPath = fs::absolute(options.configPath).lexically_normal().make_preferred().wstring();

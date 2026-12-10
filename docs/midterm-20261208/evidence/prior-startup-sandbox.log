@@ -1,0 +1,9 @@
+DIAG quiet windows: [(9437796, True)]
+FAIL quiet launch creates one hidden main window
+Traceback (most recent call last):
+  File "E:\BlahBlah\e\�ָ�ÿ�ձ�ֽ\1.1.0UNPACK\StoutWall_ReBuild_2\tools\startup_ui_test.py", line 75, in <module>
+    need(len(handles) == 1 and not user.IsWindowVisible(handles[0]), 'quiet launch creates one hidden main window')
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\BlahBlah\e\�ָ�ÿ�ձ�ֽ\1.1.0UNPACK\StoutWall_ReBuild_2\tools\startup_ui_test.py", line 59, in need
+    raise RuntimeError(label)
+RuntimeError: quiet launch creates one hidden main window

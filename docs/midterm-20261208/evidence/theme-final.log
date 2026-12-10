@@ -1,0 +1,14 @@
+theme_integration_test.cpp
+尝试对“FileSystem”提供程序执行 InitializeDefaultDrives 操作失败。
+PASS: favorites-0-0 image bytes, parameters, and same-name protection.
+PASS: favorites-0-1 image bytes, parameters, and same-name protection.
+PASS: favorites-0-2 image bytes, parameters, and same-name protection.
+PASS: favorites-0-3 image bytes, parameters, and same-name protection.
+PASS: favorites-0-4 image bytes, parameters, and same-name protection.
+PASS: favorites-1-0 image bytes, parameters, and same-name protection.
+PASS: favorites-1-1 image bytes, parameters, and same-name protection.
+PASS: favorites-1-2 image bytes, parameters, and same-name protection.
+PASS: favorites-1-3 image bytes, parameters, and same-name protection.
+PASS: favorites-1-4 image bytes, parameters, and same-name protection.
+PASS: all UHD, one favorite, Unicode name, bad archive and retry, invalid JPEG/slot/name.
+Root: E:\BlahBlah\e\胖哥每日壁纸\1.1.0UNPACK\StoutWall_ReBuild_2\build\tests\theme-integration-25792

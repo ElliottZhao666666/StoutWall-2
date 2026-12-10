@@ -1,0 +1,2674 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "name": "lossless_resource:IMG/icon",
+      "passed": true
+    },
+    {
+      "name": "lossless_resource:IMG/nopic",
+      "passed": true
+    },
+    {
+      "name": "lossless_resource:XML/_启动窗口/图片框EX5/扩展属性数据/0",
+      "passed": true
+    },
+    {
+      "name": "lossless_resource:XML/_启动窗口/图片框EX4/扩展属性数据/0",
+      "passed": true
+    },
+    {
+      "name": "lossless_resource:XML/_启动窗口/图片框EX3/扩展属性数据/0",
+      "passed": true
+    },
+    {
+      "name": "lossless_resource:XML/_启动窗口/图片框EX2/扩展属性数据/0",
+      "passed": true
+    },
+    {
+      "name": "lossless_resource:XML/iOS窗口/图片框EX1/扩展属性数据/0",
+      "passed": true
+    },
+    {
+      "name": "lossless_resource:XML/iOS窗口/图片框EX2/扩展属性数据/0",
+      "passed": true
+    },
+    {
+      "name": "lossless_resource:XML/大图窗口/超级按钮EX1/扩展属性数据/0",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Subtract",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Dismiss",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Image",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Settings",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Info",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Grid",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:FullScreenMaximize",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Star",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:StarFilled",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:ChevronLeft",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:ChevronRight",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Pause",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:PlayFilled",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Globe",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:ArrowSync",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:ArrowShuffle",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:ArrowDownload",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Checkmark",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:ChevronDown",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:CalendarToday",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Library",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Desktop",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Delete",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:ArrowExportUp",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:PaintBrush",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Folder",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Broom",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Phone",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:SignOut",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:PlugConnected",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Play",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Window",
+      "passed": true
+    },
+    {
+      "name": "white_alpha_icon:Copy",
+      "passed": true
+    },
+    {
+      "name": "resource_count_9_plus_icons",
+      "passed": true
+    },
+    {
+      "name": "assets_below_400_KiB",
+      "passed": true
+    },
+    {
+      "name": "pe_x86_win7_static_crt",
+      "passed": true
+    },
+    {
+      "name": "gallery_dll_byte_identical",
+      "passed": true
+    },
+    {
+      "name": "core_unchanged:Version.h",
+      "passed": true
+    },
+    {
+      "name": "capture_geometry_trace_present",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:about",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:about",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:about",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:about",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:clear-step1",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:clear-step1",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:clear-step1",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:clear-step1",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:clear-step2",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:clear-step2",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:clear-step2",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:clear-step2",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:delete-step1",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:delete-step1",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:delete-step1",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:delete-step1",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:delete-step2",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:delete-step2",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:delete-step2",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:delete-step2",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:empty-favorites",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:empty-mode-notice",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:first-close",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:first-run",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:full-path-tooltip",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:gallery-location",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:gallery-location",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:gallery-location",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:gallery-location",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:gallery-migration",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:gallery-migration",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:gallery-migration",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:gallery-migration",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:home-dark",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:home-dark",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:home-dark",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:home-dark",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:home-light",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:home-light",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:home-light",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:home-light",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:home-sage",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:home-sage",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:home-sage",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:home-sage",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:image-export-menu",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:ios-shortcuts",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:ios-shortcuts",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:ios-shortcuts",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:ios-shortcuts",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:main-dpi-125",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:main-dpi-125",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:main-dpi-125",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:main-dpi-125",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:main-dpi-150",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:main-dpi-150",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:main-dpi-150",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:main-dpi-150",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:main-dpi-200",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:main-dpi-200",
+      "passed": true
+    },
+    {
+      "name": "workarea_limited_pixel_geometry:main-dpi-200",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:main-dpi-200",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:mode-menu",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:offline-notice",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:settings-bottom",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:settings-bottom",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:settings-bottom",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:settings-bottom",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:settings-top",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:settings-top",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:settings-top",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:settings-top",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:source-options",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:theme-colors-scrolled",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:theme-colors-top",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:theme-compatible",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:theme-compatible",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:theme-compatible",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:theme-compatible",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:theme-dark",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:theme-dpi-150",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:theme-dpi-150",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:theme-dpi-150",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:theme-dpi-150",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:theme-modern",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:theme-modern",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:theme-modern",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:theme-modern",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:theme-result",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:tooltip",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:tray-hidden-menu",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:tray-menu",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:unimported-favorite",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:viewer-controls",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:viewer-immersive",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:workbench-dark",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:workbench-dark",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:workbench-dark",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:workbench-dark",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:workbench-dpi-150",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:workbench-dpi-150",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:workbench-dpi-150",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:workbench-dpi-150",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:workbench-light",
+      "passed": true
+    },
+    {
+      "name": "fixed_logical_geometry:workbench-light",
+      "passed": true
+    },
+    {
+      "name": "pixel_geometry:workbench-light",
+      "passed": true
+    },
+    {
+      "name": "dpi_geometry:workbench-light",
+      "passed": true
+    },
+    {
+      "name": "nonblank_screenshot:workbench-scroll",
+      "passed": true
+    },
+    {
+      "name": "all_acceptance_screenshots",
+      "passed": true
+    },
+    {
+      "name": "ui_scenario_passed",
+      "passed": true
+    },
+    {
+      "name": "ui_log_no_nul_bytes",
+      "passed": true
+    },
+    {
+      "name": "retired_files_removed",
+      "passed": true
+    }
+  ],
+  "baseline": "a5754dc05652047501de944083e2dfa5e923ab40",
+  "runtime": "E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\delivery-20261210\\bin",
+  "run": "E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\build\\tests\\ui-core-delivery-20261210",
+  "resources": [
+    {
+      "id": "IMG/icon",
+      "old_file": "payload/082def294e64cb9feba5e840619fd7e96ca2201cd543e40a27eea3b9dd258781.bin",
+      "file": "product/legacy-icon.ico",
+      "old_bytes": 432254,
+      "bytes": 51860,
+      "size": [
+        256,
+        256
+      ],
+      "format": "ICO",
+      "rgba_equal": true
+    },
+    {
+      "id": "IMG/nopic",
+      "old_file": "payload/db9feb8521bdb5aec4745cca7b3c5c75dc0b720cc23fe30c6e9d3f0d1b80722b.bin",
+      "file": "product/legacy-1.png",
+      "old_bytes": 8680,
+      "bytes": 8680,
+      "size": [
+        496,
+        280
+      ],
+      "format": "PNG",
+      "rgba_equal": true
+    },
+    {
+      "id": "XML/_启动窗口/图片框EX5/扩展属性数据/0",
+      "old_file": "payload/a212a088720d15af9cc81e3f0a552f2835ef98238ff2db2b4612315e0148c152.bin",
+      "file": "product/legacy-2.png",
+      "old_bytes": 11139,
+      "bytes": 9842,
+      "size": [
+        177,
+        178
+      ],
+      "format": "PNG",
+      "rgba_equal": true
+    },
+    {
+      "id": "XML/_启动窗口/图片框EX4/扩展属性数据/0",
+      "old_file": "payload/d84ecc1ab89a7a591341cc25d1f8739110e3ce07ba3c8a49aad517de5f502e13.bin",
+      "file": "product/legacy-3.png",
+      "old_bytes": 71321,
+      "bytes": 57294,
+      "size": [
+        311,
+        313
+      ],
+      "format": "PNG",
+      "rgba_equal": true
+    },
+    {
+      "id": "XML/_启动窗口/图片框EX3/扩展属性数据/0",
+      "old_file": "payload/7d21ff620b9958edc3f58477773abf9188c737bc70f4e58ee9b827ac45d3e889.bin",
+      "file": "product/legacy-4.png",
+      "old_bytes": 4268298,
+      "bytes": 112452,
+      "size": [
+        1710,
+        624
+      ],
+      "format": "PNG",
+      "rgba_equal": true
+    },
+    {
+      "id": "XML/_启动窗口/图片框EX2/扩展属性数据/0",
+      "old_file": "payload/a5991ab076bdf916f167bee28aaa0554160597acabc700ccc4df829694469fca.bin",
+      "file": "product/legacy-5.png",
+      "old_bytes": 10697,
+      "bytes": 8643,
+      "size": [
+        256,
+        256
+      ],
+      "format": "PNG",
+      "rgba_equal": true
+    },
+    {
+      "id": "XML/iOS窗口/图片框EX1/扩展属性数据/0",
+      "old_file": "payload/58252a90ed0f5d1df007a452e2ae355f0a147f34977ba8d754203db82944e96d.bin",
+      "file": "product/legacy-6.png",
+      "old_bytes": 6427,
+      "bytes": 5142,
+      "size": [
+        450,
+        450
+      ],
+      "format": "PNG",
+      "rgba_equal": true
+    },
+    {
+      "id": "XML/iOS窗口/图片框EX2/扩展属性数据/0",
+      "old_file": "payload/7a895f827c2eda33df2caa5d2da7449e76fdc20fa624d1666cb29c1b01bcbd86.bin",
+      "file": "product/legacy-7.png",
+      "old_bytes": 6458,
+      "bytes": 5162,
+      "size": [
+        450,
+        450
+      ],
+      "format": "PNG",
+      "rgba_equal": true
+    },
+    {
+      "id": "XML/大图窗口/超级按钮EX1/扩展属性数据/0",
+      "old_file": "payload/9ed06984d1715afd0de6b31b598f8de21d70e6ecbb794004d99b56b187b8a7b8.bin",
+      "file": "product/legacy-8.png",
+      "old_bytes": 554,
+      "bytes": 424,
+      "size": [
+        64,
+        64
+      ],
+      "format": "PNG",
+      "rgba_equal": true
+    }
+  ],
+  "icon_count": 33,
+  "core_sources": {
+    "ProductBackend.cpp": {
+      "sha256": "b3cd5ed97f181306db47589de553c306a299c281b73a91e02f36ab5343de2e8f",
+      "unchanged": false
+    },
+    "Library.cpp": {
+      "sha256": "eb74b29bea1a2c200e8d43e3a4ed6a8f0be5434ddd41fd9ac7e693324107013c",
+      "unchanged": false
+    },
+    "Network.cpp": {
+      "sha256": "0dffd95f1db5a5a19835a4858fef7998f00bce4e54cb3e16ef9601fce669704c",
+      "unchanged": false
+    },
+    "Platform.cpp": {
+      "sha256": "c0161d13f38315799eb18f3d2073f61e70e82dbeba9341801f7da42c18a68892",
+      "unchanged": false
+    },
+    "Version.h": {
+      "sha256": "ff4fda6d134c9d90007f92e83a6fafbf7ca1c54eed60dd8871daf963f9c422ea",
+      "unchanged": true
+    }
+  },
+  "gallery_sha256": "af9aaf5a5b2770632eaa7baa8d65cb02c773edb057bb694cf6e7960370f6bef4",
+  "pe": [
+    {
+      "name": "StoutWall.exe",
+      "bytes": 1069568,
+      "sha256": "dc515a2c19070a02097e3f8b497a90f17ed696a82dd29f2db2b1d79d486d2fb1",
+      "machine": "0x014C",
+      "subsystem_version": "6.01",
+      "imports": [
+        "COMCTL32.dll",
+        "d2d1.dll",
+        "DWrite.dll",
+        "SHELL32.dll",
+        "ole32.dll",
+        "USER32.dll",
+        "GDI32.dll",
+        "WINHTTP.dll",
+        "ADVAPI32.dll",
+        "KERNEL32.dll"
+      ],
+      "import_symbols": {
+        "COMCTL32.dll": [
+          "ordinal:413",
+          "ordinal:410"
+        ],
+        "d2d1.dll": [
+          "ordinal:1"
+        ],
+        "DWrite.dll": [
+          "DWriteCreateFactory"
+        ],
+        "SHELL32.dll": [
+          "Shell_NotifyIconW",
+          "ShellExecuteW",
+          "SHCreateItemFromParsingName",
+          "SHGetPathFromIDListW",
+          "SHGetFolderPathW",
+          "SHBrowseForFolderW",
+          "CommandLineToArgvW"
+        ],
+        "ole32.dll": [
+          "CoCreateInstance",
+          "CoTaskMemFree",
+          "CoCreateGuid",
+          "StringFromGUID2",
+          "CoInitializeEx",
+          "CoUninitialize"
+        ],
+        "USER32.dll": [
+          "SendMessageW",
+          "DefWindowProcW",
+          "RegisterClassExW",
+          "TrackMouseEvent",
+          "MessageBoxW",
+          "SystemParametersInfoW",
+          "GetClassNameW",
+          "GetDlgItem",
+          "GetParent",
+          "GetWindowTextLengthW",
+          "GetWindowTextW",
+          "SetWindowTextW",
+          "EnableWindow",
+          "GetFocus",
+          "IsWindow",
+          "CreateWindowExW",
+          "MonitorFromPoint",
+          "PtInRect",
+          "ClientToScreen",
+          "DestroyIcon",
+          "EmptyClipboard",
+          "SetClipboardData",
+          "CloseClipboard",
+          "OpenClipboard",
+          "GetWindowThreadProcessId",
+          "EnumWindows",
+          "GetCursorPos",
+          "GetPropW",
+          "SetPropW",
+          "AllowSetForegroundWindow",
+          "PostQuitMessage",
+          "PostMessageW",
+          "PeekMessageW",
+          "DispatchMessageW",
+          "TranslateMessage",
+          "GetMessageW",
+          "RegisterWindowMessageW",
+          "SetProcessDPIAware",
+          "GetMonitorInfoW",
+          "CreateIconFromResourceEx",
+          "MonitorFromWindow",
+          "MonitorFromRect",
+          "LoadCursorW",
+          "GetWindow",
+          "SetWindowLongW",
+          "GetWindowLongW",
+          "ScreenToClient",
+          "GetWindowRect",
+          "GetClientRect",
+          "RedrawWindow",
+          "InvalidateRect",
+          "EndPaint",
+          "BeginPaint",
+          "ReleaseDC",
+          "GetWindowDC",
+          "GetDC",
+          "SetForegroundWindow",
+          "UpdateWindow",
+          "KillTimer",
+          "SetTimer",
+          "ReleaseCapture",
+          "SetCapture",
+          "GetKeyState",
+          "SetFocus",
+          "IsWindowVisible",
+          "SetWindowPos",
+          "ShowWindow",
+          "DestroyWindow"
+        ],
+        "GDI32.dll": [
+          "SetTextColor",
+          "SetBkColor",
+          "CreateSolidBrush",
+          "CreateFontW",
+          "SetViewportOrgEx",
+          "SelectObject",
+          "SaveDC",
+          "RestoreDC",
+          "GetDeviceCaps",
+          "DeleteObject",
+          "DeleteDC",
+          "CreateCompatibleDC",
+          "CreateCompatibleBitmap",
+          "BitBlt"
+        ],
+        "WINHTTP.dll": [
+          "WinHttpSetStatusCallback",
+          "WinHttpCrackUrl",
+          "WinHttpOpen",
+          "WinHttpCloseHandle",
+          "WinHttpConnect",
+          "WinHttpQueryHeaders",
+          "WinHttpReceiveResponse",
+          "WinHttpSendRequest",
+          "WinHttpOpenRequest",
+          "WinHttpSetTimeouts",
+          "WinHttpSetOption",
+          "WinHttpReadData",
+          "WinHttpQueryDataAvailable"
+        ],
+        "ADVAPI32.dll": [
+          "RegCloseKey",
+          "RegSetValueExW",
+          "RegDeleteValueW",
+          "RegCreateKeyExW",
+          "RegQueryValueExW",
+          "RegOpenKeyExW"
+        ],
+        "KERNEL32.dll": [
+          "LCMapStringW",
+          "CompareStringW",
+          "VirtualProtect",
+          "FlsFree",
+          "FlsSetValue",
+          "FlsGetValue",
+          "FlsAlloc",
+          "GetFileType",
+          "HeapFree",
+          "HeapAlloc",
+          "GetStdHandle",
+          "ExitProcess",
+          "FreeLibraryAndExitThread",
+          "ExitThread",
+          "CreateThread",
+          "GetTimeZoneInformation",
+          "TlsFree",
+          "TlsSetValue",
+          "TlsGetValue",
+          "TlsAlloc",
+          "InitializeCriticalSectionAndSpinCount",
+          "RtlUnwind",
+          "InitializeSListHead",
+          "GetCurrentProcess",
+          "GetLocaleInfoW",
+          "SetUnhandledExceptionFilter",
+          "UnhandledExceptionFilter",
+          "IsDebuggerPresent",
+          "GetCPInfo",
+          "LCMapStringEx",
+          "DecodePointer",
+          "SetEnvironmentVariableW",
+          "GetSystemTimeAsFileTime",
+          "DeleteCriticalSection",
+          "InitializeCriticalSectionEx",
+          "LeaveCriticalSection",
+          "EnterCriticalSection",
+          "GetExitCodeThread",
+          "WaitForSingleObjectEx",
+          "IsValidLocale",
+          "GetUserDefaultLCID",
+          "EnumSystemLocalesW",
+          "GetConsoleOutputCP",
+          "GetConsoleMode",
+          "SetFilePointerEx",
+          "ReadConsoleW",
+          "HeapReAlloc",
+          "IsValidCodePage",
+          "GetACP",
+          "GetOEMCP",
+          "GetCommandLineA",
+          "GetEnvironmentStringsW",
+          "GetStartupInfoW",
+          "IsProcessorFeaturePresent",
+          "GetModuleHandleExW",
+          "CloseThreadpoolWork",
+          "SubmitThreadpoolWork",
+          "CreateThreadpoolWork",
+          "FreeLibraryWhenCallbackReturns",
+          "SleepConditionVariableSRW",
+          "WakeAllConditionVariable",
+          "WakeConditionVariable",
+          "InitOnceComplete",
+          "InitOnceBeginInitialize",
+          "RaiseException",
+          "GetStringTypeW",
+          "SetStdHandle",
+          "FreeEnvironmentStringsW",
+          "EncodePointer",
+          "HeapSize",
+          "WriteConsoleW",
+          "GetProcessHeap",
+          "GetCommandLineW",
+          "LocalFree",
+          "GetLastError",
+          "GetTickCount64",
+          "GetModuleHandleW",
+          "GetProcAddress",
+          "LoadLibraryW",
+          "GetEnvironmentVariableW",
+          "CreateFileW",
+          "DeleteFileW",
+          "FlushFileBuffers",
+          "GetFileAttributesW",
+          "GetFileSizeEx",
+          "ReadFile",
+          "WriteFile",
+          "CloseHandle",
+          "Sleep",
+          "GetCurrentThreadId",
+          "GetPrivateProfileIntW",
+          "WritePrivateProfileStringW",
+          "MoveFileExW",
+          "FileTimeToSystemTime",
+          "SystemTimeToFileTime",
+          "MultiByteToWideChar",
+          "WideCharToMultiByte",
+          "CreateDirectoryW",
+          "RemoveDirectoryW",
+          "SetFileAttributesW",
+          "GetModuleFileNameW",
+          "GlobalAlloc",
+          "GlobalUnlock",
+          "GlobalLock",
+          "GlobalFree",
+          "CopyFileW",
+          "FreeLibrary",
+          "LoadLibraryExW",
+          "LoadResource",
+          "LockResource",
+          "SizeofResource",
+          "FindResourceW",
+          "GetFileAttributesExW",
+          "WaitForSingleObject",
+          "GetCurrentProcessId",
+          "SetEvent",
+          "CreateEventW",
+          "ResetEvent",
+          "WaitForMultipleObjects",
+          "GetTempFileNameW",
+          "GetTempPathW",
+          "SetLastError",
+          "TerminateProcess",
+          "GetExitCodeProcess",
+          "CreateProcessW",
+          "GetLocalTime",
+          "CopyFileExW",
+          "WritePrivateProfileStringA",
+          "FormatMessageA",
+          "GetLocaleInfoEx",
+          "GetCurrentDirectoryW",
+          "FindClose",
+          "FindFirstFileW",
+          "FindFirstFileExW",
+          "FindNextFileW",
+          "GetFileInformationByHandle",
+          "GetFullPathNameW",
+          "SetFileInformationByHandle",
+          "SetFileTime",
+          "AreFileApisANSI",
+          "GetFileInformationByHandleEx",
+          "QueryPerformanceCounter",
+          "QueryPerformanceFrequency",
+          "ReleaseSRWLockExclusive",
+          "AcquireSRWLockExclusive",
+          "TryAcquireSRWLockExclusive",
+          "SetEndOfFile"
+        ]
+      },
+      "dynamic_crt": [],
+      "hard_new_api": [],
+      "large_address_aware": false,
+      "delay_import_rva": 0,
+      "passed": true
+    },
+    {
+      "name": "assets.dll",
+      "bytes": 285696,
+      "sha256": "d153448c28dd41e1f20363e5a6381e564475a50391ac953846da0b0c8ce9f40e",
+      "machine": "0x014C",
+      "subsystem_version": "6.00",
+      "imports": [],
+      "import_symbols": {},
+      "dynamic_crt": [],
+      "hard_new_api": [],
+      "large_address_aware": false,
+      "delay_import_rva": 0,
+      "passed": true
+    },
+    {
+      "name": "gallery.dll",
+      "bytes": 815104,
+      "sha256": "af9aaf5a5b2770632eaa7baa8d65cb02c773edb057bb694cf6e7960370f6bef4",
+      "machine": "0x014C",
+      "subsystem_version": "4.00",
+      "imports": [
+        "KERNEL32.dll",
+        "USER32.dll",
+        "GDI32.dll",
+        "WINMM.dll",
+        "WINSPOOL.DRV",
+        "ADVAPI32.dll",
+        "SHELL32.dll",
+        "ole32.dll",
+        "OLEAUT32.dll",
+        "COMCTL32.dll",
+        "WS2_32.dll",
+        "comdlg32.dll"
+      ],
+      "import_symbols": {
+        "KERNEL32.dll": [
+          "SetEndOfFile",
+          "UnlockFile",
+          "LockFile",
+          "FlushFileBuffers",
+          "SetFilePointer",
+          "GetCurrentProcess",
+          "DuplicateHandle",
+          "lstrcpynA",
+          "SetLastError",
+          "FileTimeToLocalFileTime",
+          "FileTimeToSystemTime",
+          "LocalFree",
+          "InterlockedDecrement",
+          "CreateSemaphoreA",
+          "ResumeThread",
+          "ReleaseSemaphore",
+          "EnterCriticalSection",
+          "LeaveCriticalSection",
+          "GetProfileStringA",
+          "SetStdHandle",
+          "IsBadCodePtr",
+          "IsBadReadPtr",
+          "CompareStringW",
+          "CompareStringA",
+          "SetUnhandledExceptionFilter",
+          "GetStringTypeW",
+          "GetStringTypeA",
+          "IsBadWritePtr",
+          "VirtualAlloc",
+          "LCMapStringW",
+          "LCMapStringA",
+          "SetEnvironmentVariableA",
+          "VirtualFree",
+          "HeapCreate",
+          "HeapDestroy",
+          "GetEnvironmentVariableA",
+          "GetEnvironmentStringsW",
+          "GetEnvironmentStrings",
+          "FreeEnvironmentStringsW",
+          "FreeEnvironmentStringsA",
+          "GetStartupInfoA",
+          "GetFileType",
+          "GetStdHandle",
+          "SetHandleCount",
+          "GetACP",
+          "HeapSize",
+          "TerminateProcess",
+          "GetLocalTime",
+          "GetSystemTime",
+          "GetTimeZoneInformation",
+          "WriteFile",
+          "WaitForMultipleObjects",
+          "CreateFileA",
+          "SetEvent",
+          "FindResourceA",
+          "LoadResource",
+          "LockResource",
+          "ReadFile",
+          "GetModuleFileNameA",
+          "GetCurrentThreadId",
+          "ExitProcess",
+          "GlobalSize",
+          "GlobalFree",
+          "DeleteCriticalSection",
+          "InitializeCriticalSection",
+          "lstrcatA",
+          "lstrlenA",
+          "WinExec",
+          "lstrcpyA",
+          "FindNextFileA",
+          "GlobalReAlloc",
+          "HeapFree",
+          "HeapReAlloc",
+          "GetProcessHeap",
+          "HeapAlloc",
+          "MultiByteToWideChar",
+          "WideCharToMultiByte",
+          "GetFullPathNameA",
+          "FreeLibrary",
+          "LoadLibraryA",
+          "GetLastError",
+          "GetVersionExA",
+          "WritePrivateProfileStringA",
+          "GetPrivateProfileStringA",
+          "CreateThread",
+          "CreateEventA",
+          "Sleep",
+          "GlobalAlloc",
+          "GlobalLock",
+          "GlobalUnlock",
+          "FindFirstFileA",
+          "FindClose",
+          "GetFileAttributesA",
+          "MoveFileA",
+          "RaiseException",
+          "RtlUnwind",
+          "GetOEMCP",
+          "GetCPInfo",
+          "GetProcessVersion",
+          "SetErrorMode",
+          "GlobalFlags",
+          "GetCurrentThread",
+          "GetFileTime",
+          "GetFileSize",
+          "TlsGetValue",
+          "LocalReAlloc",
+          "TlsSetValue",
+          "TlsFree",
+          "GlobalHandle",
+          "TlsAlloc",
+          "DeleteFileA",
+          "SetCurrentDirectoryA",
+          "GetVolumeInformationA",
+          "GetModuleHandleA",
+          "GetProcAddress",
+          "LocalAlloc",
+          "lstrcmpA",
+          "GetVersion",
+          "GlobalGetAtomNameA",
+          "GlobalAddAtomA",
+          "GlobalFindAtomA",
+          "GlobalDeleteAtom",
+          "lstrcmpiA",
+          "MulDiv",
+          "GetCommandLineA",
+          "GetTickCount",
+          "WaitForSingleObject",
+          "CloseHandle",
+          "InterlockedIncrement"
+        ],
+        "USER32.dll": [
+          "SetClipboardData",
+          "EmptyClipboard",
+          "GetSystemMetrics",
+          "GetCursorPos",
+          "MessageBoxA",
+          "SetWindowPos",
+          "SendMessageA",
+          "DestroyCursor",
+          "SetParent",
+          "OpenClipboard",
+          "PostMessageA",
+          "GetTopWindow",
+          "GetClipboardData",
+          "CloseClipboard",
+          "GetParent",
+          "GetFocus",
+          "GetClientRect",
+          "InvalidateRect",
+          "ValidateRect",
+          "UpdateWindow",
+          "EqualRect",
+          "GetWindowRect",
+          "SetForegroundWindow",
+          "wsprintfA",
+          "IsWindow",
+          "DestroyMenu",
+          "IsChild",
+          "ReleaseDC",
+          "IsRectEmpty",
+          "FillRect",
+          "GetDC",
+          "SetCursor",
+          "LoadCursorA",
+          "SetCursorPos",
+          "SetActiveWindow",
+          "GetSysColor",
+          "SetWindowLongA",
+          "GetWindowLongA",
+          "RedrawWindow",
+          "EnableWindow",
+          "IsWindowVisible",
+          "OffsetRect",
+          "PtInRect",
+          "DestroyIcon",
+          "IntersectRect",
+          "InflateRect",
+          "SetRect",
+          "SetScrollPos",
+          "SetScrollRange",
+          "GetScrollRange",
+          "SetCapture",
+          "LoadIconA",
+          "TranslateMessage",
+          "DrawFrameControl",
+          "DrawEdge",
+          "DrawFocusRect",
+          "WindowFromPoint",
+          "GetMessageA",
+          "DispatchMessageA",
+          "SetRectEmpty",
+          "RegisterClipboardFormatA",
+          "CreateIconFromResourceEx",
+          "CreateIconFromResource",
+          "DrawIconEx",
+          "CreatePopupMenu",
+          "AppendMenuA",
+          "ModifyMenuA",
+          "CreateMenu",
+          "CreateAcceleratorTableA",
+          "GetDlgCtrlID",
+          "GetSubMenu",
+          "EnableMenuItem",
+          "ClientToScreen",
+          "EnumDisplaySettingsA",
+          "LoadImageA",
+          "SystemParametersInfoA",
+          "ShowWindow",
+          "IsWindowEnabled",
+          "TranslateAcceleratorA",
+          "GetKeyState",
+          "CopyAcceleratorTableA",
+          "PostQuitMessage",
+          "IsZoomed",
+          "GetClassInfoA",
+          "DefWindowProcA",
+          "GetMenu",
+          "SetMenu",
+          "PeekMessageA",
+          "IsIconic",
+          "GetWindowTextA",
+          "GetWindowTextLengthA",
+          "CharUpperA",
+          "GetWindowDC",
+          "BeginPaint",
+          "EndPaint",
+          "TabbedTextOutA",
+          "DrawTextA",
+          "GrayStringA",
+          "GetDlgItem",
+          "DestroyWindow",
+          "CreateDialogIndirectParamA",
+          "EndDialog",
+          "GetNextDlgTabItem",
+          "GetWindowPlacement",
+          "RegisterWindowMessageA",
+          "GetForegroundWindow",
+          "GetLastActivePopup",
+          "GetMessageTime",
+          "RemovePropA",
+          "CallWindowProcA",
+          "GetPropA",
+          "UnhookWindowsHookEx",
+          "SetPropA",
+          "GetClassLongA",
+          "CallNextHookEx",
+          "SetWindowsHookExA",
+          "CreateWindowExA",
+          "GetMenuItemID",
+          "GetMenuItemCount",
+          "RegisterClassA",
+          "GetScrollPos",
+          "AdjustWindowRectEx",
+          "MapWindowPoints",
+          "SendDlgItemMessageA",
+          "ScrollWindowEx",
+          "IsDialogMessageA",
+          "SetWindowTextA",
+          "MoveWindow",
+          "CheckMenuItem",
+          "SetMenuItemBitmaps",
+          "GetMenuState",
+          "GetMenuCheckMarkDimensions",
+          "GetClassNameA",
+          "GetDesktopWindow",
+          "UnregisterClassA",
+          "LoadStringA",
+          "GetSysColorBrush",
+          "SetFocus",
+          "GetActiveWindow",
+          "GetWindow",
+          "DestroyAcceleratorTable",
+          "SetWindowRgn",
+          "GetMessagePos",
+          "ScreenToClient",
+          "ChildWindowFromPointEx",
+          "CopyRect",
+          "LoadBitmapA",
+          "WinHelpA",
+          "KillTimer",
+          "SetTimer",
+          "ReleaseCapture",
+          "GetCapture"
+        ],
+        "GDI32.dll": [
+          "GetClipRgn",
+          "CreatePolygonRgn",
+          "SelectClipRgn",
+          "DeleteObject",
+          "CreateDIBitmap",
+          "GetSystemPaletteEntries",
+          "CreatePalette",
+          "StretchBlt",
+          "SelectPalette",
+          "RealizePalette",
+          "GetDIBits",
+          "GetWindowExtEx",
+          "GetViewportOrgEx",
+          "GetWindowOrgEx",
+          "BeginPath",
+          "EndPath",
+          "PathToRegion",
+          "CreateEllipticRgn",
+          "CreateRoundRectRgn",
+          "GetTextColor",
+          "GetBkMode",
+          "GetBkColor",
+          "GetROP2",
+          "GetStretchBltMode",
+          "GetPolyFillMode",
+          "CreateCompatibleBitmap",
+          "CreateDCA",
+          "CreateBitmap",
+          "SelectObject",
+          "GetObjectA",
+          "CreatePen",
+          "SetStretchBltMode",
+          "CombineRgn",
+          "CreateRectRgn",
+          "FillRgn",
+          "CreateSolidBrush",
+          "GetStockObject",
+          "CreateFontIndirectA",
+          "EndPage",
+          "EndDoc",
+          "DeleteDC",
+          "StartDocA",
+          "StartPage",
+          "BitBlt",
+          "CreateCompatibleDC",
+          "Ellipse",
+          "Rectangle",
+          "LPtoDP",
+          "DPtoLP",
+          "GetCurrentObject",
+          "RoundRect",
+          "GetTextExtentPoint32A",
+          "GetDeviceCaps",
+          "SaveDC",
+          "RestoreDC",
+          "SetBkMode",
+          "SetPolyFillMode",
+          "SetROP2",
+          "SetTextColor",
+          "SetMapMode",
+          "SetViewportOrgEx",
+          "OffsetViewportOrgEx",
+          "SetViewportExtEx",
+          "ScaleViewportExtEx",
+          "SetWindowOrgEx",
+          "SetWindowExtEx",
+          "ScaleWindowExtEx",
+          "GetClipBox",
+          "ExcludeClipRect",
+          "MoveToEx",
+          "LineTo",
+          "CreateRectRgnIndirect",
+          "SetBkColor",
+          "PatBlt",
+          "GetTextMetricsA",
+          "Escape",
+          "ExtTextOutA",
+          "TextOutA",
+          "RectVisible",
+          "PtVisible",
+          "GetViewportExtEx",
+          "ExtSelectClipRgn"
+        ],
+        "WINMM.dll": [
+          "midiStreamRestart",
+          "midiStreamClose",
+          "midiOutReset",
+          "midiStreamStop",
+          "midiStreamOut",
+          "midiOutPrepareHeader",
+          "midiStreamProperty",
+          "midiStreamOpen",
+          "midiOutUnprepareHeader",
+          "waveOutOpen",
+          "waveOutGetNumDevs",
+          "waveOutClose",
+          "waveOutReset",
+          "waveOutPause",
+          "waveOutWrite",
+          "waveOutPrepareHeader",
+          "waveOutUnprepareHeader"
+        ],
+        "WINSPOOL.DRV": [
+          "ClosePrinter",
+          "DocumentPropertiesA",
+          "OpenPrinterA"
+        ],
+        "ADVAPI32.dll": [
+          "RegCloseKey",
+          "RegOpenKeyExA",
+          "RegSetValueExA",
+          "RegQueryValueA",
+          "RegCreateKeyExA"
+        ],
+        "SHELL32.dll": [
+          "Shell_NotifyIconA",
+          "ShellExecuteA"
+        ],
+        "ole32.dll": [
+          "OleInitialize",
+          "OleUninitialize",
+          "CLSIDFromString"
+        ],
+        "OLEAUT32.dll": [
+          "ordinal:186",
+          "ordinal:163",
+          "ordinal:161"
+        ],
+        "COMCTL32.dll": [
+          "ImageList_Destroy",
+          "ordinal:17"
+        ],
+        "WS2_32.dll": [
+          "ordinal:17",
+          "ordinal:10",
+          "ordinal:16",
+          "ordinal:5",
+          "ordinal:1",
+          "ordinal:101",
+          "ordinal:3",
+          "ordinal:12",
+          "ordinal:116"
+        ],
+        "comdlg32.dll": [
+          "GetFileTitleA",
+          "GetSaveFileNameA",
+          "GetOpenFileNameA",
+          "ChooseColorA"
+        ]
+      },
+      "dynamic_crt": [],
+      "hard_new_api": [],
+      "large_address_aware": false,
+      "delay_import_rva": 0,
+      "passed": true
+    },
+    {
+      "name": "7za.exe",
+      "bytes": 949248,
+      "sha256": "8210f007e245091961630ecde158569ec58287e1cf5d8697f1aab49d87bdc3b9",
+      "machine": "0x014C",
+      "subsystem_version": "6.01",
+      "imports": [
+        "OLEAUT32.dll",
+        "USER32.dll",
+        "ADVAPI32.dll",
+        "KERNEL32.dll"
+      ],
+      "import_symbols": {
+        "OLEAUT32.dll": [
+          "ordinal:2",
+          "ordinal:4",
+          "ordinal:9",
+          "ordinal:10",
+          "ordinal:6",
+          "ordinal:7"
+        ],
+        "USER32.dll": [
+          "CharPrevExA",
+          "CharUpperW"
+        ],
+        "ADVAPI32.dll": [
+          "LookupPrivilegeValueW",
+          "GetFileSecurityW",
+          "SetFileSecurityW",
+          "RegQueryValueExW",
+          "RegOpenKeyExW",
+          "OpenProcessToken",
+          "AdjustTokenPrivileges",
+          "RegCloseKey"
+        ],
+        "KERNEL32.dll": [
+          "GetEnvironmentStringsW",
+          "FreeEnvironmentStringsW",
+          "SetEnvironmentVariableW",
+          "GetProcessHeap",
+          "GetStringTypeW",
+          "ReadConsoleW",
+          "HeapSize",
+          "WriteConsoleW",
+          "MapViewOfFile",
+          "GetLastError",
+          "MultiByteToWideChar",
+          "WideCharToMultiByte",
+          "FreeLibrary",
+          "GetModuleFileNameW",
+          "LoadLibraryExW",
+          "LoadLibraryW",
+          "LocalFree",
+          "FormatMessageW",
+          "SetCurrentDirectoryW",
+          "GetCurrentDirectoryW",
+          "CreateDirectoryW",
+          "CreateFileW",
+          "DeleteFileW",
+          "RemoveDirectoryW",
+          "SetFileAttributesW",
+          "SetFileTime",
+          "GetTempPathW",
+          "CloseHandle",
+          "SetLastError",
+          "GetCurrentProcessId",
+          "GetCurrentThreadId",
+          "GetTickCount",
+          "MoveFileW",
+          "MoveFileWithProgressW",
+          "CreateHardLinkW",
+          "GetStdHandle",
+          "FindClose",
+          "FindFirstFileW",
+          "FindNextFileW",
+          "GetFileAttributesW",
+          "GetFileInformationByHandle",
+          "GetLogicalDriveStringsW",
+          "GetModuleHandleA",
+          "GetProcAddress",
+          "GetFileSize",
+          "ReadFile",
+          "SetEndOfFile",
+          "SetFilePointer",
+          "WriteFile",
+          "DeviceIoControl",
+          "GetDiskFreeSpaceW",
+          "GetDiskFreeSpaceExW",
+          "GetCurrentProcess",
+          "GetModuleHandleW",
+          "CompareFileTime",
+          "FileTimeToLocalFileTime",
+          "FileTimeToSystemTime",
+          "GetSystemInfo",
+          "GlobalMemoryStatus",
+          "GetProcessAffinityMask",
+          "IsProcessorFeaturePresent",
+          "GetSystemTimeAsFileTime",
+          "FileTimeToDosDateTime",
+          "DosDateTimeToFileTime",
+          "EnterCriticalSection",
+          "LeaveCriticalSection",
+          "WaitForMultipleObjects",
+          "OpenEventW",
+          "OpenFileMappingW",
+          "DecodePointer",
+          "UnmapViewOfFile",
+          "SetProcessAffinityMask",
+          "GetConsoleMode",
+          "QueryPerformanceCounter",
+          "QueryPerformanceFrequency",
+          "DeleteCriticalSection",
+          "GetProcessTimes",
+          "SetConsoleCtrlHandler",
+          "GetCommandLineW",
+          "SetFileApisToOEM",
+          "GetConsoleScreenBufferInfo",
+          "GetVersionExW",
+          "SetConsoleMode",
+          "LocalFileTimeToFileTime",
+          "GetOEMCP",
+          "VirtualAlloc",
+          "VirtualFree",
+          "GetVersion",
+          "InitializeCriticalSection",
+          "SetEvent",
+          "ResetEvent",
+          "ReleaseSemaphore",
+          "WaitForSingleObject",
+          "CreateEventW",
+          "CreateSemaphoreW",
+          "ResumeThread",
+          "SetThreadAffinityMask",
+          "IsDebuggerPresent",
+          "UnhandledExceptionFilter",
+          "SetUnhandledExceptionFilter",
+          "GetStartupInfoW",
+          "InitializeSListHead",
+          "TerminateProcess",
+          "GetCPInfo",
+          "RaiseException",
+          "RtlUnwind",
+          "EncodePointer",
+          "VirtualQuery",
+          "InitializeCriticalSectionAndSpinCount",
+          "TlsAlloc",
+          "TlsGetValue",
+          "TlsSetValue",
+          "TlsFree",
+          "SetStdHandle",
+          "GetFileType",
+          "CreateThread",
+          "ExitThread",
+          "FreeLibraryAndExitThread",
+          "GetModuleHandleExW",
+          "ExitProcess",
+          "GetCommandLineA",
+          "HeapAlloc",
+          "HeapFree",
+          "FlsAlloc",
+          "FlsGetValue",
+          "FlsSetValue",
+          "FlsFree",
+          "InitializeCriticalSectionEx",
+          "VirtualProtect",
+          "CompareStringW",
+          "LCMapStringW",
+          "FlushFileBuffers",
+          "GetConsoleOutputCP",
+          "GetFileSizeEx",
+          "SetFilePointerEx",
+          "HeapReAlloc",
+          "FindFirstFileExW",
+          "IsValidCodePage",
+          "GetACP"
+        ]
+      },
+      "dynamic_crt": [],
+      "hard_new_api": [],
+      "large_address_aware": false,
+      "delay_import_rva": 0,
+      "passed": true
+    },
+    {
+      "name": "cabarc.exe",
+      "bytes": 114688,
+      "sha256": "3ed33e71641645367442e65dca6dab0d326b22b48ef9a4c2a2488e67383aa9a6",
+      "machine": "0x014C",
+      "subsystem_version": "4.00",
+      "imports": [
+        "KERNEL32.dll"
+      ],
+      "import_symbols": {
+        "KERNEL32.dll": [
+          "HeapDestroy",
+          "FileTimeToLocalFileTime",
+          "CloseHandle",
+          "GetLastError",
+          "GetFileInformationByHandle",
+          "CreateFileA",
+          "SetFileAttributesA",
+          "SetFileTime",
+          "LocalFileTimeToFileTime",
+          "DosDateTimeToFileTime",
+          "GetFileAttributesA",
+          "CreateDirectoryA",
+          "FindClose",
+          "FindNextFileA",
+          "FindFirstFileA",
+          "DeleteFileA",
+          "LocalAlloc",
+          "LocalFree",
+          "ReadFile",
+          "WriteFile",
+          "SetFilePointer",
+          "ExitProcess",
+          "TerminateProcess",
+          "GetCurrentProcess",
+          "HeapFree",
+          "HeapAlloc",
+          "GetCommandLineA",
+          "GetVersion",
+          "MultiByteToWideChar",
+          "LCMapStringA",
+          "WideCharToMultiByte",
+          "LCMapStringW",
+          "GetStringTypeA",
+          "GetStringTypeW",
+          "FileTimeToDosDateTime",
+          "HeapCreate",
+          "VirtualFree",
+          "VirtualAlloc",
+          "RtlUnwind",
+          "UnhandledExceptionFilter",
+          "GetModuleFileNameA",
+          "FreeEnvironmentStringsA",
+          "GetEnvironmentStrings",
+          "FreeEnvironmentStringsW",
+          "GetEnvironmentStringsW",
+          "GetCPInfo",
+          "GetACP",
+          "GetOEMCP",
+          "SetHandleCount",
+          "GetFileType",
+          "GetStdHandle",
+          "GetStartupInfoA",
+          "SetStdHandle",
+          "FlushFileBuffers",
+          "GetProcAddress",
+          "LoadLibraryA",
+          "CompareStringA",
+          "CompareStringW",
+          "SetEnvironmentVariableA",
+          "SetEndOfFile",
+          "HeapReAlloc",
+          "SetConsoleMode",
+          "ReadConsoleInputA",
+          "GetConsoleMode"
+        ]
+      },
+      "dynamic_crt": [],
+      "hard_new_api": [],
+      "large_address_aware": false,
+      "delay_import_rva": 0,
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "about.png",
+      "size": [
+        700,
+        775
+      ],
+      "bytes": 54600,
+      "color_variance": 4919.383,
+      "sha256": "e5a0d59cebe4692db7e5bdb0100163c86cbf8a0a73993e43db815998c4d3fba9",
+      "geometry": [
+        560.0,
+        620.0,
+        120.0,
+        120.0,
+        700.0,
+        775.0,
+        700.0,
+        775.0,
+        700.0,
+        775.0
+      ]
+    },
+    {
+      "name": "clear-step1.png",
+      "size": [
+        525,
+        263
+      ],
+      "bytes": 10177,
+      "color_variance": 4556.543,
+      "sha256": "88973aaa711c52b0fb26e5e10a047f3e04dd3cda931e24898c056a8151e2cc29",
+      "geometry": [
+        420.0,
+        210.0,
+        120.0,
+        120.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0
+      ]
+    },
+    {
+      "name": "clear-step2.png",
+      "size": [
+        525,
+        263
+      ],
+      "bytes": 11080,
+      "color_variance": 4400.091,
+      "sha256": "709d97b3160ee2b1d7114de580a2a970b55b74b9424c53e7c54e7d0d19fcec65",
+      "geometry": [
+        420.0,
+        210.0,
+        120.0,
+        120.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0
+      ]
+    },
+    {
+      "name": "delete-step1.png",
+      "size": [
+        525,
+        263
+      ],
+      "bytes": 12500,
+      "color_variance": 5301.206,
+      "sha256": "336ef26b5c2ef0ded249962a3684f2ae7619bc3555b34c3ef5b8ad08c0f4b48f",
+      "geometry": [
+        420.0,
+        210.0,
+        120.0,
+        120.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0
+      ]
+    },
+    {
+      "name": "delete-step2.png",
+      "size": [
+        525,
+        263
+      ],
+      "bytes": 10328,
+      "color_variance": 4131.297,
+      "sha256": "aa0bef43577c259c33562167ce111a7f90b99e18c45ad9fe66fe2bffcd132b6e",
+      "geometry": [
+        420.0,
+        210.0,
+        120.0,
+        120.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0
+      ]
+    },
+    {
+      "name": "empty-favorites.png",
+      "size": [
+        1300,
+        825
+      ],
+      "bytes": 33332,
+      "color_variance": 2043.916,
+      "sha256": "cf00f57055eb34dead590b88c437397753a30c3f4855d9cba10d3c69e85dcd93",
+      "geometry": [
+        1040.0,
+        660.0,
+        120.0,
+        120.0,
+        1300.0,
+        825.0,
+        1300.0,
+        825.0,
+        1300.0,
+        825.0
+      ]
+    },
+    {
+      "name": "empty-mode-notice.png",
+      "size": [
+        525,
+        263
+      ],
+      "bytes": 8285,
+      "color_variance": 4276.709,
+      "sha256": "5aea0616006247a1382c1e70d2c09826c3351698241d04472c64ebef025cbf65",
+      "geometry": [
+        420.0,
+        210.0,
+        120.0,
+        120.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0
+      ]
+    },
+    {
+      "name": "first-close.png",
+      "size": [
+        525,
+        263
+      ],
+      "bytes": 9071,
+      "color_variance": 4851.793,
+      "sha256": "93b34327a9b5eab3a70526325f51fdbd7626ec3e305e5300f5cc81bb79052e1b",
+      "geometry": [
+        420.0,
+        210.0,
+        120.0,
+        120.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0
+      ]
+    },
+    {
+      "name": "first-run.png",
+      "size": [
+        525,
+        263
+      ],
+      "bytes": 9850,
+      "color_variance": 4901.579,
+      "sha256": "6e066ad3dab05999b5777c54adbbc0d33391d15613b590b0d7a39389fa7e2d85",
+      "geometry": [
+        420.0,
+        210.0,
+        120.0,
+        120.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0
+      ]
+    },
+    {
+      "name": "full-path-tooltip.png",
+      "size": [
+        525,
+        57
+      ],
+      "bytes": 5887,
+      "color_variance": 9332.256,
+      "sha256": "23144b1f612682c60c2ff3e0dddab5516eeb51320e42477955054b27a346a811",
+      "geometry": null
+    },
+    {
+      "name": "gallery-location.png",
+      "size": [
+        600,
+        488
+      ],
+      "bytes": 21628,
+      "color_variance": 2764.038,
+      "sha256": "982eb25c1bdb98086dd9a94279ca90e04788f5dc453b392538c9b763de1ea353",
+      "geometry": [
+        480.0,
+        390.0,
+        120.0,
+        120.0,
+        600.0,
+        488.0,
+        600.0,
+        488.0,
+        600.0,
+        488.0
+      ]
+    },
+    {
+      "name": "gallery-migration.png",
+      "size": [
+        600,
+        488
+      ],
+      "bytes": 21076,
+      "color_variance": 2636.806,
+      "sha256": "76302221315e5fab49c102d99731385922df9c8ea673c9b18585a3855621a3dd",
+      "geometry": [
+        480.0,
+        390.0,
+        120.0,
+        120.0,
+        600.0,
+        488.0,
+        600.0,
+        488.0,
+        600.0,
+        488.0
+      ]
+    },
+    {
+      "name": "home-dark.png",
+      "size": [
+        700,
+        775
+      ],
+      "bytes": 411284,
+      "color_variance": 6237.61,
+      "sha256": "8142d1cd4c67f1696d6178061ee09e8ddb55666551f1915fe10b7765a426dd2c",
+      "geometry": [
+        560.0,
+        620.0,
+        120.0,
+        120.0,
+        700.0,
+        775.0,
+        700.0,
+        775.0,
+        700.0,
+        775.0
+      ]
+    },
+    {
+      "name": "home-light.png",
+      "size": [
+        700,
+        775
+      ],
+      "bytes": 410282,
+      "color_variance": 24099.925,
+      "sha256": "b4977541f37246a7efa892970af1d7f1e5850e0ba0329a32be28352a52f40463",
+      "geometry": [
+        560.0,
+        620.0,
+        120.0,
+        120.0,
+        700.0,
+        775.0,
+        700.0,
+        775.0,
+        700.0,
+        775.0
+      ]
+    },
+    {
+      "name": "home-sage.png",
+      "size": [
+        700,
+        775
+      ],
+      "bytes": 411284,
+      "color_variance": 6237.61,
+      "sha256": "8142d1cd4c67f1696d6178061ee09e8ddb55666551f1915fe10b7765a426dd2c",
+      "geometry": [
+        560.0,
+        620.0,
+        120.0,
+        120.0,
+        700.0,
+        775.0,
+        700.0,
+        775.0,
+        700.0,
+        775.0
+      ]
+    },
+    {
+      "name": "image-export-menu.png",
+      "size": [
+        347,
+        297
+      ],
+      "bytes": 7273,
+      "color_variance": 2327.092,
+      "sha256": "dfa90723a9db60125a7e0ecd9fbeb9fa7899553e3c22287c019a875e2f0e760f",
+      "geometry": null
+    },
+    {
+      "name": "ios-shortcuts.png",
+      "size": [
+        600,
+        488
+      ],
+      "bytes": 33853,
+      "color_variance": 11483.876,
+      "sha256": "4d61be958f91dccace57b68d6d7bdb49176a4edd3067381ad6f49d8878e82f17",
+      "geometry": [
+        480.0,
+        390.0,
+        120.0,
+        120.0,
+        600.0,
+        488.0,
+        600.0,
+        488.0,
+        600.0,
+        488.0
+      ]
+    },
+    {
+      "name": "main-dpi-125.png",
+      "size": [
+        700,
+        775
+      ],
+      "bytes": 55015,
+      "color_variance": 4921.602,
+      "sha256": "841a2c17d49a7406e524aadd0635ea14f6fa1e1f83dc9cd97fdfac76eff3ea08",
+      "geometry": [
+        560.0,
+        620.0,
+        120.0,
+        120.0,
+        700.0,
+        775.0,
+        700.0,
+        775.0,
+        700.0,
+        775.0
+      ]
+    },
+    {
+      "name": "main-dpi-150.png",
+      "size": [
+        840,
+        930
+      ],
+      "bytes": 69603,
+      "color_variance": 5041.836,
+      "sha256": "96838df2438d2d853a21c4f90c252736204c4dc0c3fd7de2962358405b943e7d",
+      "geometry": [
+        560.0,
+        620.0,
+        144.0,
+        120.0,
+        840.0,
+        930.0,
+        840.0,
+        930.0,
+        840.0,
+        930.0
+      ]
+    },
+    {
+      "name": "main-dpi-200.png",
+      "size": [
+        1120,
+        1102
+      ],
+      "bytes": 136819,
+      "color_variance": 5693.58,
+      "sha256": "7cfe05b8704bbe2a04e729cc3dbcaa88a0d1fed0ca45aac6e5e0009c87d65ebb",
+      "geometry": [
+        560.0,
+        620.0,
+        192.0,
+        120.0,
+        1120.0,
+        1102.0,
+        1120.0,
+        1102.0,
+        1120.0,
+        1102.0
+      ]
+    },
+    {
+      "name": "mode-menu.png",
+      "size": [
+        200,
+        155
+      ],
+      "bytes": 6114,
+      "color_variance": 5797.984,
+      "sha256": "899928611e2166fc2cc8477b3c191d81f7a1c7807d28a62fda4c935229e977a8",
+      "geometry": null
+    },
+    {
+      "name": "offline-notice.png",
+      "size": [
+        525,
+        263
+      ],
+      "bytes": 7114,
+      "color_variance": 4005.485,
+      "sha256": "674a1a5aa536636007a8d4096d9986e903d8591fc26f7d4fc7134abb1e2244c1",
+      "geometry": [
+        420.0,
+        210.0,
+        120.0,
+        120.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0
+      ]
+    },
+    {
+      "name": "settings-bottom.png",
+      "size": [
+        700,
+        775
+      ],
+      "bytes": 41794,
+      "color_variance": 2118.17,
+      "sha256": "70ac71dd516d9ac9b20613194db1bb48570c60d1c74073ce697b7e52d569a2e3",
+      "geometry": [
+        560.0,
+        620.0,
+        120.0,
+        120.0,
+        700.0,
+        775.0,
+        700.0,
+        775.0,
+        700.0,
+        775.0
+      ]
+    },
+    {
+      "name": "settings-top.png",
+      "size": [
+        700,
+        775
+      ],
+      "bytes": 45917,
+      "color_variance": 3576.831,
+      "sha256": "6aa7309fe00bde511c4fa2a2af311867c7db97cb4cb9420a819e0551a353eaed",
+      "geometry": [
+        560.0,
+        620.0,
+        120.0,
+        120.0,
+        700.0,
+        775.0,
+        700.0,
+        775.0,
+        700.0,
+        775.0
+      ]
+    },
+    {
+      "name": "source-options.png",
+      "size": [
+        200,
+        155
+      ],
+      "bytes": 4066,
+      "color_variance": 4227.45,
+      "sha256": "5a28ab07b310b1d2bc7b77f00d9db919c32e9fd7b32b850df747a89383b50cb3",
+      "geometry": null
+    },
+    {
+      "name": "theme-colors-scrolled.png",
+      "size": [
+        287,
+        375
+      ],
+      "bytes": 13558,
+      "color_variance": 4541.979,
+      "sha256": "fca4b4d084687aea72c6ba0f84205db078b991e549c3b6aaa8b8213ce481dfcd",
+      "geometry": null
+    },
+    {
+      "name": "theme-colors-top.png",
+      "size": [
+        287,
+        375
+      ],
+      "bytes": 15500,
+      "color_variance": 5200.65,
+      "sha256": "f310e27a01573dae2b5140d0edd9e96e316a15300abbba28535dc4c23faa18ff",
+      "geometry": null
+    },
+    {
+      "name": "theme-compatible.png",
+      "size": [
+        675,
+        675
+      ],
+      "bytes": 38391,
+      "color_variance": 2805.939,
+      "sha256": "f4ec849b8b8abccd1a9dd8646932f1bba668aa1bbed4e9f97dc6842839163692",
+      "geometry": [
+        540.0,
+        540.0,
+        120.0,
+        120.0,
+        675.0,
+        675.0,
+        675.0,
+        675.0,
+        675.0,
+        675.0
+      ]
+    },
+    {
+      "name": "theme-dark.png",
+      "size": [
+        675,
+        675
+      ],
+      "bytes": 40227,
+      "color_variance": 2736.96,
+      "sha256": "c0ec7e06803ed3911c9c7d0fc347b14cb4f34c2fecc87ebdd358938390c2f84b",
+      "geometry": [
+        540.0,
+        540.0,
+        120.0,
+        120.0,
+        675.0,
+        675.0,
+        675.0,
+        675.0,
+        675.0,
+        675.0
+      ]
+    },
+    {
+      "name": "theme-dpi-150.png",
+      "size": [
+        810,
+        810
+      ],
+      "bytes": 49093,
+      "color_variance": 2764.523,
+      "sha256": "20c73594050ebe6d5a0d9f603339ec7017e3340ebf639ce9b17951c68ea047f4",
+      "geometry": [
+        540.0,
+        540.0,
+        144.0,
+        120.0,
+        810.0,
+        810.0,
+        810.0,
+        810.0,
+        810.0,
+        810.0
+      ]
+    },
+    {
+      "name": "theme-modern.png",
+      "size": [
+        675,
+        675
+      ],
+      "bytes": 40561,
+      "color_variance": 2825.585,
+      "sha256": "30248f11c47c53bfd37e1b0950f3704ead916d64bb879aa2ae022875f4bd42f3",
+      "geometry": [
+        540.0,
+        540.0,
+        120.0,
+        120.0,
+        675.0,
+        675.0,
+        675.0,
+        675.0,
+        675.0,
+        675.0
+      ]
+    },
+    {
+      "name": "theme-result.png",
+      "size": [
+        525,
+        313
+      ],
+      "bytes": 13784,
+      "color_variance": 5430.324,
+      "sha256": "ba407fb2757c4baf74ef7c76428f93d33501f8128ece520578ae37dd460e78ca",
+      "geometry": [
+        420.0,
+        250.0,
+        120.0,
+        120.0,
+        525.0,
+        313.0,
+        525.0,
+        313.0,
+        525.0,
+        313.0
+      ]
+    },
+    {
+      "name": "tooltip.png",
+      "size": [
+        115,
+        32
+      ],
+      "bytes": 1747,
+      "color_variance": 12869.195,
+      "sha256": "253e4896a71246bdee252eeba896a023c0462f63d7f268e9fa8e614bd496331b",
+      "geometry": null
+    },
+    {
+      "name": "tray-hidden-menu.png",
+      "size": [
+        373,
+        471
+      ],
+      "bytes": 21491,
+      "color_variance": 3468.308,
+      "sha256": "b57a70c6ee25f3293de952edd4bd93ad0b4cdb74582579b297bad33d46b949a8",
+      "geometry": null
+    },
+    {
+      "name": "tray-menu.png",
+      "size": [
+        373,
+        471
+      ],
+      "bytes": 21491,
+      "color_variance": 3468.308,
+      "sha256": "b57a70c6ee25f3293de952edd4bd93ad0b4cdb74582579b297bad33d46b949a8",
+      "geometry": null
+    },
+    {
+      "name": "unimported-favorite.png",
+      "size": [
+        525,
+        263
+      ],
+      "bytes": 10830,
+      "color_variance": 3382.261,
+      "sha256": "74f0566c88f5087141102d80b56a03b0e9094e903a92981fd058b79dc3583305",
+      "geometry": [
+        420.0,
+        210.0,
+        120.0,
+        120.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0,
+        525.0,
+        263.0
+      ]
+    },
+    {
+      "name": "viewer-controls.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 2340251,
+      "color_variance": 6938.742,
+      "sha256": "a647431324fae5d0de72c773f95935ded3aff8286ffef5d19019fc1213226333",
+      "geometry": [
+        1536.0,
+        864.0,
+        120.0,
+        120.0,
+        1920.0,
+        1080.0,
+        1920.0,
+        1080.0,
+        1920.0,
+        1080.0
+      ]
+    },
+    {
+      "name": "viewer-immersive.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 2347719,
+      "color_variance": 6861.71,
+      "sha256": "50fea363e89f383245494e2060df911905e5f0c417188391056f843916889f7d",
+      "geometry": [
+        1536.0,
+        864.0,
+        120.0,
+        120.0,
+        1920.0,
+        1080.0,
+        1920.0,
+        1080.0,
+        1920.0,
+        1080.0
+      ]
+    },
+    {
+      "name": "workbench-dark.png",
+      "size": [
+        1300,
+        825
+      ],
+      "bytes": 790478,
+      "color_variance": 8647.676,
+      "sha256": "191697e44001423806ed1e1f39e6aeeb81970e4ef3524582f93f2a73199a0fa0",
+      "geometry": [
+        1040.0,
+        660.0,
+        120.0,
+        120.0,
+        1300.0,
+        825.0,
+        1300.0,
+        825.0,
+        1300.0,
+        825.0
+      ]
+    },
+    {
+      "name": "workbench-dpi-150.png",
+      "size": [
+        1560,
+        990
+      ],
+      "bytes": 1062306,
+      "color_variance": 22075.696,
+      "sha256": "b1b113e795d3f1381f8b8c5eed20808ea54a752084eb745ba154774ed3513ed5",
+      "geometry": [
+        1040.0,
+        660.0,
+        144.0,
+        120.0,
+        1560.0,
+        990.0,
+        1560.0,
+        990.0,
+        1560.0,
+        990.0
+      ]
+    },
+    {
+      "name": "workbench-light.png",
+      "size": [
+        1300,
+        825
+      ],
+      "bytes": 725976,
+      "color_variance": 21930.231,
+      "sha256": "39200e14fd5c3b4c47262daee459d04752f9cc262d0a4a083c137ab9942a6d07",
+      "geometry": [
+        1040.0,
+        660.0,
+        120.0,
+        120.0,
+        1300.0,
+        825.0,
+        1300.0,
+        825.0,
+        1300.0,
+        825.0
+      ]
+    },
+    {
+      "name": "workbench-scroll.png",
+      "size": [
+        1300,
+        825
+      ],
+      "bytes": 790478,
+      "color_variance": 8647.676,
+      "sha256": "191697e44001423806ed1e1f39e6aeeb81970e4ef3524582f93f2a73199a0fa0",
+      "geometry": [
+        1040.0,
+        660.0,
+        120.0,
+        120.0,
+        1300.0,
+        825.0,
+        1300.0,
+        825.0,
+        1300.0,
+        825.0
+      ]
+    }
+  ]
+}

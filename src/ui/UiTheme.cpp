@@ -1,4 +1,5 @@
 #include "UiTheme.hpp"
+#include "InterfacePreferences.hpp"
 #include <algorithm>
 #include <cmath>
 #include <winternl.h>
@@ -69,10 +70,9 @@ void UiTheme::Load(const std::wstring& path) {
     followAccent=GetPrivateProfileIntW(L"Appearance",L"SystemAccent",1,path.c_str())!=0;
     previewSize=std::clamp(static_cast<int>(GetPrivateProfileIntW(L"Gallery",L"PreviewSize",2,path.c_str())),0,4);Refresh();
 }
-void UiTheme::Save() const {
-    WritePrivateProfileStringW(L"Appearance",L"Mode",std::to_wstring(mode).c_str(),path_.c_str());
-    WritePrivateProfileStringW(L"Appearance",L"SystemAccent",followAccent?L"1":L"0",path_.c_str());
-    WritePrivateProfileStringW(L"Gallery",L"PreviewSize",std::to_wstring(previewSize).c_str(),path_.c_str());
+DWORD UiTheme::Save() const {
+    const DWORD error=SaveInterfaceValues(path_,{{L"Appearance",L"Mode",std::to_wstring(mode)},{L"Appearance",L"SystemAccent",followAccent?L"1":L"0"},{L"Gallery",L"PreviewSize",std::to_wstring(previewSize)}});
+    if(error&&saveError)saveError(error);return error;
 }
 void UiTheme::Refresh() {
     bool sysDark=false;supportsSystem_=SystemAppearance(&sysDark);

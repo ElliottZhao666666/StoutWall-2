@@ -1,0 +1,4 @@
+PASS cancel_default_focus
+PASS screenshot_saved
+PASS click_target_exists
+RESULT PASS

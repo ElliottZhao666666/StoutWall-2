@@ -1,0 +1,28 @@
+ M docs/MIDTERM_REBUILD_REPORT_20261207.md
+ M src/Library.cpp
+ M src/LibraryApi.h
+ M src/Platform.cpp
+ M src/PlatformApi.h
+ M src/ProductBackend.cpp
+ M src/ProductBackend.hpp
+ M src/ui/ModalDialogs.cpp
+ M src/ui/ModalDialogs.hpp
+ M src/ui/UiApp.cpp
+ M src/ui/UiApp.hpp
+ M src/ui/UiPopup.cpp
+ M src/ui/UiPrimitives.hpp
+ M src/ui/UiSupport.cpp
+ M src/ui/UiSupport.hpp
+ M src/ui/UiTestDriver.cpp
+ M src/ui/UiWindowBase.cpp
+ M src/ui/UiWindowBase.hpp
+ M src/ui/WorkbenchWindow.cpp
+ M src/ui/WorkbenchWindow.hpp
+ M tools/backend_integration_test.cpp
+ M tools/run_gallery_stress_ui.ps1
+ M tools/run_ui_acceptance.ps1
+ M tools/run_ui_refinement.ps1
+ M tools/verify_ui_artifacts.py
+?? docs/midterm-20261208/
+?? tools/gallery_pressure_test.cpp
+?? tools/run_gallery_pressure_test.cmd

@@ -12,10 +12,14 @@ inline uint64_t CacheHash(const void* data,size_t n,uint64_t h=14695981039346656
 // for the legacy database. Fingerprint all DDT bytes, including favorite flags.
 inline bool GalleryFingerprint(const std::filesystem::path& gallery,uint64_t& value) noexcept {try{
     std::vector<std::filesystem::path> files;
-    for(const auto& e:std::filesystem::directory_iterator(gallery))if(e.is_regular_file()&&_wcsicmp(e.path().extension().c_str(),L".DDT")==0)files.push_back(e.path());
+    for(const auto& e:std::filesystem::directory_iterator(gallery))if(e.is_regular_file()&&(_wcsicmp(e.path().extension().c_str(),L".DDT")==0||_wcsicmp(e.path().extension().c_str(),L".EDT")==0))files.push_back(e.path());
     std::sort(files.begin(),files.end());value=14695981039346656037ull;
     const auto directory=std::filesystem::absolute(gallery).lexically_normal().wstring();value=CacheHash(directory.data(),directory.size()*sizeof(wchar_t),value);
     for(const auto& p:files){const auto name=p.filename().wstring();value=CacheHash(name.data(),name.size()*sizeof(wchar_t),value);
+        WIN32_FILE_ATTRIBUTE_DATA info{};if(!GetFileAttributesExW(p.c_str(),GetFileExInfoStandard,&info))return false;
+        value=CacheHash(&info.nFileSizeHigh,sizeof(info.nFileSizeHigh),value);value=CacheHash(&info.nFileSizeLow,sizeof(info.nFileSizeLow),value);
+        value=CacheHash(&info.ftLastWriteTime,sizeof(info.ftLastWriteTime),value);
+        if(_wcsicmp(p.extension().c_str(),L".DDT")!=0)continue;
         std::ifstream f(p,std::ios::binary);if(!f)return false;char b[8192];while(f){f.read(b,sizeof(b));value=CacheHash(b,static_cast<size_t>(f.gcount()),value);}if(!f.eof())return false;}
     return !files.empty();
 }catch(...){return false;}}

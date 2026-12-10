@@ -1,0 +1,1182 @@
+diff --git a/src/Library.cpp b/src/Library.cpp
+index 5284c91..d461953 100644
+--- a/src/Library.cpp
++++ b/src/Library.cpp
+@@ -1,10 +1,13 @@
+ #define SW_LIBRARY_BUILD
+ #include "LibraryApi.h"
+ #include "PerformanceTrace.hpp"
++#include "GalleryImage.hpp"
+ #include <algorithm>
+ #include <array>
+ #include <filesystem>
+ #include <fstream>
++#include <wincodec.h>
++#include <wrl/client.h>
+ #include <string>
+ #include <vector>
+ #include <stdexcept>
+@@ -82,6 +85,62 @@ void Bind(const fs::path& runtime) {
+         throw;
+     }
+ }
++std::string Date(int ordinal,int fav);
++void ReadRecord(const std::string& date,SWL_Record* record);
++void DecodeForValidation(IWICImagingFactory* factory,const std::vector<unsigned char>& bytes,int sizeIndex,const wchar_t* date) {
++    if(bytes.empty()||bytes.size()>64u*1024*1024)Fail(L"壁纸图片为空或超出校验范围。");
++    Microsoft::WRL::ComPtr<IWICStream> stream;
++    HRESULT hr=factory->CreateStream(&stream);
++    if(FAILED(hr))Fail(L"无法创建壁纸校验数据流。");
++    hr=stream->InitializeFromMemory(const_cast<BYTE*>(bytes.data()),static_cast<DWORD>(bytes.size()));
++    if(FAILED(hr))Fail(L"壁纸图片数据流无法初始化。");
++    Microsoft::WRL::ComPtr<IWICBitmapDecoder> decoder;
++    hr=factory->CreateDecoderFromStream(stream.Get(),nullptr,WICDecodeMetadataCacheOnDemand,&decoder);
++    if(FAILED(hr))Fail(L"图库中的 JPEG 无法解码。");
++    Microsoft::WRL::ComPtr<IWICBitmapFrameDecode> frame;
++    hr=decoder->GetFrame(0,&frame);if(FAILED(hr))Fail(L"图库中的 JPEG 缺少可读取帧。");
++    UINT width=0,height=0;hr=frame->GetSize(&width,&height);if(FAILED(hr))Fail(L"无法读取图库图片尺寸。");
++    if(sizeIndex<1||sizeIndex>5||!width||!height||width>12000||height>12000)
++        Fail(L"图库图片尺寸无效（"+std::wstring(date)+L"，资源 "+std::to_wstring(sizeIndex)+L"，"+std::to_wstring(width)+L"×"+std::to_wstring(height)+L"）。");
++    if(!width||!height||width>12000||height>12000)Fail(L"图库图片尺寸超出校验范围。");
++    Microsoft::WRL::ComPtr<IWICFormatConverter> converter;
++    hr=factory->CreateFormatConverter(&converter);if(FAILED(hr))Fail(L"无法创建图片校验器。");
++    WICPixelFormatGUID sourceFormat{};hr=frame->GetPixelFormat(&sourceFormat);if(FAILED(hr))Fail(L"无法读取图库图片像素格式。");
++    BOOL canConvert=FALSE;hr=converter->CanConvert(sourceFormat,GUID_WICPixelFormat32bppBGRA,&canConvert);
++    if(FAILED(hr)||!canConvert)Fail(L"图片像素格式无法校验。");
++    hr=converter->Initialize(frame.Get(),GUID_WICPixelFormat32bppBGRA,WICBitmapDitherTypeNone,nullptr,0,WICBitmapPaletteTypeCustom);
++    if(FAILED(hr))Fail(L"图库图片像素无法解码。");
++    const UINT stride=width*4,rowsPerChunk=16;std::vector<BYTE> pixels(static_cast<size_t>(stride)*(std::min)(height,rowsPerChunk));
++    for(UINT y=0;y<height;y+=rowsPerChunk){const UINT rows=(std::min)(rowsPerChunk,height-y);WICRect rect{0,static_cast<INT>(y),static_cast<INT>(width),static_cast<INT>(rows)};
++        hr=converter->CopyPixels(&rect,stride,stride*rows,pixels.data());if(FAILED(hr))Fail(L"图库图片包含无法解码的像素数据。");}
++}
++void VerifyOpenedGallery() {
++    const int32_t count=apiCount(0);Check(count,L"读取待检查图库索引");
++    HRESULT com=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
++    if(FAILED(com)&&com!=RPC_E_CHANGED_MODE)Fail(L"初始化图片校验组件失败。");
++    const bool uninitialize=SUCCEEDED(com);
++    Microsoft::WRL::ComPtr<IWICImagingFactory> factory;
++    HRESULT hr=CoCreateInstance(CLSID_WICImagingFactory,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&factory));
++    if(FAILED(hr)){if(uninitialize)CoUninitialize();Fail(L"无法初始化 Windows 图片校验组件。");}
++    try {
++        for(int32_t i=1;i<=count;++i){
++            const std::string date=Date(i,0);SWL_Record record{};ReadRecord(date,&record);
++            for(int size=1;size<=5;++size){
++                std::vector<unsigned char> bytes;int32_t length=stoutwall::ReadGalleryImage(record.date,size,bytes);
++                if(length<4||bytes[0]!=0xff||bytes[1]!=0xd8||bytes[bytes.size()-2]!=0xff||bytes.back()!=0xd9)
++                    Fail(L"索引引用的壁纸资源不是完整 JPEG（"+std::wstring(record.date)+L"，资源 "+std::to_wstring(size)+L"）。");
++                DecodeForValidation(factory.Get(),bytes,size,record.date);
++            }
++        }
++    } catch (...) {if(uninitialize)CoUninitialize();throw;}
++    if(uninitialize)CoUninitialize();
++}
++bool ContainsPath(const fs::path& parent,const fs::path& child) {
++    auto p=parent.lexically_normal().wstring(),c=child.lexically_normal().wstring();
++    if(p.empty()||c.size()<=p.size())return false;
++    if(p.back()!=L'\\')p.push_back(L'\\');
++    return c.size()>=p.size()&&_wcsnicmp(c.c_str(),p.c_str(),p.size())==0;
++}
+ std::string Date(int ordinal,int fav) {
+     stoutwall::PerformanceTrace trace("metadata_api_date");char b[32]{}; Check(apiDate(ordinal,fav,b,32),L"枚举壁纸"); return b;
+ }
+@@ -181,6 +240,47 @@ SWL_API int32_t __stdcall Library_ImportW(const SWL_Record* r,const wchar_t* con
+ });}
+ SWL_API int32_t __stdcall Library_Delete(const wchar_t* d){return Guard([&]()->int32_t{Thread();auto a=Ansi(d?d:L"");int rc=apiDelete(a.c_str());Check(rc,L"删除壁纸");return rc;});}
+ SWL_API int32_t __stdcall Library_Check(const wchar_t* d,int32_t md5){return Guard([&]()->int32_t{Thread();auto a=Ansi(d?d:L"");int rc=apiCheck(a.c_str(),md5);Check(rc,L"壁纸完整性校验");return rc;});}
++SWL_API int32_t __stdcall Library_ValidateW(const wchar_t* candidate){return Guard([&]()->int32_t{
++    Thread();if(!candidate||!*candidate)Fail(L"请指定已有壁纸库目录。",-1);
++    fs::path target=fs::absolute(candidate).lexically_normal(),old=directory.lexically_normal();
++    if(_wcsicmp(target.c_str(),old.c_str())==0)Fail(L"所选目录已经是当前壁纸库。",-1);
++    if(!fs::is_regular_file(target/L"Stout_WallGallery_Index.DDT"))Fail(L"所选目录中没有 Index.ddt 壁纸库索引。",-1);
++    Check(apiClose(),L"暂停当前壁纸库");opened=false;
++    try{
++        // This target must already be a valid library; never ask the legacy DLL to initialize or repair user data during inspection.
++        auto path=Ansi(target.wstring());Check(apiOpen(path.c_str(),0),L"打开待检查壁纸库");opened=true;
++        VerifyOpenedGallery();Check(apiClose(),L"关闭待检查壁纸库");opened=false;
++        auto previous=Ansi(old.wstring());Check(apiOpen(previous.c_str(),0),L"恢复当前壁纸库");opened=true;directory=old;return 0;
++    }catch(...){if(opened){apiClose();opened=false;}auto previous=Ansi(old.wstring());opened=apiOpen(previous.c_str(),0)==0;directory=old;if(!opened)Fail(L"图库检查失败，且无法恢复原壁纸库会话。",-7);throw;}
++});}
++SWL_API int32_t __stdcall Library_ValidateRelocationW(const wchar_t* destination){return Guard([&]()->int32_t{
++    Thread();if(!destination||!*destination)Fail(L"请指定迁移后的壁纸库目录。",-1);
++    fs::path dest=fs::absolute(destination).lexically_normal(),old=directory.lexically_normal();
++    if(dest==old||dest==dest.root_path()||ContainsPath(old,dest)||ContainsPath(dest,old))Fail(L"迁移位置不能与当前壁纸库重叠。",-1);
++    const fs::path index=L"Stout_WallGallery_Index.DDT";
++    if(!fs::is_regular_file(old/index))Fail(L"当前壁纸库索引不存在。",-8);
++    std::error_code ec;const auto status=fs::status(dest,ec);
++    if(!ec&&fs::exists(status)&&!fs::is_directory(status))Fail(L"迁移目标不是文件夹。",-8);
++    ec.clear();if(fs::exists(dest/index,ec))Fail(L"目标位置已经包含壁纸库，请选择新位置。",-8);
++    if(ec&&ec!=std::errc::no_such_file_or_directory)Fail(L"无法检查迁移目标位置。",-7);
++    if(fs::is_directory(dest))for(const auto& entry:fs::directory_iterator(old)){
++        if(!entry.is_regular_file())continue;
++        if(fs::exists(fs::symlink_status(dest/entry.path().filename())))Fail(L"目标位置存在同名文件，请选择空位置。",-8);
++    }
++    return 0;
++});}
++SWL_API int32_t __stdcall Library_SwitchW(const wchar_t* candidate){return Guard([&]()->int32_t{
++    Thread();if(!candidate||!*candidate)Fail(L"请指定已有壁纸库目录。",-1);
++    fs::path target=fs::absolute(candidate).lexically_normal(),old=directory.lexically_normal();
++    if(_wcsicmp(target.c_str(),old.c_str())==0)Fail(L"所选目录已经是当前壁纸库。",-1);
++    if(!fs::is_regular_file(target/L"Stout_WallGallery_Index.DDT"))Fail(L"所选目录中没有 Index.ddt 壁纸库索引。",-1);
++    Check(apiClose(),L"关闭原壁纸库");opened=false;
++    try{
++        auto path=Ansi(target.wstring());Check(apiOpen(path.c_str(),0),L"打开待切换壁纸库");opened=true;
++        VerifyOpenedGallery();Check(apiClose(),L"关闭待切换壁纸库");opened=false;
++        Check(apiOpen(path.c_str(),0),L"重新打开新壁纸库");opened=true;directory=target;return 0;
++    }catch(...){if(opened){apiClose();opened=false;}auto previous=Ansi(old.wstring());opened=apiOpen(previous.c_str(),0)==0;directory=old;if(!opened)Fail(L"切换壁纸库失败，且无法恢复原壁纸库会话。",-7);throw;}
++});}
+ SWL_API int32_t __stdcall Library_RelocateW(const wchar_t* destination){return Guard([&]()->int32_t{
+     Thread();if(!destination||!*destination) Fail(L"请指定壁纸库目录。",-1);
+     fs::path dest=fs::absolute(destination).lexically_normal(),old=directory.lexically_normal();
+@@ -194,47 +294,28 @@ SWL_API int32_t __stdcall Library_RelocateW(const wchar_t* destination){return G
+         if (parent == ancestor) break;
+         ancestor = parent;
+     }
++    if(fs::exists(dest/L"Stout_WallGallery_Index.DDT"))Fail(L"目标位置已经包含壁纸库，请选择新位置。",-8);
+     fs::path staging;
+     std::vector<fs::path> published;
+     Check(apiClose(),L"关闭原壁纸库");opened=false;
+     try {
+-        bool useExisting=false;auto target=Ansi(dest.wstring());
+-        if(fs::exists(dest/L"Stout_WallGallery_Index.DDT")&&apiOpen(target.c_str(),1)==0){
+-            opened=true;
+-            useExisting=true;int n=apiCount(0);if(n<0) useExisting=false;
+-            for(int i=1;useExisting&&i<=n;++i){auto d=Date(i,0);if(apiCheck(d.c_str(),0)<0) useExisting=false;}
+-            Check(apiClose(),L"关闭待检查壁纸库");opened=false;
++        fs::create_directories(dest);
++        std::vector<fs::path> files;const fs::path index=L"Stout_WallGallery_Index.DDT";
++        for(const auto& e:fs::directory_iterator(old)){
++            if(!e.is_regular_file())continue;const auto name=e.path().filename();
++            if(_wcsicmp(name.c_str(),index.c_str())==0)continue;
++            if(fs::exists(fs::symlink_status(dest/name)))Fail(L"目标位置存在同名文件，请选择空目录。",-8);
++            files.push_back(name);
+         }
+-        if(!useExisting){
+-            fs::create_directories(dest);
+-            // An incomplete destination is preserved; never overwrite arbitrary existing data.
+-            std::vector<fs::path> files;
+-            const fs::path index = L"Stout_WallGallery_Index.DDT";
+-            for (const auto& e : fs::directory_iterator(old)) {
+-                if (!e.is_regular_file()) continue;
+-                const auto name = e.path().filename();
+-                if (fs::exists(fs::symlink_status(dest / name)))
+-                    Fail(L"目标含不完整图库或同名文件，请先选择空目录。",-8);
+-                if (_wcsicmp(name.c_str(), index.c_str()) != 0) files.push_back(name);
+-            }
+-            files.push_back(index);
+-            published.reserve(files.size());
+-            auto candidate = dest / (L".stoutwall-migrate-" + std::to_wstring(GetCurrentProcessId()) +
+-                                     L"-" + std::to_wstring(GetTickCount64()));
+-            if (!fs::create_directory(candidate)) Fail(L"目标已有同名迁移暂存目录。",-8);
+-            staging = std::move(candidate);
+-            for (const auto& name : files) fs::copy_file(old / name, staging / name);
+-            for (const auto& name : files) {
+-                auto path = dest / name;
+-                if (!MoveFileExW((staging / name).c_str(), path.c_str(), MOVEFILE_WRITE_THROUGH))
+-                    Fail(L"无法将暂存文件移入目标图库（系统错误 " + std::to_wstring(GetLastError()) + L"）。",-7);
+-                published.push_back(std::move(path));
+-            }
+-            fs::remove(staging);
+-            staging.clear();
+-        }
+-        Check(apiOpen(target.c_str(),0),L"打开新壁纸库");opened=true;
+-        int n=apiCount(0);Check(n,L"检查新图库");for(int i=1;i<=n;++i){auto d=Date(i,0);Check(apiCheck(d.c_str(),0),L"检查迁移图片");}
++        if(!fs::exists(old/index))Fail(L"原壁纸库索引不存在。",-8);
++        files.push_back(index);published.reserve(files.size());
++        auto candidate=dest/(L".stoutwall-migrate-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64()));
++        if(!fs::create_directory(candidate))Fail(L"目标已有同名迁移暂存目录。",-8);
++        staging=std::move(candidate);
++        for(const auto& name:files)fs::copy_file(old/name,staging/name);
++        for(const auto& name:files){auto path=dest/name;if(!MoveFileExW((staging/name).c_str(),path.c_str(),MOVEFILE_WRITE_THROUGH))Fail(L"无法将暂存文件移入目标图库（系统错误 "+std::to_wstring(GetLastError())+L"）。",-7);published.push_back(std::move(path));}
++        fs::remove(staging);staging.clear();
++        auto target=Ansi(dest.wstring());Check(apiOpen(target.c_str(),0),L"打开迁移后的壁纸库");opened=true;VerifyOpenedGallery();
+         directory=dest;return 0;
+     } catch (...) {
+         if (opened) apiClose();
+@@ -254,5 +335,18 @@ SWL_API int32_t __stdcall Library_RelocateW(const wchar_t* destination){return G
+         throw;
+     }
+ });}
++SWL_API int32_t __stdcall Library_RemoveW(const wchar_t* candidate){return Guard([&]()->int32_t{
++    Thread();if(!candidate||!*candidate)Fail(L"未指定待清理的旧壁纸库。",-1);
++    const fs::path target=fs::absolute(candidate).lexically_normal();
++    if(target==target.root_path()||target==root.lexically_normal()||target==directory.lexically_normal()||
++       ContainsPath(target,root)||ContainsPath(target,directory)||ContainsPath(directory,target))
++        Fail(L"拒绝清理与程序目录或当前壁纸库重叠的位置。",-1);
++    const auto status=fs::symlink_status(target);
++    if(fs::is_symlink(status)||!fs::is_directory(status)||!fs::is_regular_file(target/L"Stout_WallGallery_Index.DDT"))
++        Fail(L"待清理位置不是独立、有效的旧壁纸库。",-8);
++    std::error_code ec;fs::remove_all(target,ec);
++    if(ec)Fail(L"无法完整删除旧壁纸库（系统错误 "+std::to_wstring(ec.value())+L"）。",-7);
++    return 0;
++});}
+ SWL_API uint64_t __stdcall Library_Bytes(){uint64_t total=0;Guard([&]()->int32_t{Thread();for(const auto& e:fs::directory_iterator(directory))if(e.is_regular_file())total+=e.file_size();return 0;});return total;}
+ SWL_API int32_t __stdcall Library_LastErrorW(wchar_t* b,int32_t n){int32_t need=static_cast<int32_t>(lastError.size()+1);if(b&&n>=need)memcpy(b,lastError.c_str(),static_cast<size_t>(need)*sizeof(wchar_t));return need;}
+diff --git a/src/LibraryApi.h b/src/LibraryApi.h
+index b9af057..83eceea 100644
+--- a/src/LibraryApi.h
++++ b/src/LibraryApi.h
+@@ -30,8 +30,17 @@ SWL_API int32_t __stdcall Library_ExportW(const wchar_t* date, int32_t size, con
+ SWL_API int32_t __stdcall Library_ImportW(const SWL_Record* record, const wchar_t* const* fiveImages);
+ SWL_API int32_t __stdcall Library_Delete(const wchar_t* date);
+ SWL_API int32_t __stdcall Library_Check(const wchar_t* date, int32_t verifyMd5);
+-// Switch to a complete existing library, otherwise copy and verify the current one.
+-// Source data is retained until a later explicit cleanup, never recursively erased.
++// Temporarily closes the current database session and validates every record and image.
++// On return, the previously active library is reopened.
++SWL_API int32_t __stdcall Library_ValidateW(const wchar_t* directory);
++// Checks whether the active library can be copied into a selected destination.
++SWL_API int32_t __stdcall Library_ValidateRelocationW(const wchar_t* destination);
++// Switches to a fully validated existing library and reopens it for normal use.
++SWL_API int32_t __stdcall Library_SwitchW(const wchar_t* directory);
++// Copies the active library's persistent files into an empty directory and opens it.
++// Temporary work directories are excluded; the source remains available for rollback.
+ SWL_API int32_t __stdcall Library_RelocateW(const wchar_t* destination);
++// Removes a closed library after another library has been committed as active.
++SWL_API int32_t __stdcall Library_RemoveW(const wchar_t* directory);
+ SWL_API uint64_t __stdcall Library_Bytes();
+ SWL_API int32_t __stdcall Library_LastErrorW(wchar_t* buffer, int32_t capacity);
+diff --git a/src/Platform.cpp b/src/Platform.cpp
+index 7e77ee4..f5a8f03 100644
+--- a/src/Platform.cpp
++++ b/src/Platform.cpp
+@@ -41,6 +41,7 @@ NativeDesktopWallpaper : public IUnknown {
+ #pragma comment(linker, "/EXPORT:SWP_RevealFile=_SWP_RevealFile@4")
+ #pragma comment(linker, "/EXPORT:SWP_ExtractArchive=_SWP_ExtractArchive@24")
+ #pragma comment(linker, "/EXPORT:SWP_CreateArchive=_SWP_CreateArchive@24")
++#pragma comment(linker, "/EXPORT:SWP_CreateGalleryArchive=_SWP_CreateGalleryArchive@20")
+ #pragma comment(linker, "/EXPORT:SWP_ExportTheme=_SWP_ExportTheme@28")
+ #endif
+ namespace fs=std::filesystem;
+@@ -221,6 +222,34 @@ extern "C" DWORD SWP_CALL SWP_RevealFile(const wchar_t*path){if(!path||!*path)re
+ extern "C" DWORD SWP_CALL SWP_ExtractArchive(const wchar_t*sevenZip,const wchar_t*archive,const wchar_t*dest,const wchar_t*password,const SWP_Options*o,DWORD*exitCode){try{if(o&&!ValidStruct(o->cbSize,sizeof(*o)))return ERROR_INVALID_PARAMETER;if(!Absolute(sevenZip)||!Absolute(archive)||!Absolute(dest)||!fs::is_regular_file(sevenZip)||!fs::is_regular_file(archive))return ERROR_INVALID_NAME;std::error_code ec;if(fs::exists(dest,ec)||ec)return ERROR_ALREADY_EXISTS;if(!fs::create_directory(dest,ec)||ec)return ERROR_PATH_NOT_FOUND;std::vector<std::wstring>a={L"x",Full(archive),L"-o"+Full(dest),L"-aoa",L"-y"};if(password&&*password)a.push_back(std::wstring(L"-p")+password);DWORD e=Run(Full(sevenZip),a,L"",o,120000,exitCode);if(e){std::error_code ignored;fs::remove_all(dest,ignored);}return e;}catch(const std::bad_alloc&){return ERROR_NOT_ENOUGH_MEMORY;}catch(...){return ERROR_INVALID_DATA;}}
+ 
+ extern "C" DWORD SWP_CALL SWP_CreateArchive(DWORD format,const wchar_t*tool,const wchar_t*source,const wchar_t*dest,const SWP_Options*o,DWORD*exitCode){try{if(format>SWP_ARCHIVE_CAB||!Absolute(tool)||!source||!dest||!fs::is_directory(source)||!fs::is_regular_file(tool)||(o&&!ValidStruct(o->cbSize,sizeof(*o))))return ERROR_INVALID_PARAMETER;std::wstring src=Full(source),out=Full(dest),exe=Full(tool);if(fs::exists(out))return ERROR_ALREADY_EXISTS;std::vector<std::wstring>a;std::wstring cwd;if(format==SWP_ARCHIVE_CAB){fs::path d(src);cwd=d.parent_path().wstring();std::wstring prefix=cwd;if(!prefix.empty()&&prefix.back()!=L'\\')prefix+=L'\\';a={L"-r",L"-p",L"-m",L"LZX:16",L"-P",prefix,L"N",out,d.filename().wstring()+L"\\*.*"};}else{a={L"a",L"-r",L"-y",format==SWP_ARCHIVE_ZIP?L"-tzip":L"-t7z",out,L"*"};cwd=src;}return Run(exe,a,cwd,o,120000,exitCode);}catch(const std::bad_alloc&){return ERROR_NOT_ENOUGH_MEMORY;}catch(...){return ERROR_INVALID_PARAMETER;}}
++extern "C" DWORD SWP_CALL SWP_CreateGalleryArchive(const wchar_t*tool,const wchar_t*source,const wchar_t*dest,const SWP_Options*o,DWORD*exitCode){
++ try{
++  if(!Absolute(tool)||!source||!dest||!fs::is_directory(source)||!fs::is_regular_file(tool)||(o&&!ValidStruct(o->cbSize,sizeof(*o))))return ERROR_INVALID_PARAMETER;
++  const std::wstring src=Full(source),out=Full(dest),exe=Full(tool);
++  const fs::path output(out),sourcePath(src);if(!fs::is_directory(output.parent_path()))return ERROR_PATH_NOT_FOUND;
++  for(auto ancestor=output.parent_path();!ancestor.empty();){if(_wcsicmp(ancestor.lexically_normal().c_str(),sourcePath.lexically_normal().c_str())==0)return ERROR_INVALID_PARAMETER;const auto parent=ancestor.parent_path();if(parent==ancestor)break;ancestor=parent;}
++  fs::path temporaryOutput=output;temporaryOutput+=L".stoutwall-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64())+L".tmp";
++  if(fs::exists(temporaryOutput))return ERROR_ALREADY_EXISTS;
++  struct RemoveOutput{fs::path path;~RemoveOutput(){if(!path.empty()){std::error_code ec;fs::remove(path,ec);}}}removeOutput{temporaryOutput};
++  wchar_t tempDir[MAX_PATH+1]{},listPath[MAX_PATH+1]{};const DWORD tempLen=GetTempPathW(static_cast<DWORD>(_countof(tempDir)),tempDir);if(!tempLen||tempLen>=_countof(tempDir)||!GetTempFileNameW(tempDir,L"swg",0,listPath))return LastError();
++  struct RemoveList{const wchar_t* path;~RemoveList(){DeleteFileW(path);}} removeList{listPath};
++  std::ofstream list(fs::path(listPath),std::ios::binary|std::ios::trunc);if(!list)return ERROR_ACCESS_DENIED;
++  const unsigned char bom[]={0xef,0xbb,0xbf};list.write(reinterpret_cast<const char*>(bom),3);
++  size_t fileCount=0;for(const auto&entry:fs::directory_iterator(sourcePath))if(fs::is_regular_file(entry.symlink_status())){
++   const std::wstring name=entry.path().filename().wstring();const int bytes=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,name.data(),static_cast<int>(name.size()),nullptr,0,nullptr,nullptr);if(bytes<=0)return ERROR_NO_UNICODE_TRANSLATION;
++   std::string utf8(static_cast<size_t>(bytes),'\0');if(!WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,name.data(),static_cast<int>(name.size()),utf8.data(),bytes,nullptr,nullptr))return LastError();
++   list.write(utf8.data(),static_cast<std::streamsize>(utf8.size()));list.write("\r\n",2);if(!list)return ERROR_WRITE_FAULT;++fileCount;
++  }
++  list.close();if(!fileCount)return ERROR_FILE_NOT_FOUND;
++  std::vector<std::wstring> args={L"a",L"-t7z",L"-mx=9",L"-y",L"-scsUTF-8",temporaryOutput.wstring(),std::wstring(L"@")+listPath};
++  DWORD code=0;const DWORD result=Run(exe,args,src,o,o&&o->timeoutMs?o->timeoutMs:1800000,&code);if(exitCode)*exitCode=code;
++  if(result||code)return result?result:ERROR_GEN_FAILURE;
++  if(!fs::is_regular_file(temporaryOutput)||fs::file_size(temporaryOutput)==0)return ERROR_INVALID_DATA;
++  if(!MoveFileExW(temporaryOutput.c_str(),output.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))return LastError();
++  removeOutput.path.clear();
++  return ERROR_SUCCESS;
++ }catch(const std::bad_alloc&){return ERROR_NOT_ENOUGH_MEMORY;}catch(...){return ERROR_INVALID_PARAMETER;}
++}
+ 
+ extern "C" DWORD SWP_CALL SWP_ExportTheme(const SWP_ThemeOptions*t,const SWP_Path*images,DWORD count,const SWP_Options*o,wchar_t*out,DWORD outChars,DWORD*exitCode){try{
+  if(!t||!ValidStruct(t->cbSize,sizeof(*t))||!SafeName(t->name)||t->kind>SWP_THEME_MODERN||t->selection>SWP_THEME_CUSTOM||t->sizeIndex>4||t->style>SWP_THEME_TILE||t->colorIndex>=18||t->intervalIndex>=6||!images||!count||count>10000||!Absolute(t->outputDir)||!Absolute(t->templateArchive)||!Absolute(t->sevenZipExe)||!Absolute(t->cabarcExe)||(o&&!ValidStruct(o->cbSize,sizeof(*o)))||!out||!outChars)return ERROR_INVALID_PARAMETER;
+diff --git a/src/PlatformApi.h b/src/PlatformApi.h
+index d46c6fc..cafad80 100644
+--- a/src/PlatformApi.h
++++ b/src/PlatformApi.h
+@@ -87,6 +87,10 @@ SWP_API DWORD SWP_CALL SWP_ExtractArchive(const wchar_t* sevenZipExe, const wcha
+ SWP_API DWORD SWP_CALL SWP_CreateArchive(DWORD format, const wchar_t* toolExe, const wchar_t* sourceDir,
+                                 const wchar_t* destination, const SWP_Options* options,
+                                 DWORD* toolExitCode);
++// Packs only regular files directly inside a gallery root; subdirectories (including temporary work folders) are skipped.
++SWP_API DWORD SWP_CALL SWP_CreateGalleryArchive(const wchar_t* sevenZipExe, const wchar_t* galleryDir,
++                                       const wchar_t* destination, const SWP_Options* options,
++                                       DWORD* toolExitCode);
+ // images are ordered JPEG files already exported at sizeIndex by the caller.
+ SWP_API DWORD SWP_CALL SWP_ExportTheme(const SWP_ThemeOptions* theme, const SWP_Path* images,
+                               DWORD imageCount, const SWP_Options* options,
+diff --git a/src/ProductBackend.cpp b/src/ProductBackend.cpp
+index 201a0fb..1b66f33 100644
+--- a/src/ProductBackend.cpp
++++ b/src/ProductBackend.cpp
+@@ -94,6 +94,19 @@ bool IsWithin(const fs::path& root, const fs::path& candidate) {
+     return candidateText.size() > prefix.size() &&
+            _wcsnicmp(candidateText.c_str(), prefix.c_str(), prefix.size()) == 0;
+ }
++fs::path DefaultGalleryDirectory(const fs::path& dataRoot,bool testMode) {
++    if(testMode)return dataRoot/L"Gallery";
++    wchar_t windowsDirectory[MAX_PATH+1]{};const UINT length=GetWindowsDirectoryW(windowsDirectory,_countof(windowsDirectory));
++    const wchar_t systemDrive=length>=2?static_cast<wchar_t>(towupper(windowsDirectory[0])):L'C';
++    const DWORD drives=GetLogicalDrives();
++    for(int letter=static_cast<int>(systemDrive-L'A')+1;letter<26;++letter){
++        if(!(drives&(1u<<letter)))continue;
++        wchar_t rootText[]={static_cast<wchar_t>(L'A'+letter),L':',L'\\',L'\0'};
++        if(GetDriveTypeW(rootText)==DRIVE_FIXED)return fs::path(rootText)/L"StoutWallGallery";
++    }
++    wchar_t rootText[]={systemDrive,L':',L'\\',L'\0'};
++    return fs::path(rootText)/L"StoutWallGallery";
++}
+ DWORD LibrarySizeIndex(DWORD uiSizeIndex) {
+     if (uiSizeIndex > 4) Fail(L"UI image size index must be 0..4");
+     return uiSizeIndex + 1; // LibraryApi is 1-based; NetworkApi remains 0-based.
+@@ -877,7 +890,7 @@ struct ProductBackend::Impl {
+         if (!IsWithin(dataRoot, configPath))
+             Fail(L"configPath must be inside dataRoot");
+         currentImagePath = dataRoot / L"Current_Wall.jpg";
+-        galleryDir = dataRoot / L"Gallery";
++        galleryDir = DefaultGalleryDirectory(dataRoot,testMode);
+         EnsureDirectory(runtime); EnsureDirectory(dataRoot);
+         EnsureDirectory(configPath.parent_path());
+         EnsureDirectory(dataRoot / L"work");
+@@ -1108,6 +1121,16 @@ struct ProductBackend::Impl {
+             CheckLibrary(Library_OpenW(runtime.c_str(),galleryDir.c_str(),0),L"Reopening gallery");libraryOpen=true;
+             ClearImageCache();LoadRecords();RebuildSequence();UpdateBrowseSelection();
+             message=L"Gallery reloaded";break;
++        case ProductAction::ValidateLibrary:
++            if(request.text.empty())Fail(L"请选择已有的壁纸库目录。");
++            if(testMode&&!IsWithin(dataRoot,fs::path(request.text)))Fail(L"测试模式下只能检查隔离数据目录中的壁纸库。");
++            CheckLibrary(Library_ValidateW(request.text.c_str()),L"检查已有壁纸库");
++            message=L"图库检查通过";break;
++        case ProductAction::ValidateRelocation:
++            if(request.text.empty())Fail(L"请选择迁移后的壁纸库目录。");
++            if(testMode&&!IsWithin(dataRoot,fs::path(request.text)))Fail(L"测试模式下只能迁移到隔离数据目录。");
++            CheckLibrary(Library_ValidateRelocationW(request.text.c_str()),L"检查图库迁移位置");
++            message=L"图库迁移位置可用";break;
+         case ProductAction::BrowseSelect: {
+             if (!request.text.empty()) SelectBrowse(request.text);
+             else {
+@@ -1163,14 +1186,45 @@ struct ProductBackend::Impl {
+             if (config.mode == SWP_FAVORITES) config.mode = SWP_GALLERY;
+             RebuildSequence(); UpdateBrowseSelection(); UpdateInterval(); SaveConfig();
+             message = L"All favorites cleared"; break;
+-        case ProductAction::Relocate:
+-            if (request.text.empty()) Fail(L"Relocation destination is required");
+-            CheckLibrary(Library_RelocateW(request.text.c_str()), L"Relocating gallery");
+-            ClearImageCache();
+-            galleryDir = fs::absolute(fs::path(request.text)).lexically_normal();
+-            Put(config.galleryDir, galleryDir.wstring(), L"galleryDir");
+-            LoadRecords(); RebuildSequence(); SaveConfig(); RefreshSelectedImage();
+-            message = L"Gallery relocated"; break;
++        case ProductAction::SwitchLibrary:
++        case ProductAction::Relocate: {
++            if(request.text.empty())Fail(L"请选择新的壁纸库位置。");
++            if(request.value<0||request.value>1)Fail(L"图库切换选项无效。");
++            const fs::path old=galleryDir,target=fs::absolute(fs::path(request.text)).lexically_normal();
++            if(testMode&&!IsWithin(dataRoot,target))Fail(L"测试模式下只能使用隔离数据目录中的壁纸库。");
++            if(request.action==ProductAction::SwitchLibrary)CheckLibrary(Library_SwitchW(target.c_str()),L"切换到已有壁纸库");
++            else CheckLibrary(Library_RelocateW(target.c_str()),L"迁移壁纸库");
++            try {
++                ClearImageCache();galleryDir=target;Put(config.galleryDir,galleryDir.wstring(),L"galleryDir");SaveConfig();
++                recordCacheEligible=false;recordsDirty=true;LoadRecords();
++                if(hasCurrent){bool found=false;auto active=FindRecord(DateOf(current),found);if(found){current=active;config.currentWall.favorite=active.favorite;}else{current.favorite=0;config.currentWall.favorite=0;}}
++                RebuildSequence();UpdateBrowseSelection();RefreshSelectedImage();UpdateInterval();SaveConfig();
++            } catch (...) {
++                galleryDir=old;Put(config.galleryDir,galleryDir.wstring(),L"galleryDir");
++                const auto rollback=Library_SwitchW(old.c_str());
++                if(rollback<0)Fail(L"图库已切换，但后续初始化失败且无法恢复原图库。");
++                try{SaveConfig();ClearImageCache();recordCacheEligible=false;recordsDirty=true;LoadRecords();RebuildSequence();UpdateBrowseSelection();RefreshSelectedImage();}
++                catch(...){Fail(L"图库初始化和回滚后的配置恢复均未完成，请检查图库位置。");}
++                throw;
++            }
++            const bool removeOld=request.action==ProductAction::Relocate||request.value==1;
++            const int32_t removeResult=removeOld?Library_RemoveW(old.c_str()):0;
++            if(removeResult<0){message=request.action==ProductAction::SwitchLibrary?L"壁纸库已切换；旧库删除失败，旧文件仍保留。":L"壁纸库已迁移；原位置清理失败，旧文件仍保留。";}
++            else if(request.action==ProductAction::SwitchLibrary)message=request.value?L"壁纸库已切换，旧库已删除。":L"壁纸库已切换。";
++            else message=L"壁纸库已迁移，原位置已清理。";
++            break;
++        }
++        case ProductAction::PackLibrary: {
++            if(request.text.empty())Fail(L"请选择 7z 压缩包保存位置。");
++            if(testMode&&!IsWithin(dataRoot,fs::path(request.text)))Fail(L"测试模式下只能将图库包保存到隔离数据目录。");
++            const fs::path sevenZip=runtime/L"7za.exe";const SWP_Options options=PlatformOptions();DWORD exitCode=0;
++            // gallery.dll holds the index exclusively; archive only a flushed, closed session.
++            CloseLibraryAndSaveCache();
++            const DWORD result=SWP_CreateGalleryArchive(sevenZip.c_str(),galleryDir.c_str(),request.text.c_str(),&options,&exitCode);
++            EnsureLibraryOpen();
++            CheckPlatform(result,L"打包壁纸库");
++            message=L"壁纸库已打包";break;
++        }
+         case ProductAction::SaveCurrent:
+             if (!hasCurrent || currentImage.empty()) Fail(L"There is no current image to save");
+             if (request.text.empty()) Fail(L"SaveCurrent requires an output file path");
+diff --git a/src/ProductBackend.hpp b/src/ProductBackend.hpp
+index ec44572..5efcb96 100644
+--- a/src/ProductBackend.hpp
++++ b/src/ProductBackend.hpp
+@@ -12,7 +12,8 @@ enum class ProductAction {
+     Initialize, Refresh, Previous, Next, Favorite, ChangeMode, ChangeSize,
+     ChangeFrequency, AutoSave, AutoRun, Random, Pause, Reshuffle, BrowseSelect,
+     BrowseFilter, BrowseFavorite, BrowseDelete, BrowseApply, ClearFavorites,
+-    Relocate, SaveCurrent, StoreLatest, ExportBrowse, ExportAllSizes, ExportTheme, Source,
++    ValidateLibrary, ValidateRelocation, SwitchLibrary, Relocate, PackLibrary,
++    SaveCurrent, StoreLatest, ExportBrowse, ExportAllSizes, ExportTheme, Source,
+     Tick, Shutdown, BrowseSize, ReloadLibrary, RefreshAutoRun
+ };
+ 
+diff --git a/src/ui/ModalDialogs.cpp b/src/ui/ModalDialogs.cpp
+index de960f1..44dd453 100644
+--- a/src/ui/ModalDialogs.cpp
++++ b/src/ui/ModalDialogs.cpp
+@@ -8,10 +8,10 @@ static constexpr uint32_t ThemeSwatches[]={0x0078d4,0x0078d7,0x74b8fc,0x0046ad,0
+ ModalDialog::~ModalDialog(){Destroy();if(editBrush_)DeleteObject(editBrush_);if(editFont_)DeleteObject(editFont_);}
+ int ModalDialog::Run(UiWindowBase& owner,const std::wstring& name,const std::wstring& body,const std::wstring& action,bool danger){
+     ClosePopups();body_=body;action_=action;danger_=danger;owner_=owner.hwnd;
+-    float w=420,h=body.size()>85?250.f:210.f;if(kind==DialogKind::Theme){w=540;h=540;}else if(kind==DialogKind::Location){w=480;h=270;}else if(kind==DialogKind::Ios){w=480;h=390;}
++    float w=420,h=body.size()>85?250.f:210.f;if(kind==DialogKind::Theme){w=540;h=540;}else if(kind==DialogKind::Location){w=480;h=390;}else if(kind==DialogKind::Ios){w=480;h=390;}
+     showMinimize=false;if(!Create(name,w,h,owner_))return 0;
+     options.cbSize=sizeof(options);options.kind=SWP_THEME_MODERN;options.sizeIndex=static_cast<DWORD>(theme.previewSize);options.style=SWP_THEME_FILL;options.intervalIndex=3;options.shuffle=1;options.autoColor=1;
+-    wcscpy_s(options.name,L"我的壁纸画廊");path_=app.snapshot.galleryDir;
++    wcscpy_s(options.name,L"我的壁纸画廊");path_=kind==DialogKind::Location?L"":app.snapshot.galleryDir;libraryMode_=0;libraryValidated_=false;deleteOldLibrary_=false;libraryStatus_.clear();
+     if(kind==DialogKind::Theme)path_=(std::filesystem::path(app.options.dataRoot)/L"Exports").wstring();
+     ModalDialog* previous=app.modal;app.modal=this;EnableWindow(owner_,FALSE);CreateEdits();focus=1;Show();
+     MSG msg{};int code=1;while(hwnd&&(code=GetMessageW(&msg,nullptr,0,0))>0){TranslateMessage(&msg);DispatchMessageW(&msg);}
+@@ -28,7 +28,7 @@ void ModalDialog::CreateEdits(){if(kind!=DialogKind::Theme&&kind!=DialogKind::Lo
+ void ModalDialog::PositionEdits(){
+     if(!edit1_)return;if(editFont_)DeleteObject(editFont_);editFont_=CreateFontW(-static_cast<int>(13*Scale()),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,services.Font().c_str());
+     auto position=[&](HWND h,int x,int y,int w,int ht){SetWindowPos(h,nullptr,static_cast<int>(x*Scale()),static_cast<int>(y*Scale()),static_cast<int>(w*Scale()),static_cast<int>(ht*Scale()),SWP_NOZORDER|SWP_NOACTIVATE);SendMessageW(h,WM_SETFONT,reinterpret_cast<WPARAM>(editFont_),TRUE);SendMessageW(h,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELONG(static_cast<WORD>(std::lround(8*Scale())),static_cast<WORD>(std::lround(8*Scale()))));};
+-    if(kind==DialogKind::Theme){position(edit1_,34,376,472,23);position(edit2_,34,436,374,23);}else position(edit1_,30,108,320,23);
++    if(kind==DialogKind::Theme){position(edit1_,34,376,472,23);position(edit2_,34,436,374,23);}else if(kind==DialogKind::Location)position(edit1_,30,170,320,23);else position(edit1_,30,108,320,23);
+     if(editBrush_)DeleteObject(editBrush_);editBrush_=CreateSolidBrush(Color(theme.colors.control));
+ }
+ void ModalDialog::OnDpiChanged(){PositionEdits();}
+@@ -59,9 +59,14 @@ void ModalDialog::ThemeForm(){auto& c=theme.colors;
+     int count=options.selection?app.snapshot.favorites:app.snapshot.total;paint.Text(L"共 "+std::to_wstring(count)+L" 张壁纸；应用主题包后建议暂停本软件自动换图",Box(24,470,492,20),11,c.secondary);
+     if(busy)paint.Progress(Box(24,500,280,5),-1);paint.Button(1,Box(324,498,84,30),L"取消",L"",ButtonStyle::Normal,!busy);paint.Button(2,Box(420,498,96,30),busy?L"导出中…":L"导出主题包",L"",ButtonStyle::Primary,!busy&&app.ready&&count>0);
+ }
+-void ModalDialog::LocationForm(){auto& c=theme.colors;paint.HitArea(101,Box(24,100,332,38));paint.Text(L"选择新的壁纸库位置",Box(24,52,432,24),15,c.text,true);paint.Fill(Box(24,100,332,38),c.control,7);paint.Stroke(Box(24,100,332,38),GetFocus()==edit1_?c.accent:c.border,7);paint.Button(19,Box(368,100,88,38),L"浏览…",L"",ButtonStyle::Normal,!busy);
+-    paint.Text(busy?L"正在复制并检查壁纸库…":L"原壁纸库文件将保留。",Box(24,152,432,26),12,c.secondary);if(busy)paint.Progress(Box(24,194,432,5),-1);
+-    paint.Button(1,Box(244,222,100,32),L"取消",L"",ButtonStyle::Normal,!busy);paint.Button(2,Box(356,222,100,32),busy?L"迁移中…":L"确认更改",L"",ButtonStyle::Primary,!busy);
++void ModalDialog::LocationForm(){auto& c=theme.colors;
++    paint.Button(201,Box(24,48,204,34),L"选择新库",L"Folder",libraryMode_==0?ButtonStyle::Selected:ButtonStyle::Normal,!busy);paint.Button(202,Box(240,48,216,34),L"迁移现有库",L"ArrowSync",libraryMode_==1?ButtonStyle::Selected:ButtonStyle::Normal,!busy);
++    paint.Text(libraryMode_==0?L"选择一个已经存在并包含完整壁纸资源的图库。":L"选择一个新位置；迁移会复制并校验图库后切换。",Box(24,94,432,34),12,c.secondary,true);
++    paint.Text(L"目标文件夹",Box(24,136,432,20),12,c.secondary);paint.HitArea(101,Box(24,164,332,38));paint.Fill(Box(24,164,332,38),c.control,7);paint.Stroke(Box(24,164,332,38),GetFocus()==edit1_?c.accent:c.border,7);paint.Button(19,Box(368,164,88,38),L"浏览…",L"",ButtonStyle::Normal,!busy);
++    const std::wstring status=busy?(libraryMode_==0?L"正在检查索引和全部壁纸资源…":L"正在检查迁移位置…"):libraryStatus_.empty()?L"请选择目标文件夹并检查。":libraryStatus_;paint.Text(status,Box(24,212,432,30),12,libraryValidated_?c.accentText:c.secondary,true);
++    if(libraryMode_==0)paint.Check(205,Box(24,250,432,30),L"换库后删除旧壁纸库",deleteOldLibrary_,!busy);else paint.Text(L"迁移成功后，原位置将清理。",Box(24,250,432,30),12,c.secondary);
++    if(busy)paint.Progress(Box(24,296,432,5),-1);
++    paint.Button(1,Box(244,334,100,32),L"取消",L"",ButtonStyle::Normal,!busy);paint.Button(2,Box(356,334,100,32),busy?(libraryMode_==0?L"检查中…":L"处理中…"):libraryValidated_?(libraryMode_==0?L"切换到此库":L"开始迁移"):L"检查位置",L"",ButtonStyle::Primary,!busy);
+ }
+ void ModalDialog::IosForm(){auto& c=theme.colors;paint.Text(L"扫码添加快捷指令",Box(24,48,432,24),15,c.text,true);
+     paint.Image(services.Resource(L"XML/iOS窗口/图片框EX1/扩展属性数据/0"),Box(44,88,160,160),0,false);paint.Image(services.Resource(L"XML/iOS窗口/图片框EX2/扩展属性数据/0"),Box(276,88,160,160),0,false);
+@@ -70,6 +75,8 @@ void ModalDialog::IosForm(){auto& c=theme.colors;paint.Text(L"扫码添加快捷
+ }
+ void ModalDialog::Combo(int id,const std::vector<std::wstring>& values,int selected,std::function<void(int)> callback){for(auto hit:paint.hits)if(hit.id==id){std::vector<MenuItem> items;for(size_t i=0;i<values.size();++i){MenuItem item;item.label=values[i];item.checked=static_cast<int>(i)==selected;if(id==15){item.compact=true;item.swatch=ThemeSwatches[i];if(i==0){item.popupMaxWidth=320;item.popupMaxHeight=300;}}items.push_back(std::move(item));}ShowMenu(*this,hit.rect,items,selected,std::move(callback),id>=14);break;}}
+ void ModalDialog::OnClick(int id){if(busy)return;if(id==1){result_=0;OnClose();return;}if(kind==DialogKind::Confirm||kind==DialogKind::Info){if(id==2)result_=1;OnClose();return;}
++    if(kind==DialogKind::Location&&(id==201||id==202)){libraryMode_=id==201?0:1;libraryValidated_=false;libraryStatus_.clear();SetWindowTextW(edit1_,L"");Invalidate();return;}
++    if(kind==DialogKind::Location&&id==205){deleteOldLibrary_=!deleteOldLibrary_;Invalidate();return;}
+     switch(id){case 101:focus=101;OnFocusChanged();Invalidate();break;case 102:focus=102;OnFocusChanged();Invalidate();break;
+     case 10:Combo(id,{L"整个壁纸库",L"仅收藏"},static_cast<int>(options.selection),[this](int i){options.selection=i;Invalidate();});break;
+     case 11:for(auto hit:paint.hits)if(hit.id==11){ShowMenu(*this,hit.rect,{{L"Windows 8/10/11",L"",L".deskthemepack",true,options.kind!=0},{L"Windows 7/Vista",L"",L".themepack",true,options.kind==0}},options.kind?0:1,[this](int i){options.kind=i?0:1;Invalidate();});break;}break;
+@@ -78,16 +85,17 @@ void ModalDialog::OnClick(int id){if(busy)return;if(id==1){result_=0;OnClose();r
+     case 14:Combo(id,{L"居中",L"拉伸",L"适应",L"填充",L"平铺"},static_cast<int>(options.style),[this](int i){options.style=i;Invalidate();});break;
+     case 15:Combo(id,ThemeColors,static_cast<int>(options.colorIndex),[this](int i){options.colorIndex=i;Invalidate();});break;
+     case 16:options.shuffle=!options.shuffle;Invalidate();break;case 17:if(options.kind)options.autoColor=!options.autoColor;else options.transparency=!options.transparency;Invalidate();break;case 18:options.dark=!options.dark;Invalidate();break;
+-    case 19:{ClosePopups();auto selected=PickPath(hwnd,L"选择保存位置",kind==DialogKind::Theme?EditText(edit2_):EditText(edit1_));if(selected.empty())return;SetWindowTextW(kind==DialogKind::Theme?edit2_:edit1_,selected.c_str());Invalidate();break;}
++    case 19:{ClosePopups();std::wstring selected;if(kind==DialogKind::Location){selected=libraryMode_==0?PickExistingFolder(hwnd,L"选择已有壁纸库",app.snapshot.galleryDir):PickPath(hwnd,L"选择迁移位置",EditText(edit1_));}else selected=PickPath(hwnd,L"选择保存位置",kind==DialogKind::Theme?EditText(edit2_):EditText(edit1_));if(selected.empty())return;SetWindowTextW(kind==DialogKind::Theme?edit2_:edit1_,selected.c_str());libraryValidated_=false;Invalidate();break;}
+     case 21:app.Copy(L"https://www.icloud.com/shortcuts/34f07ae9921b4195b855fa4b4e35e814");break;case 22:app.Copy(L"https://www.icloud.com/shortcuts/fd04e26f4cf246e6868e34cf24d96f2c");break;case 23:app.OpenPage(L"https://mp.weixin.qq.com/s?__biz=Mzg4NDYyOTA2NA==&mid=2247486223&idx=1&sn=1c0267ff6f47274d8e67272cd2cba775&chksm=cfb40028f8c3893eb8461cee7fa72242b12813f4d84b365c1bb1c82489e4e226b1f1a6b828e7#rd");break;
+     case 2:if(kind==DialogKind::Theme){auto name=EditText(edit1_),path=EditText(edit2_);if(name.empty()||path.empty()){app.Info(*this,L"请填写完整",L"请输入主题名称并选择保存位置。");return;}if(!app.SafeDestination(path)){app.Info(*this,L"无法保存",L"请选择有效的保存位置。");return;}if(name.size()>=_countof(options.name)||path.size()>=_countof(options.outputDir))return;wcscpy_s(options.name,name.c_str());wcscpy_s(options.outputDir,path.c_str());busy=true;EnableWindow(edit1_,FALSE);EnableWindow(edit2_,FALSE);app.ExportTheme(options);Invalidate();}
+-        else if(kind==DialogKind::Location){auto path=EditText(edit1_);if(path.empty()||path==app.snapshot.galleryDir)return;if(!app.SafeDestination(path)){app.Info(*this,L"无法迁移",L"请选择有效的壁纸库目录。");return;}busy=true;EnableWindow(edit1_,FALSE);app.Submit(ProductAction::Relocate,0,path,L"已更改壁纸库位置");Invalidate();}break;default:break;}
++        else if(kind==DialogKind::Location){auto path=EditText(edit1_);if(path.empty()){app.Info(*this,L"请选择位置",L"请选择目标文件夹后再继续。");return;}if(path==app.snapshot.galleryDir||!app.SafeDestination(path)){app.Info(*this,L"位置不可用",L"请选择有效且不同于当前图库的位置。");return;}busy=true;EnableWindow(edit1_,FALSE);if(!libraryValidated_)app.Submit(libraryMode_==0?ProductAction::ValidateLibrary:ProductAction::ValidateRelocation,0,path);else if(libraryMode_==0)app.Submit(ProductAction::SwitchLibrary,deleteOldLibrary_?1:0,path);else app.Submit(ProductAction::Relocate,0,path);Invalidate();}break;default:break;}
+ }
+-void ModalDialog::Complete(bool ok,const std::wstring& message){busy=false;if(edit1_)EnableWindow(edit1_,TRUE);if(edit2_)EnableWindow(edit2_,TRUE);Invalidate();if(ok){app.Info(*this,kind==DialogKind::Theme?L"导出完成":L"迁移完成",message);result_=1;OnClose();}else app.Info(*this,L"操作未完成",message);}
++void ModalDialog::LibraryValidationComplete(bool ok,const std::wstring& message){busy=false;if(edit1_)EnableWindow(edit1_,TRUE);libraryValidated_=ok;libraryStatus_=message;Invalidate();if(!ok)app.Info(*this,L"检查未通过",message);}
++void ModalDialog::Complete(bool ok,const std::wstring& message){busy=false;if(edit1_)EnableWindow(edit1_,TRUE);if(edit2_)EnableWindow(edit2_,TRUE);Invalidate();if(ok){app.Info(*this,kind==DialogKind::Theme?L"导出完成":L"壁纸库操作完成",message);result_=1;OnClose();}else app.Info(*this,L"操作未完成",message);}
+ void ModalDialog::OnClose(){if(!busy){ClosePopups();Destroy();}}
+ bool ModalDialog::OnMessage(UINT m,WPARAM w,LPARAM l,LRESULT& result){
+     if(m==WM_CTLCOLOREDIT||m==WM_CTLCOLORSTATIC){HDC dc=reinterpret_cast<HDC>(w);SetTextColor(dc,Color(theme.colors.text));SetBkColor(dc,Color(theme.colors.control));result=reinterpret_cast<LRESULT>(editBrush_);return true;}
+-    if(m==WM_COMMAND){if(HIWORD(w)==EN_SETFOCUS){focus=LOWORD(w);Invalidate();}else if(HIWORD(w)==EN_KILLFOCUS)Invalidate();result=0;return true;}
++    if(m==WM_COMMAND){if(HIWORD(w)==EN_SETFOCUS){focus=LOWORD(w);Invalidate();}else if(HIWORD(w)==EN_KILLFOCUS)Invalidate();else if(HIWORD(w)==EN_CHANGE&&kind==DialogKind::Location&&reinterpret_cast<HWND>(l)==edit1_&&!busy){libraryValidated_=false;libraryStatus_=GetWindowTextLengthW(edit1_)?L"路径已修改，请重新检查。":L"请选择目标文件夹并检查。";Invalidate();}result=0;return true;}
+     if(m==WM_SETTINGCHANGE||m==WM_THEMECHANGED){theme.Refresh();PositionEdits();Invalidate();}static_cast<void>(l);return false;
+ }
+ }
+diff --git a/src/ui/ModalDialogs.hpp b/src/ui/ModalDialogs.hpp
+index 4936b02..cb7817a 100644
+--- a/src/ui/ModalDialogs.hpp
++++ b/src/ui/ModalDialogs.hpp
+@@ -9,12 +9,13 @@ public:
+     int Run(UiWindowBase&,const std::wstring&,const std::wstring& body=L"",const std::wstring& action=L"继续",bool danger=false);
+     void OnPaint() override;void OnClick(int) override;void OnClose() override;
+     bool OnMessage(UINT,WPARAM,LPARAM,LRESULT&) override;bool OnAnimate() override{return busy;}
+-    void OnDpiChanged() override;void Complete(bool ok,const std::wstring& message);
++    void OnDpiChanged() override;void Complete(bool ok,const std::wstring& message);void LibraryValidationComplete(bool,const std::wstring&);
+     void OnFocusChanged() override;
+     void OnThemeChanged() override{PositionEdits();}
+     SWP_ThemeOptions options{};
+ private:
+-    Application& app;DialogKind kind;std::wstring body_,action_,path_;bool danger_=false;int result_=0;
++    Application& app;DialogKind kind;std::wstring body_,action_,path_,libraryStatus_;bool danger_=false;int result_=0;
++    int libraryMode_=0;bool libraryValidated_=false,deleteOldLibrary_=false;
+     HWND owner_=nullptr,edit1_=nullptr,edit2_=nullptr;HBRUSH editBrush_=nullptr;HFONT editFont_=nullptr;
+     void CreateEdits();void PositionEdits();void Combo(int,const std::vector<std::wstring>&,int,std::function<void(int)>);
+     void ThemeForm();void LocationForm();void IosForm();std::wstring EditText(HWND);
+diff --git a/src/ui/UiApp.cpp b/src/ui/UiApp.cpp
+index 737d2a9..929f1d2 100644
+--- a/src/ui/UiApp.cpp
++++ b/src/ui/UiApp.cpp
+@@ -22,7 +22,11 @@ std::wstring ActionError(ProductAction action) {
+     case ProductAction::StoreLatest:case ProductAction::Favorite:return L"保存未完成，请检查网络和壁纸库。";
+     case ProductAction::ExportTheme:return L"主题包未能保存，请检查保存位置、文件名和可用空间。";
+     case ProductAction::ExportBrowse:case ProductAction::ExportAllSizes:return L"原图未能导出，请检查保存位置和可用空间。";
++    case ProductAction::ValidateLibrary:return L"图库检查未通过，请检查索引和全部壁纸资源。";
++    case ProductAction::ValidateRelocation:return L"迁移位置不可用，请选择无冲突的目标文件夹。";
++    case ProductAction::SwitchLibrary:return L"切换图库未完成，当前图库已恢复。";
+     case ProductAction::Relocate:return L"壁纸库位置未能更改，原壁纸库已保留。";
++    case ProductAction::PackLibrary:return L"图库打包未完成，请检查 7za.exe、保存位置和可用空间。";
+     case ProductAction::AutoRun:return L"开机启动未能更改，请检查用户权限或程序路径是否过长。";
+     default:return L"操作未完成，请稍后重试。";
+     }
+@@ -66,8 +70,8 @@ void Application::Submit(ProductAction action,int value,const std::wstring& text
+ void Application::SubmitRequest(ProductRequest request,const std::wstring& toast){
+     if(!ready||closing||busy){if(modal&&modal->busy)modal->Complete(false,L"请等待当前操作完成。");return;}
+     if(libraryLoading){if(modal&&modal->busy)modal->Complete(false,L"正在读取壁纸库，请稍候。");else main->Toast(L"正在读取壁纸库，请稍候");return;}
+-    if((request.action==ProductAction::Relocate||request.action==ProductAction::ExportBrowse||request.action==ProductAction::ExportAllSizes||request.action==ProductAction::SaveCurrent)&&!SafeDestination(request.text))return;
+-    const auto action=request.action;const auto submittedAt=GetTickCount64();prefetchGeneration.fetch_add(1);idleCloseGeneration.fetch_add(1);busy=true;RefreshAll();
++    if((request.action==ProductAction::ValidateLibrary||request.action==ProductAction::ValidateRelocation||request.action==ProductAction::SwitchLibrary||request.action==ProductAction::Relocate||request.action==ProductAction::PackLibrary||request.action==ProductAction::ExportBrowse||request.action==ProductAction::ExportAllSizes||request.action==ProductAction::SaveCurrent)&&!SafeDestination(request.text))return;
++    const auto action=request.action;const auto submittedAt=GetTickCount64();prefetchGeneration.fetch_add(1);idleCloseGeneration.fetch_add(1);CancelThumbnails();busy=true;RefreshAll();
+     auto id=runner.Submit(2,[this,request,submittedAt]{
+         if(request.action==ProductAction::Next)PerformanceTrace::Record("ui_next_queue_wait",static_cast<double>(GetTickCount64()-submittedAt));
+         if(request.action==ProductAction::ExportTheme)fs::create_directories(request.theme.outputDir);
+@@ -89,17 +93,20 @@ void Application::Done(TaskResult& result){
+     if(result.operation==101){busy=false;if(modal)modal->Toast(result.code?L"连接失败，请检查网络与壁纸源":result.message);else main->Toast(result.code?L"连接失败，请检查网络与壁纸源":result.message);RefreshAll();return;}
+     if(result.operation==9){PostQuitMessage(0);return;}
+     busy=false;auto it=pending_.find(result.id);ProductAction action=ProductAction::Initialize;std::wstring toast;if(it!=pending_.end()){action=it->second.action;toast=std::move(it->second.toast);if(action==ProductAction::Next)PerformanceTrace::Record("ui_next_submit_to_done",static_cast<double>(GetTickCount64()-it->second.submittedAt));pending_.erase(it);}
+-    if(result.code){if(result.operation==106)libraryLoading=false;LogError(options.dataRoot,result);RefreshAll();if(action==ProductAction::ExportTheme||action==ProductAction::Relocate){if(modal)modal->Complete(false,ActionError(action));}
++    if(result.code){if(result.operation==106)libraryLoading=false;LogError(options.dataRoot,result);RefreshAll();if(action==ProductAction::ValidateLibrary||action==ProductAction::ValidateRelocation){if(modal)modal->LibraryValidationComplete(false,ActionError(action));}
++        else if(action==ProductAction::ExportTheme||action==ProductAction::Relocate||action==ProductAction::SwitchLibrary){if(modal)modal->Complete(false,ActionError(action));}
++        else if(action==ProductAction::PackLibrary){if(workbench)Info(*workbench,L"打包未完成",ActionError(action));}
+         else if(!closing)Info(workbench&&workbench->hwnd&&IsWindowVisible(workbench->hwnd)?static_cast<UiWindowBase&>(*workbench):static_cast<UiWindowBase&>(*main),result.operation==1?L"无法加载壁纸库":L"操作未完成",ActionError(action));return;}
+     auto value=std::static_pointer_cast<FrameResult>(result.payload);if(!value)return;
+     snapshot=std::move(value->snapshot);currentImage=std::move(value->current);selectedImage=std::move(value->selected);inLibrary=value->inLibrary;ready=true;
+     if(result.operation==1){PerformanceTrace::Record("first_interactive",static_cast<double>(GetTickCount64()-startupAt_));libraryLoading=true;RefreshAll();auto id=runner.Submit(106,[this,previewSize=theme.previewSize]{backend->CompleteInitialization();return Frame(106,backend->Execute(ProductRequest{ProductAction::BrowseSize,previewSize}));});if(!id){libraryLoading=false;Info(*main,L"无法加载壁纸库",L"壁纸库索引暂时无法读取。");}return;}
+     if(result.operation==106)libraryLoading=false;
+-    if(result.operation==1||result.operation==106||action==ProductAction::Pause||action==ProductAction::ChangeFrequency||action==ProductAction::ChangeMode||action==ProductAction::Tick)nextTick_=snapshot.intervalMs?GetTickCount64()+snapshot.intervalMs:0;
+-    if(workbench&&(action==ProductAction::BrowseDelete||action==ProductAction::Relocate||action==ProductAction::ReloadLibrary))workbench->Refresh(true);
++    if(result.operation==1||result.operation==106||action==ProductAction::Pause||action==ProductAction::ChangeFrequency||action==ProductAction::ChangeMode||action==ProductAction::Tick||action==ProductAction::SwitchLibrary||action==ProductAction::Relocate)nextTick_=snapshot.intervalMs?GetTickCount64()+snapshot.intervalMs:0;
++    if(workbench&&(action==ProductAction::BrowseDelete||action==ProductAction::Relocate||action==ProductAction::SwitchLibrary||action==ProductAction::ReloadLibrary))workbench->Refresh(true);
++    if(action==ProductAction::ValidateLibrary||action==ProductAction::ValidateRelocation){if(modal)modal->LibraryValidationComplete(true,action==ProductAction::ValidateLibrary?L"检查通过，可以切换到这个壁纸库。":L"位置可用，可以迁移壁纸库。");RefreshAll();ScheduleIdleClose();return;}
+     RefreshAll();if(!toast.empty()){if(modal)modal->Toast(toast);else if(workbench&&IsWindowVisible(workbench->hwnd))workbench->Toast(toast);else main->Toast(toast);}
+     if(action==ProductAction::BrowseFavorite&&workbench&&workbench->favoritesOnly&&snapshot.hasSelected&&!snapshot.selected.favorite)Submit(ProductAction::BrowseFilter,1);
+-    if(action==ProductAction::ExportTheme||action==ProductAction::Relocate){if(modal)modal->Complete(true,action==ProductAction::ExportTheme?L"主题包已保存，可以打开使用。":L"壁纸库位置已更新。");}
++    if(action==ProductAction::ExportTheme||action==ProductAction::Relocate||action==ProductAction::SwitchLibrary){if(modal)modal->Complete(true,snapshot.status.empty()?L"壁纸库位置已更新。":snapshot.status);}
+     if((result.operation==1||result.operation==106)&&!options.quiet&&!options.uiTest)PostMessageW(main->hwnd,FirstMessage,0,0);
+     if(snapshot.config.mode!=SWP_DAILY&&(result.operation==106||action==ProductAction::ChangeMode||action==ProductAction::Next||action==ProductAction::Previous||action==ProductAction::ChangeSize||action==ProductAction::BrowseApply))SchedulePrefetch();
+     ScheduleIdleClose();
+@@ -124,10 +131,11 @@ void Application::SetMode(int mode){if(libraryLoading){Info(*main,L"正在读取
+ void Application::Favorite(){if(busy||!snapshot.hasCurrent)return;if(!inLibrary&&!Confirm(*main,L"加入壁纸库并收藏？",L"将下载这张壁纸的五个尺寸并收藏。",L"保存并收藏"))return;Submit(ProductAction::Favorite,0,L"",snapshot.current.favorite?L"已取消收藏":L"已收藏");}
+ void Application::SemanticRefresh(){if(snapshot.config.mode==2&&!snapshot.config.changeRandom)return;Submit(ProductAction::Reshuffle,0,L"",snapshot.config.mode==1?L"今日壁纸已刷新":L"随机顺序已重置");}
+ void Application::ChooseMode(UiWindowBase& owner,D2D1_RECT_F r){std::vector<MenuItem> items;for(int i=0;i<3;++i)items.push_back({ModeNames[i],ModeIcons[i],i==2&&snapshot.favorites==0?L"需先收藏壁纸":L"",i!=2||snapshot.favorites>0,snapshot.config.mode==static_cast<DWORD>(i+1)});ShowMenu(owner,r,items,static_cast<int>(snapshot.config.mode)-1,[this](int i){SetMode(i+1);},true);}
+-void Application::OpenWorkbench(){ClosePopups();if(!workbench)workbench=std::make_unique<WorkbenchWindow>(*this);if(!workbench->hwnd)workbench->Create(L"壁纸库工作台",1040,660,main->hwnd);workbench->Show();}
++void Application::OpenWorkbench(){ClosePopups();if(!workbench)workbench=std::make_unique<WorkbenchWindow>(*this);if(!workbench->hwnd)workbench->Create(L"壁纸库工作台",1040,660,main->hwnd,false,false,true);workbench->Show();}
+ void Application::OpenViewer(UiWindowBase& owner,bool selected){ClosePopups();auto frame=selected?selectedImage:currentImage;if(!frame)return;if(viewer)viewer->Destroy();viewer=std::make_unique<ViewerWindow>(*this);viewer->image=frame;viewer->Create(L"壁纸大图",1,1,owner.hwnd,false,true);viewer->Show();}
+ void Application::OpenTheme(UiWindowBase& owner){ModalDialog dialog(*this,DialogKind::Theme);dialog.Run(owner,L"导出 Windows 主题包");}
+ void Application::OpenLocation(UiWindowBase& owner){ModalDialog dialog(*this,DialogKind::Location);dialog.Run(owner,L"壁纸库位置");}
++void Application::PackLibrary(){if(!workbench||!ready||busy)return;ClosePopups();const auto output=PickSavePath(workbench->hwnd,L"打包壁纸库",options.dataRoot,L"StoutWallGallery.7z",L"7-Zip 压缩包（*.7z）",L"*.7z",L"7z");if(output.empty())return;if(!SafeDestination(output)){Info(*workbench,L"无法保存",L"请选择有效的压缩包保存位置。");return;}Submit(ProductAction::PackLibrary,0,output,L"壁纸库已打包");}
+ void Application::OpenIos(UiWindowBase& owner){ModalDialog dialog(*this,DialogKind::Ios);dialog.Run(owner,L"iOS / iPad / Mac 快捷指令");}
+ bool Application::Confirm(UiWindowBase& owner,const std::wstring& title,const std::wstring& body,const std::wstring& action,bool danger){ModalDialog dialog(*this,DialogKind::Confirm);return dialog.Run(owner,title,body,action,danger)!=0;}
+ void Application::Info(UiWindowBase& owner,const std::wstring& title,const std::wstring& body){ModalDialog dialog(*this,DialogKind::Info);dialog.Run(owner,title,body);}
+@@ -155,8 +163,8 @@ void Application::Tray(){
+     bool active=ready&&!busy,step=active&&(snapshot.config.mode==3?snapshot.favorites:snapshot.total)>1;
+     std::vector<MenuItem> items;
+     auto add=[&](int command,const std::wstring& label,const std::wstring& icon,bool enabled=true){MenuItem item;item.label=label;item.icon=icon;item.enabled=enabled;item.command=command;items.push_back(std::move(item));};
+-    MenuItem header;header.label=snapshot.hasCurrent?RecordTitle(snapshot.current):L"胖哥每日壁纸";header.icon=L"Image";header.compact=false;header.separatorAfter=true;header.popupMaxWidth=276;header.popupMaxWidth=276;
+-    header.subtitle=snapshot.hasCurrent?Description(snapshot.current):L"";header.detail=snapshot.hasCurrent?L"© "+Author(snapshot.current):L"";
++    MenuItem header;header.label=snapshot.hasCurrent?RecordTitle(snapshot.current):L"胖哥每日壁纸";header.icon=L"Image";header.compact=false;header.separatorAfter=true;header.popupMaxWidth=320;header.wrapDetails=true;
++    header.subtitle=snapshot.hasCurrent?Description(snapshot.current):L"";header.detail=snapshot.hasCurrent?Author(snapshot.current):L"";
+     header.enabled=snapshot.hasCurrent&&!Link(snapshot.current).empty();header.command=0;items.push_back(std::move(header));
+     if(snapshot.config.mode!=SWP_DAILY){add(1,L"上一张",L"ChevronLeft",step);add(2,L"下一张",L"ChevronRight",step);}
+     add(3,snapshot.config.paused?L"继续自动更换":L"暂停自动更换",snapshot.config.paused?L"Play":L"Pause",active);
+@@ -166,7 +174,7 @@ void Application::Tray(){
+     MenuItem modes;modes.label=L"运行模式";modes.icon=ModeIcons[std::clamp<int>(snapshot.config.mode,1,3)-1];modes.enabled=active;
+     for(int i=0;i<3;++i){MenuItem mode;mode.label=ModeNames[i];mode.icon=ModeIcons[i];mode.enabled=active&&(i!=2||snapshot.favorites>0);mode.checked=snapshot.config.mode==static_cast<DWORD>(i+1);mode.subtitle=i==2&&snapshot.favorites==0?L"需先收藏壁纸":L"";mode.command=101+i;modes.children.push_back(std::move(mode));}
+     modes.compact=true;modes.separatorAfter=true;items.push_back(std::move(modes));add(10,L"打开主窗口",L"Window");add(11,L"退出软件",L"SignOut",active);items.back().compact=true;items[items.size()-2].compact=true;
+-    ShowMenu(*main,Box(p.x/main->Scale(),p.y/main->Scale(),360,1),items,-1,[this](int command){
++    ShowMenu(*main,Box(p.x/main->Scale(),p.y/main->Scale(),220,1),items,-1,[this](int command){
+         switch(command){case 0:OpenPage(Link(snapshot.current));break;case 1:Submit(ProductAction::Previous);break;case 2:Submit(ProductAction::Next);break;
+         case 3:Submit(ProductAction::Pause,!snapshot.config.paused);break;case 4:Favorite();break;case 5:Submit(ProductAction::StoreLatest,0,L"",L"已保存到壁纸库");break;
+         case 6:Submit(ProductAction::Refresh);break;case 101:case 102:case 103:SetMode(command-100);break;case 10:main->Show();break;case 11:main->Show();Exit();break;}
+diff --git a/src/ui/UiApp.hpp b/src/ui/UiApp.hpp
+index c3a32e4..29ded6a 100644
+--- a/src/ui/UiApp.hpp
++++ b/src/ui/UiApp.hpp
+@@ -25,7 +25,7 @@ public:
+     bool Message(UINT,WPARAM,LPARAM,LRESULT&);
+     void RefreshAll();void SetMode(int);void Favorite();void SemanticRefresh();
+     void OpenWorkbench();void OpenViewer(UiWindowBase&,bool selected=false);
+-    void OpenTheme(UiWindowBase&);void OpenLocation(UiWindowBase&);void OpenIos(UiWindowBase&);
++    void OpenTheme(UiWindowBase&);void OpenLocation(UiWindowBase&);void OpenIos(UiWindowBase&);void PackLibrary();
+     bool Confirm(UiWindowBase&,const std::wstring&,const std::wstring&,const std::wstring& action=L"继续",bool danger=false);
+     void Info(UiWindowBase&,const std::wstring&,const std::wstring&);
+     void DeleteSelected();void ClearFavorites();void ApplySelected();void ExportImage(int size);void ExportTheme(const SWP_ThemeOptions&);
+diff --git a/src/ui/UiPopup.cpp b/src/ui/UiPopup.cpp
+index 149f3f9..22804f0 100644
+--- a/src/ui/UiPopup.cpp
++++ b/src/ui/UiPopup.cpp
+@@ -15,14 +15,23 @@ public:
+     float dragY=0,dragScroll=0;
+     float scroll=0,total=0;
+     std::wstring text;
+-    float ItemHeight(size_t i) const{return (items[i].compact?31.f:(items[i].detail.empty()?38.f:90.f))+(items[i].separatorAfter?6.f:0.f);}
++    POINT lastPointer{};bool pointerKnown=false;
++    PopupHeaderGeometry headerGeometry{};
++    PopupHeaderGeometry HeaderLayout(const MenuItem& item) const {
++        const float available=std::max(32.f,width-(item.icon.empty()?31.f:57.f)-14.f);
++        return {width,MeasureText(services,item.label,12.5f,false,available).height,
++            MeasureText(services,item.subtitle,12.f,false,available).height,MeasureText(services,item.detail,11.5f,false,available).height,0};
++    }
++    float ItemHeight(size_t i) const{const auto& item=items[i];float h=item.compact?31.f:38.f;
++        if(item.wrapDetails){const auto layout=HeaderLayout(item);h=16+layout.titleHeight+(layout.subtitleHeight?3+layout.subtitleHeight:0)+(layout.detailHeight?3+layout.detailHeight:0);}
++        return h+(item.separatorAfter?6.f:0.f);}
+     float ItemTop(size_t i) const{float y=5-scroll;for(size_t n=0;n<i;++n)y+=ItemHeight(n);return y;}
+     void OnPaint() override {
+         auto& c=theme.colors;paint.Fill(Box(0,0,width,height),c.surface,8);
+         if(tooltip){paint.Text(text,Box(10,height>26?7.f:0.f,width-20,height>26?height-14:height),12,c.text,false,height>26);return;}
+         paint.Clip(Box(4,4,width-8,height-8));
+         for(size_t i=0;i<items.size();++i){
+-            const auto& item=items[i];auto r=Box(5,ItemTop(i),width-10,ItemHeight(i)-2);
++            const auto& item=items[i];auto r=Box(5,ItemTop(i),width-10,ItemHeight(i)-(item.separatorAfter?6.f:0.f)-2);
+             if(r.bottom<4||r.top>height-4)continue;
+             if(static_cast<int>(i)==selected||hover==static_cast<int>(i)+1)paint.Fill(r,c.soft,6);
+             auto ink=item.enabled?c.text:c.disabled;
+@@ -31,9 +40,16 @@ public:
+             float x=item.icon.empty()?31.f:57.f;
+             if(item.swatch){paint.Fill(Box(11,r.top+(r.bottom-r.top-12)/2,12,12),Hex(item.swatch),3);paint.Stroke(Box(11.5f,r.top+(r.bottom-r.top-11.5f)/2,11,11),theme.Dark()?Hex(0xffffff,.35f):Hex(0x202326,.28f),3,.7f);x=31.f;}
+             float right=item.children.empty()?12.f:30.f;
+-            paint.Text(item.label,Box(x,r.top+(item.subtitle.empty()?0:1),width-x-right,item.subtitle.empty()?36.f:21.f),12.5f,ink);
+-            if(!item.subtitle.empty())paint.Text(item.subtitle,Box(x,r.top+22,width-x-right,15),10.5f,c.secondary);
+-            if(!item.detail.empty())paint.Text(item.detail,Box(x,r.top+42,width-x-14,36),11.5f,c.secondary,false,true);
++            if(item.wrapDetails){
++                auto layout=HeaderLayout(item);float y=r.top+8;const float available=width-x-14;
++                paint.Text(item.label,Box(x,y,available,layout.titleHeight),12.5f,ink,false,true);y+=layout.titleHeight;
++                if(layout.subtitleHeight){y+=3;paint.Text(item.subtitle,Box(x,y,available,layout.subtitleHeight),12.f,c.secondary,false,true);y+=layout.subtitleHeight;}
++                if(layout.detailHeight){y+=3;paint.Text(item.detail,Box(x,y,available,layout.detailHeight),11.5f,c.secondary,false,true);y+=layout.detailHeight;}
++                layout.bottomGap=r.bottom+3-y;headerGeometry=layout;
++            }else{
++                paint.Text(item.label,Box(x,r.top+(item.subtitle.empty()?0:1),width-x-right,item.subtitle.empty()?36.f:21.f),12.5f,ink);
++                if(!item.subtitle.empty())paint.Text(item.subtitle,Box(x,r.top+22,width-x-right,15),10.5f,c.secondary);
++            }
+             if(!item.children.empty())paint.Icon(L"ChevronRight",Box(width-24,r.top+12,12,12),ink);
+             paint.HitArea(static_cast<int>(i)+1,r,item.enabled);
+             if(item.separatorAfter)paint.Line(12,r.bottom+3,width-12,r.bottom+3,c.border);
+@@ -53,22 +69,24 @@ public:
+ bool HasPopup(){return (menu&&menu->hwnd)||(tip&&tip->hwnd);}
+ std::vector<std::wstring> PopupLabels(){std::vector<std::wstring> labels;auto p=submenu&&submenu->hwnd?submenu.get():menu.get();if(p&&p->hwnd)for(const auto& i:p->items)labels.push_back(i.label);return labels;}
+ float PopupWidth(){auto p=submenu&&submenu->hwnd?submenu.get():menu.get();return p&&p->hwnd?p->width:0;}
++PopupHeaderGeometry PopupHeaderLayout(){return menu&&menu->hwnd?menu->headerGeometry:PopupHeaderGeometry{};}
+ bool IsUiPopup(HWND w){return w&&((menu&&menu->hwnd==w)||(submenu&&submenu->hwnd==w)||(tip&&tip->hwnd==w));}
+ bool CapturePopupPng(const std::wstring& p){if(submenu&&submenu->hwnd)return submenu->CapturePng(p);if(menu&&menu->hwnd)return menu->CapturePng(p);if(tip&&tip->hwnd)return tip->CapturePng(p);return false;}
+ void CloseTooltips(){if(tip)tip->Destroy();}
+ void ClosePopups(){static bool closing=false;if(closing)return;closing=true;CloseTooltips();if(submenu)submenu->Destroy();if(menu)menu->Destroy();if(menu)menu->childIndex=-1;closing=false;}
+ static void Dimensions(Popup& p,float minimum,HWND owner){
+-    float width=std::clamp(minimum,160.f,420.f);p.total=10;float maxWidth=420,maxHeight=0;
++    float width=std::clamp(minimum,160.f,420.f);float maxWidth=420,maxHeight=0;
+     for(size_t n=0;n<p.items.size();++n){const auto& i=p.items[n];
+         if(i.popupMaxWidth)maxWidth=static_cast<float>(i.popupMaxWidth);if(i.popupMaxHeight)maxHeight=static_cast<float>(i.popupMaxHeight);
+         float indent=i.icon.empty()?31.f:57.f;
+         width=std::max(width,MeasureText(p.services,i.label,12.5f).width+indent+(i.children.empty()?14.f:32.f));
+-        width=std::max(width,MeasureText(p.services,i.subtitle,10.5f).width+indent+14);
+-        p.total+=p.ItemHeight(n);
++        width=std::max(width,MeasureText(p.services,i.subtitle,i.wrapDetails?12.f:10.5f).width+indent+14);
++        if(i.wrapDetails)width=std::max(width,MeasureText(p.services,i.detail,11.5f).width+indent+14);
+     }
+     MONITORINFO mi{sizeof(mi)};GetMonitorInfoW(MonitorFromWindow(owner,MONITOR_DEFAULTTONEAREST),&mi);
+     const float scale=WindowDpi(owner)/96.f;
+     p.width=std::min({maxWidth,width,(mi.rcWork.right-mi.rcWork.left)/scale-8});
++    p.total=10;for(size_t n=0;n<p.items.size();++n)p.total+=p.ItemHeight(n);
+     p.height=std::min({p.total,maxHeight>0?maxHeight:p.total,(mi.rcWork.bottom-mi.rcWork.top)/scale-12});
+ }
+ static void Position(UiWindowBase& owner,UiWindowBase& popup,D2D1_RECT_F anchor,bool above,bool child=false){
+@@ -100,6 +118,10 @@ static Popup* At(POINT p){
+     return nullptr;
+ }
+ void Popup::Mouse(POINT screen){
++    // Capture and popup creation can send WM_MOUSEMOVE for a stationary cursor.
++    // Keep keyboard-opened submenus until the pointer actually moves.
++    if(menu->pointerKnown&&screen.x==menu->lastPointer.x&&screen.y==menu->lastPointer.y)return;
++    menu->lastPointer=screen;menu->pointerKnown=true;
+     Popup* over=At(screen);if(!over)return;POINT p=screen;ScreenToClient(over->hwnd,&p);
+     int next=0;for(auto& hit:over->paint.hits)if(Contains(hit.rect,p.x/over->Scale(),p.y/over->Scale()))next=hit.id;
+     if(over->hover!=next){over->hover=next;over->selected=next-1;over->Invalidate();}
+@@ -129,6 +151,7 @@ bool Popup::OnMessage(UINT m,WPARAM w,LPARAM l,LRESULT& result){
+ }
+ bool PopupKey(UINT key){
+     if(!menu||!menu->hwnd)return false;
++    GetCursorPos(&menu->lastPointer);menu->pointerKnown=true;
+     Popup* p=submenu&&submenu->hwnd?submenu.get():menu.get();
+     if(key==VK_ESCAPE){ClosePopups();ReleaseCapture();return true;}
+     if(key==VK_LEFT&&p==submenu.get()){submenu->Destroy();menu->childIndex=-1;return true;}
+@@ -138,8 +161,9 @@ bool PopupKey(UINT key){
+         p->KeepVisible();p->Invalidate();return true;}
+     if(key==VK_RETURN||key==VK_SPACE){p->Choose(p->selected);return true;}return false;
+ }
++bool PopupOpenChild(int index){if(!menu||!menu->hwnd||index<0||static_cast<size_t>(index)>=menu->items.size()||!menu->items[index].enabled||menu->items[index].children.empty())return false;menu->selected=index;PopupKey(VK_RIGHT);return submenu&&submenu->hwnd&&menu->childIndex==index;}
+ void ShowMenu(UiWindowBase& owner,D2D1_RECT_F anchor,const std::vector<MenuItem>& items,int selected,std::function<void(int)> callback,bool above,bool activate){
+-    ClosePopups();menu=std::make_unique<Popup>(owner.services,owner.theme);menu->items=items;menu->selected=selected;menu->activate=activate;menu->callback=std::move(callback);
++    ClosePopups();menu=std::make_unique<Popup>(owner.services,owner.theme);menu->items=items;menu->selected=selected;menu->activate=activate;menu->callback=std::move(callback);GetCursorPos(&menu->lastPointer);menu->pointerKnown=true;
+     Dimensions(*menu,anchor.right-anchor.left,owner.hwnd);if(!menu->Create(L"选项",menu->width,menu->height,owner.hwnd,true))return;
+     menu->KeepVisible();
+     if(activate)SetWindowLongPtrW(menu->hwnd,GWL_EXSTYLE,GetWindowLongPtrW(menu->hwnd,GWL_EXSTYLE)&~WS_EX_NOACTIVATE);
+diff --git a/src/ui/UiPrimitives.hpp b/src/ui/UiPrimitives.hpp
+index 2e628c6..19dfe68 100644
+--- a/src/ui/UiPrimitives.hpp
++++ b/src/ui/UiPrimitives.hpp
+@@ -51,10 +51,14 @@ struct MenuItem {
+     int command=-1;
+     bool compact=false,separatorAfter=false;
+     uint32_t swatch=0,popupMaxWidth=0,popupMaxHeight=0;
++    bool wrapDetails=false;
+ };
++struct PopupHeaderGeometry {float width=0,titleHeight=0,subtitleHeight=0,detailHeight=0,bottomGap=0;};
++PopupHeaderGeometry PopupHeaderLayout();
+ void ClosePopups();
+ void CloseTooltips();
+ bool PopupKey(UINT);
++bool PopupOpenChild(int);
+ bool CapturePopupPng(const std::wstring&);
+ bool HasPopup();
+ bool IsUiPopup(HWND);
+diff --git a/src/ui/UiSupport.cpp b/src/ui/UiSupport.cpp
+index 1807441..8955f5c 100644
+--- a/src/ui/UiSupport.cpp
++++ b/src/ui/UiSupport.cpp
+@@ -161,6 +161,30 @@ std::wstring PickPath(HWND owner, const wchar_t* title, const std::wstring& init
+     return path ? std::wstring(path.get()) : std::wstring();
+ }
+ 
++namespace {
++int CALLBACK FolderPickerCallback(HWND dialog,UINT message,LPARAM,LPARAM data){
++    if(message==BFFM_INITIALIZED){const auto initial=reinterpret_cast<const wchar_t*>(data);if(initial&&*initial)SendMessageW(dialog,BFFM_SETSELECTIONW,TRUE,reinterpret_cast<LPARAM>(initial));}
++    return 0;
++}
++}
++std::wstring PickExistingFolder(HWND owner,const wchar_t* title,const std::wstring& initialFolder){
++    BROWSEINFOW info{};wchar_t display[MAX_PATH]{};info.hwndOwner=owner;info.pszDisplayName=display;info.lpszTitle=title;
++    info.ulFlags=BIF_RETURNONLYFSDIRS|BIF_NEWDIALOGSTYLE|BIF_NONEWFOLDERBUTTON;info.lpfn=FolderPickerCallback;info.lParam=reinterpret_cast<LPARAM>(initialFolder.c_str());
++    PIDLIST_ABSOLUTE item=SHBrowseForFolderW(&info);if(!item)return {};
++    wchar_t path[MAX_PATH]{};const bool ok=SHGetPathFromIDListW(item,path)!=FALSE;CoTaskMemFree(item);return ok?std::wstring(path):std::wstring();
++}
++std::wstring PickSavePath(HWND owner,const wchar_t* title,const std::wstring& initialFolder,const std::wstring& filename,const wchar_t* filterTitle,const wchar_t* pattern,const wchar_t* extension){
++    ComPtr<IFileDialog> dialog;if(FAILED(CoCreateInstance(__uuidof(FileSaveDialog),nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(dialog.GetAddressOf()))))return {};
++    FILEOPENDIALOGOPTIONS flags{};if(FAILED(dialog->GetOptions(&flags)))return {};
++    flags|=FOS_FORCEFILESYSTEM|FOS_NOCHANGEDIR|FOS_DONTADDTORECENT|FOS_OVERWRITEPROMPT|FOS_PATHMUSTEXIST|FOS_STRICTFILETYPES;
++    if(FAILED(dialog->SetOptions(flags)))return {};dialog->SetTitle(title);
++    ComPtr<IShellItem> initial;if(SUCCEEDED(SHCreateItemFromParsingName(initialFolder.c_str(),nullptr,IID_PPV_ARGS(initial.GetAddressOf()))))dialog->SetFolder(initial.Get());
++    const COMDLG_FILTERSPEC filter{filterTitle,pattern};dialog->SetFileTypes(1,&filter);dialog->SetDefaultExtension(extension);dialog->SetFileName(filename.c_str());
++    ComPtr<IShellItem> selected;if(FAILED(dialog->Show(owner))||FAILED(dialog->GetResult(selected.GetAddressOf())))return {};
++    PWSTR raw=nullptr;if(FAILED(selected->GetDisplayName(SIGDN_FILESYSPATH,&raw)))return {};
++    const std::unique_ptr<wchar_t,decltype(&CoTaskMemFree)> path(raw,CoTaskMemFree);return path?std::wstring(path.get()):std::wstring();
++}
++
+ std::vector<unsigned char> ReadGalleryPreview(const std::wstring& date, int size) {
+     // Display UHD selections using the gallery's independent 1080p image.
+     // Export and wallpaper APIs continue to use the actual selected size.
+diff --git a/src/ui/UiSupport.hpp b/src/ui/UiSupport.hpp
+index 2adab3e..392b2ee 100644
+--- a/src/ui/UiSupport.hpp
++++ b/src/ui/UiSupport.hpp
+@@ -17,6 +17,8 @@ std::wstring RecordTitle(const SWL_Record&);
+ std::wstring GalleryDetails(const SWL_Record&,int,size_t);
+ std::wstring SuggestedJpeg(const SWL_Record&,int);
+ std::wstring PickPath(HWND,const wchar_t*,const std::wstring&,const std::wstring& filename={});
++std::wstring PickExistingFolder(HWND,const wchar_t*,const std::wstring&);
++std::wstring PickSavePath(HWND,const wchar_t*,const std::wstring&,const std::wstring&,const wchar_t*,const wchar_t*,const wchar_t*);
+ std::vector<unsigned char> ReadGalleryPreview(const std::wstring&,int);
+ void WriteGalleryDetails(const std::filesystem::path&,const std::wstring&);
+ void OpenSystemPage(HWND,const std::wstring&);
+diff --git a/src/ui/UiTestDriver.cpp b/src/ui/UiTestDriver.cpp
+index 7467dc2..9f93671 100644
+--- a/src/ui/UiTestDriver.cpp
++++ b/src/ui/UiTestDriver.cpp
+@@ -21,6 +21,7 @@ void UiTestDriver::Tick(){if(lines_.empty()||index_>=lines_.size())return;if(wai
+     if(command==L"appearance"){app.theme.mode=std::stoi(arg);app.theme.Refresh();app.RefreshAll();return;}
+     if(command==L"accent"){app.theme.followAccent=arg==L"system";app.theme.Refresh();app.RefreshAll();return;}
+     if(command==L"key"){std::wstring key;line>>key;UINT code=key==L"down"?VK_DOWN:key==L"up"?VK_UP:key==L"enter"?VK_RETURN:key==L"tab"?VK_TAB:key==L"right"?VK_RIGHT:key==L"left"?VK_LEFT:VK_ESCAPE;auto w=window(arg);if(arg==L"popup")Check(PopupKey(code),"popup_keyboard");else if(w)SendMessageW(w->hwnd,WM_KEYDOWN,code,0);return;}
++    if(command==L"openchild"){Check(!arg.empty()&&PopupOpenChild(std::stoi(arg)),"popup_submenu_open");return;}
+     if(command==L"dpi"){
+         std::wstring scale;line>>scale;auto w=window(arg);
+         int value=scale==L"system"?(w?static_cast<int>(WindowDpi(w->hwnd)):96):std::stoi(scale);
+@@ -64,7 +65,32 @@ void UiTestDriver::Tick(){if(lines_.empty()||index_>=lines_.size())return;if(wai
+         if(arg==L"dailybuttons"){bool previous=false,next=false;for(auto hit:app.main->paint.hits){previous|=hit.id==22;next|=hit.id==24;}Check(!previous&&!next,"daily_previous_next_hidden");}
+         else if(arg==L"five"){auto labels=PopupLabels();Check(labels.size()==5&&labels.back()==L"1080×1920","five_size_options");}
+         else if(arg==L"menuwidth")Check(PopupWidth()>0&&PopupWidth()<=420,"measured_menu_width");
++        else if(arg==L"workbenchlayout"){
++            auto apply=app.workbench->paint.hits.end(),favorite=apply,remove=apply;
++            for(auto it=app.workbench->paint.hits.begin();it!=app.workbench->paint.hits.end();++it){if(it->id==32)apply=it;else if(it->id==33)favorite=it;else if(it->id==34)remove=it;}
++            const auto end=app.workbench->paint.hits.end();
++            const bool equal=apply!=end&&favorite!=end&&remove!=end&&std::abs((apply->rect.right-apply->rect.left)-(favorite->rect.right-favorite->rect.left))<0.1f&&std::abs((favorite->rect.left-apply->rect.right)-8.f)<0.1f&&std::abs((remove->rect.left-favorite->rect.right)-8.f)<0.1f;
++            Check(equal,"apply_favorite_equal_width");
++            const auto savedCurrent=app.snapshot.current;const bool savedInLibrary=app.inLibrary;
++            if(!app.snapshot.records.empty()){app.snapshot.current=app.snapshot.records.front();app.inLibrary=true;app.workbench->Refresh();UpdateWindow(app.workbench->hwnd);}
++            const float measured=MeasureText(app.services,L"当前桌面",11).width+16.f;
++            Check(!app.snapshot.records.empty()&&std::abs(app.workbench->CurrentDesktopBadgeWidth()-measured)<0.1f&&app.workbench->CurrentDesktopBadgeWidth()<=68.f,"current_desktop_badge_content_width");
++            const auto badgeShot=(std::filesystem::path(app.options.dataRoot)/L"screenshots"/L"current-desktop-badge-test.png").wstring();
++            Check(app.workbench->CapturePng(badgeShot),"current_desktop_badge_screenshot");
++            app.snapshot.current=savedCurrent;app.inLibrary=savedInLibrary;app.workbench->Refresh();UpdateWindow(app.workbench->hwnd);
++            auto size=Sizes[std::min<size_t>(app.theme.previewSize,Sizes.size()-1)];std::replace(size.begin(),size.end(),L'×',L'x');
++            Check(app.workbench->ExportButtonLabel()==L"导出原图（"+size+L"）","export_button_shows_selected_size");
++        }
+         else if(arg==L"traydaily"){auto labels=PopupLabels();Check(std::find(labels.begin(),labels.end(),L"上一张")==labels.end()&&std::find(labels.begin(),labels.end(),L"下一张")==labels.end()&&std::find(labels.begin(),labels.end(),L"运行模式")!=labels.end(),"daily_tray_hierarchy");}
++        else if(arg==L"trayheader"||arg==L"traylong"){const auto header=PopupHeaderLayout();
++            log_<<"DETAIL tray_header width="<<header.width<<" title="<<header.titleHeight<<" subtitle="<<header.subtitleHeight<<" author="<<header.detailHeight<<" bottom_gap="<<header.bottomGap<<std::endl;
++            Check(header.width>0&&header.width<=320,"tray_header_maximum_width");
++            Check(header.bottomGap>=6&&header.bottomGap<=10,"tray_header_tight_separator");
++            Check(header.subtitleHeight>=16,"tray_description_larger_text");
++            if(arg==L"traylong")Check(header.titleHeight>20&&header.subtitleHeight>20&&header.detailHeight>20,"tray_header_all_fields_wrap");}
++        else if(arg==L"workbenchtask"){const auto taskWindow=app.workbench->hwnd;const auto style=GetWindowLongPtrW(taskWindow,GWL_EXSTYLE);Check((style&WS_EX_APPWINDOW)&&!(style&WS_EX_TOOLWINDOW)&&!GetWindow(taskWindow,GW_OWNER),"workbench_independent_taskbar_window");}
++        else if(arg==L"libraryform"){bool select=false,migrate=false,remove=false;for(const auto& hit:app.modal->paint.hits){select|=hit.id==201;migrate|=hit.id==202;remove|=hit.id==205;}Check(select&&migrate&&remove,"library_select_and_migrate_tabs");Check(GetWindowTextLengthW(GetDlgItem(app.modal->hwnd,101))==0,"library_target_starts_empty");}
++        else if(arg==L"librarymigration"){bool remove=false;for(const auto& hit:app.modal->paint.hits)remove|=hit.id==205;Check(!remove,"migration_has_no_optional_delete");}
+         else if(arg==L"modes")Check(PopupLabels()==ModeNames,"mode_names_consistent");
+         else if(arg==L"portrait")Check(app.selectedImage&&app.selectedImage->height>app.selectedImage->width&&app.snapshot.config.currentWall.size==0,"independent_portrait_preview");
+         else if(arg==L"colors")Check(PopupLabels()==ThemeColors,"legacy_18_theme_color_names");
+@@ -99,6 +125,13 @@ void UiTestDriver::Tick(){if(lines_.empty()||index_>=lines_.size())return;if(wai
+     }
+     if(command==L"modepopup"){app.ChooseMode(*app.main,Box(488,555,52,36));return;}
+     if(command==L"tray"){app.Tray();return;}
++    if(command==L"traylong"){
++        const auto saved=app.snapshot.current;const bool hadCurrent=app.snapshot.hasCurrent;app.snapshot.hasCurrent=true;
++        wcscpy_s(app.snapshot.current.title,L"沿着群山与海岸寻找季节的颜色，这是一段需要完整显示并自动换行的长壁纸标题");
++        wcscpy_s(app.snapshot.current.description,L"从清晨的薄雾到傍晚的霞光，长壁纸说明在限定菜单宽度内自然折行，完整展示画面内容与拍摄地点。");
++        wcscpy_s(app.snapshot.current.author,L"A very long photographer name / International Landscape Photography Collection / Alamy");
++        app.Tray();app.snapshot.current=saved;app.snapshot.hasCurrent=hadCurrent;return;
++    }
+     if(command==L"trayhidden"){ShowWindow(app.main->hwnd,SW_HIDE);app.Tray();return;}
+     if(command==L"outsidepopup"){Check(HasPopup(),"popup_open_before_outside_click");ReleaseCapture();Check(!HasPopup(),"popup_closed_after_capture_loss");return;}
+     if(command==L"firststart"){LRESULT result=0;app.Message(WM_APP+33,0,0,result);return;}
+diff --git a/src/ui/UiWindowBase.cpp b/src/ui/UiWindowBase.cpp
+index 1d9c078..e0e427c 100644
+--- a/src/ui/UiWindowBase.cpp
++++ b/src/ui/UiWindowBase.cpp
+@@ -19,17 +19,17 @@ UINT WindowDpi(HWND window){
+     HDC dc=GetDC(window);UINT n=dc?static_cast<UINT>(GetDeviceCaps(dc,LOGPIXELSX)):96;if(dc)ReleaseDC(window,dc);return n?n:96;
+ }
+ UiWindowBase::~UiWindowBase(){Destroy();}
+-bool UiWindowBase::Create(const std::wstring& name,float w,float h,HWND owner,bool popup,bool fullscreen){
++bool UiWindowBase::Create(const std::wstring& name,float w,float h,HWND owner,bool popup,bool fullscreen,bool taskbarWindow){
+     if(hwnd){Show();return true;}title=name;width=w;height=h;isPopup=popup;isFullscreen=fullscreen;dpi=WindowDpi(owner);
+     WNDCLASSEXW wc{sizeof(wc)};wc.style=CS_DBLCLKS|CS_DROPSHADOW;wc.lpfnWndProc=Proc;wc.hInstance=GetModuleHandleW(nullptr);wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.lpszClassName=L"StoutWallGalleryD2D";wc.hIcon=services.icon;wc.hIconSm=services.icon;
+     if(!RegisterClassExW(&wc)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return false;
+     const DWORD style=popup||fullscreen?WS_POPUP:WS_CAPTION|(showMinimize?WS_MINIMIZEBOX:0)|WS_SYSMENU;
+-    const DWORD ex=popup?WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE:0;
++    const DWORD ex=popup?WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE:(taskbarWindow?WS_EX_APPWINDOW:0);
+     RECT area{};MONITORINFO mi{sizeof(mi)};GetMonitorInfoW(MonitorFromWindow(owner,MONITOR_DEFAULTTONEAREST),&mi);area=fullscreen?mi.rcMonitor:mi.rcWork;
+     int pw=static_cast<int>(std::lround(w*Scale())),ph=static_cast<int>(std::lround(h*Scale()));
+     if(fullscreen){pw=area.right-area.left;ph=area.bottom-area.top;width=pw/Scale();height=ph/Scale();}
+     int x=area.left+(area.right-area.left-pw)/2,y=area.top+(area.bottom-area.top-ph)/2;
+-    hwnd=CreateWindowExW(ex,wc.lpszClassName,name.c_str(),style,x,y,pw,ph,owner,nullptr,wc.hInstance,this);
++    hwnd=CreateWindowExW(ex,wc.lpszClassName,name.c_str(),style,x,y,pw,ph,taskbarWindow?nullptr:owner,nullptr,wc.hInstance,this);
+     if(!hwnd)return false;ApplyDwm();SetWindowPos(hwnd,nullptr,x,y,pw,ph,SWP_NOZORDER|SWP_NOACTIVATE|SWP_FRAMECHANGED);SetTimer(hwnd,11,33,nullptr);return true;
+ }
+ void UiWindowBase::ApplyDwm(){
+diff --git a/src/ui/UiWindowBase.hpp b/src/ui/UiWindowBase.hpp
+index c680bac..0d5ea33 100644
+--- a/src/ui/UiWindowBase.hpp
++++ b/src/ui/UiWindowBase.hpp
+@@ -10,7 +10,7 @@ class UiWindowBase {
+ public:
+     UiWindowBase(RenderServices& s,UiTheme& t):services(s),theme(t),paint(s,t){}
+     virtual ~UiWindowBase();
+-    bool Create(const std::wstring& title,float width,float height,HWND owner=nullptr,bool popup=false,bool fullscreen=false);
++    bool Create(const std::wstring& title,float width,float height,HWND owner=nullptr,bool popup=false,bool fullscreen=false,bool taskbarWindow=false);
+     void Show(int command=SW_SHOWNORMAL);void Destroy();void Invalidate();
+     void Toast(const std::wstring&);
+     void RefreshTheme();
+diff --git a/src/ui/WorkbenchWindow.cpp b/src/ui/WorkbenchWindow.cpp
+index c10eb4e..26c03cb 100644
+--- a/src/ui/WorkbenchWindow.cpp
++++ b/src/ui/WorkbenchWindow.cpp
+@@ -8,7 +8,7 @@ void WorkbenchWindow::OnPaint(){auto& c=theme.colors;bool active=app.ready&&!app
+     paint.Line(0,80,1040,80,c.border);paint.Fill(Box(0,81,156,579),c.surface);paint.Line(156,80,156,660,c.border);
+     paint.Button(20,Box(10,98,136,38),L"",L"",!favoritesOnly?ButtonStyle::Selected:ButtonStyle::Plain,active);paint.Text(L"全部壁纸",Box(16,98,88,38),13,c.text);paint.Text(std::to_wstring(app.snapshot.total),Box(108,98,30,38),11,c.secondary,false,false,DWRITE_TEXT_ALIGNMENT_TRAILING);paint.HitArea(20,Box(10,98,136,38),active);
+     paint.Button(21,Box(10,142,136,38),L"",L"",favoritesOnly?ButtonStyle::Selected:ButtonStyle::Plain,active);paint.Text(L"已收藏",Box(16,142,88,38),13,c.text);paint.Text(std::to_wstring(app.snapshot.favorites),Box(108,142,30,38),11,c.secondary,false,false,DWRITE_TEXT_ALIGNMENT_TRAILING);paint.HitArea(21,Box(10,142,136,38),active);
+-    paint.Line(12,516,144,516,c.border);paint.Button(22,Box(12,530,132,34),L"图库位置",L"Folder",ButtonStyle::Plain,active,L"",true);paint.Button(23,Box(12,574,132,34),L"清空收藏",L"Broom",ButtonStyle::DangerPlain,active&&app.snapshot.favorites>0,L"",true);paint.Text(L"共 "+std::to_wstring(app.snapshot.total)+L" 张壁纸",Box(16,622,124,22),11,c.secondary);
++    paint.Line(12,474,144,474,c.border);paint.Button(22,Box(12,486,132,32),L"位置/迁移",L"Folder",ButtonStyle::Plain,active,L"",true);paint.Button(24,Box(12,524,132,32),app.busy?L"处理中…":L"打包",L"ArrowExportUp",ButtonStyle::Plain,active,L"",true);paint.Button(23,Box(12,562,132,32),L"清空收藏",L"Broom",ButtonStyle::DangerPlain,active&&app.snapshot.favorites>0,L"",true);paint.Text(L"共 "+std::to_wstring(app.snapshot.total)+L" 张壁纸",Box(16,616,124,22),11,c.secondary);
+     Grid();paint.Fill(Box(730,81,310,579),c.surface);paint.Line(730,80,730,660,c.border);Details();RequestVisible();
+ }
+ void WorkbenchWindow::Grid(){auto& c=theme.colors;paint.Clip(Box(157,81,572,579));std::vector<std::wstring> keep;
+@@ -16,7 +16,7 @@ void WorkbenchWindow::Grid(){auto& c=theme.colors;paint.Clip(Box(157,81,572,579)
+     int first=std::max(0,static_cast<int>(scroll/210)*2),last=std::min(static_cast<int>(records.size()),first+10);
+     for(int i=first;i<last;++i){auto& record=records[i];float x=172+(i%2)*278.f,y=96+(i/2)*210.f-scroll;if(y+196<81||y>660)continue;auto r=Box(x,y,264,196);paint.Fill(r,c.surface,8);paint.Fill(Box(x,y,264,148),c.control,8);
+         auto found=cache_.find(RecordDate(record));if(found!=cache_.end()){auto& tile=found->second;tile.used=++clock_;if(tile.pending){tile.bitmap=paint.Upload(tile.pending);tile.bytes=tile.pending->pixels.size();cacheBytes_+=tile.bytes;tile.pending.reset();Trim();}auto imageRect=Box(x,y,264,148);if(tile.bitmap&&theme.previewSize==4){auto sz=tile.bitmap->GetSize();if(sz.height>sz.width){imageRect.top+=6;imageRect.bottom-=6;}}paint.Bitmap(tile.bitmap.Get(),imageRect,8,theme.previewSize!=4);}
+-        if(RecordDate(record)==RecordDate(app.snapshot.current)&&app.inLibrary){paint.Fill(Box(x+10,y+10,70,22),c.accent,5);paint.Text(L"当前桌面",Box(x+14,y+10,62,22),11,c.onAccent);}
++        if(RecordDate(record)==RecordDate(app.snapshot.current)&&app.inLibrary){currentDesktopBadgeWidth_=MeasureText(services,L"当前桌面",11).width+16.f;auto badge=Box(x+10,y+10,currentDesktopBadgeWidth_,22);paint.Fill(badge,c.accent,5);paint.Text(L"当前桌面",badge,11,c.onAccent,false,false,DWRITE_TEXT_ALIGNMENT_CENTER);}
+         if(record.favorite){paint.Fill(Box(x+230,y+10,24,24),Hex(0x121416,.76f),5);paint.Icon(L"StarFilled",Box(x+234,y+14,16,16),Hex(0xffd27f));}
+         paint.Text(RecordTitle(record),Box(x+10,y+153,244,21),13,c.text,true);paint.Text(DateText(record),Box(x+10,y+176,244,17),11,c.secondary);
+         bool selected=app.snapshot.hasSelected&&RecordDate(record)==RecordDate(app.snapshot.selected);paint.Stroke(r,selected?c.accent:c.border,8,selected?2.f:1.f);paint.HitArea(1000+i,r,!app.busy,RecordTitle(record));
+@@ -37,17 +37,17 @@ void WorkbenchWindow::Details(){auto& c=theme.colors;auto& s=app.snapshot;bool h
+     text(L"日期  "+DateText(s.selected),12,c.secondary);
+     auto th=BoundedText(s.selected.urlbase,_countof(s.selected.urlbase));if(th.rfind(L"/th?id=",0)==0)th.erase(0,7);
+     text(L"thID  "+th,11,c.secondary);
+-    float linkY=y;paint.Text(L"查看版权详情 ↗",Box(746,y,278,22),12,c.accentText);paint.HitArea(31,Box(746,linkY,278,24),!Link(s.selected).empty(),Link(s.selected));y+=30;
++    float linkY=y;paint.Text(L"打开详情链接 ↗",Box(746,y,278,22),12,c.accentText);paint.HitArea(31,Box(746,linkY,278,24),!Link(s.selected).empty(),Link(s.selected));y+=30;
+     detailTotal_=std::max(270.f,y+detailScroll-266);detailTarget=std::min(detailTarget,std::max(0.f,detailTotal_-270));
+     paint.Unclip();paint.Scrollbar(Box(1026,266,4,270),detailScroll,detailTotal_);
+     paint.Fill(Box(731,546,309,114),c.surface);paint.Line(746,546,1024,546,c.border);
+-    paint.Button(32,Box(746,560,96,34),L"设为壁纸",L"Desktop",ButtonStyle::Normal,active);paint.Button(33,Box(850,560,126,34),s.selected.favorite?L"取消收藏":L"收藏",s.selected.favorite?L"StarFilled":L"Star",s.selected.favorite?ButtonStyle::Selected:ButtonStyle::Normal,active);paint.Button(34,Box(990,560,34,34),L"",L"Delete",ButtonStyle::DangerOutline,active,L"删除壁纸");
+-    paint.Fill(Box(746,606,278,34),c.control,7);paint.Stroke(Box(746.5f,606.5f,277,33),c.border,7);paint.Button(35,Box(746,606,244,34),L"导出原图",L"ArrowExportUp",ButtonStyle::Plain,active,L"",true);paint.Line(990,612,990,634,c.border);paint.HitArea(36,Box(990,606,34,34),active,L"选择导出尺寸");paint.Icon(L"ChevronDown",Box(1001,617,12,12),c.secondary);
++    paint.Button(32,Box(746,560,114,34),L"设为壁纸",L"Desktop",ButtonStyle::Normal,active);paint.Button(33,Box(868,560,114,34),s.selected.favorite?L"取消收藏":L"收藏",s.selected.favorite?L"StarFilled":L"Star",s.selected.favorite?ButtonStyle::Selected:ButtonStyle::Normal,active);paint.Button(34,Box(990,560,34,34),L"",L"Delete",ButtonStyle::DangerOutline,active,L"删除壁纸");
++    paint.Fill(Box(746,606,278,34),c.control,7);paint.Stroke(Box(746.5f,606.5f,277,33),c.border,7);exportButtonLabel_=L"导出原图（"+Sizes[std::min<size_t>(theme.previewSize,Sizes.size()-1)]+L"）";std::replace(exportButtonLabel_.begin(),exportButtonLabel_.end(),L'×',L'x');paint.Button(35,Box(746,606,244,34),exportButtonLabel_,L"ArrowExportUp",ButtonStyle::Plain,active,L"",true);paint.Line(990,612,990,634,c.border);paint.HitArea(36,Box(990,606,34,34),active,L"选择导出尺寸");paint.Icon(L"ChevronDown",Box(1001,617,12,12),c.secondary);
+ }
+ void WorkbenchWindow::OnClick(int id){if(id>=1000){int index=id-1000;if(static_cast<size_t>(index)<app.snapshot.records.size()){detailScroll=detailTarget=0;app.Submit(ProductAction::BrowseSelect,0,RecordDate(app.snapshot.records[index]));}return;}
+     switch(id){case 10:{std::vector<MenuItem> items;for(auto& s:Sizes)items.push_back({s});ShowMenu(*this,Box(92,40,164,32),items,theme.previewSize,[this](int i){theme.previewSize=i;theme.Save();OnResourcesLost();app.Submit(ProductAction::BrowseSize,i);Invalidate();});break;}
+     case 11:app.CancelThumbnails();app.Submit(ProductAction::ReloadLibrary,0,L"",L"壁纸库已刷新");break;case 12:app.OpenTheme(*this);break;case 20:case 21:if(favoritesOnly!=(id==21)){favoritesOnly=id==21;scroll=targetScroll=detailScroll=detailTarget=0;app.CancelThumbnails();app.Submit(ProductAction::BrowseFilter,favoritesOnly?1:0);}break;
+-    case 22:app.OpenLocation(*this);break;case 23:app.ClearFavorites();break;case 30:app.OpenViewer(*this,true);break;case 31:app.OpenPage(Link(app.snapshot.selected));break;case 32:app.ApplySelected();break;case 33:app.Submit(ProductAction::BrowseFavorite,0,L"",app.snapshot.selected.favorite?L"已取消收藏":L"已收藏");break;case 34:app.DeleteSelected();break;case 35:app.ExportImage(theme.previewSize);break;case 36:{std::vector<MenuItem> items;for(auto& s:Sizes)items.push_back({s});items.push_back({L"导出全部尺寸与详情"});ShowMenu(*this,Box(746,606,278,34),items,-1,[this](int i){app.ExportImage(i);},true);break;}default:break;}
++    case 22:app.OpenLocation(*this);break;case 23:app.ClearFavorites();break;case 24:app.PackLibrary();break;case 30:app.OpenViewer(*this,true);break;case 31:app.OpenPage(Link(app.snapshot.selected));break;case 32:app.ApplySelected();break;case 33:app.Submit(ProductAction::BrowseFavorite,0,L"",app.snapshot.selected.favorite?L"已取消收藏":L"已收藏");break;case 34:app.DeleteSelected();break;case 35:app.ExportImage(theme.previewSize);break;case 36:{std::vector<MenuItem> items;for(auto& s:Sizes)items.push_back({s});items.push_back({L"导出全部尺寸与详情"});ShowMenu(*this,Box(746,606,278,34),items,-1,[this](int i){app.ExportImage(i);},true);break;}default:break;}
+ }
+ void WorkbenchWindow::OnDoubleClick(int id){if(id>=1000){int i=id-1000;if(static_cast<size_t>(i)<app.snapshot.records.size()&&RecordDate(app.snapshot.records[i])==RecordDate(app.snapshot.selected))app.OpenViewer(*this,true);else OnClick(id);}else if(id==30)app.OpenViewer(*this,true);}
+ void WorkbenchWindow::OnScroll(float delta,float x,float){if(x>=730){detailTarget=std::clamp(detailTarget+delta,0.f,std::max(0.f,detailTotal_-270));return;}if(x<156)return;float total=static_cast<float>((app.snapshot.records.size()+1)/2)*210+16;targetScroll=std::clamp(targetScroll+delta,0.f,std::max(0.f,total-564));app.CancelThumbnails();}
+diff --git a/src/ui/WorkbenchWindow.hpp b/src/ui/WorkbenchWindow.hpp
+index 56dc95d..acdecc3 100644
+--- a/src/ui/WorkbenchWindow.hpp
++++ b/src/ui/WorkbenchWindow.hpp
+@@ -10,10 +10,12 @@ public:
+     void OnResourcesLost() override;void OnDpiChanged() override;
+     void Accept(const ThumbnailResult&);void Refresh(bool invalidate=false);
+     size_t CacheBytes() const{return cacheBytes_;}size_t CacheCount() const{return cache_.size();}
++    float CurrentDesktopBadgeWidth() const{return currentDesktopBadgeWidth_;}
++    const std::wstring& ExportButtonLabel() const{return exportButtonLabel_;}
+     bool favoritesOnly=false;float scroll=0,targetScroll=0,detailScroll=0,detailTarget=0;
+ private:
+     struct Tile {ComPtr<ID2D1Bitmap> bitmap;std::shared_ptr<CpuImage> pending;size_t bytes=0;uint64_t used=0;bool failed=false;};
+-    Application& app;std::unordered_map<std::wstring,Tile> cache_;size_t cacheBytes_=0;uint64_t clock_=0;float detailTotal_=270;
++    Application& app;std::unordered_map<std::wstring,Tile> cache_;size_t cacheBytes_=0;uint64_t clock_=0;float detailTotal_=270;float currentDesktopBadgeWidth_=0;std::wstring exportButtonLabel_;
+     void Grid();void Details();void RequestVisible();void Trim();
+ };
+ }
+diff --git a/tools/backend_integration_test.cpp b/tools/backend_integration_test.cpp
+index c9abcdb..205cff9 100644
+--- a/tools/backend_integration_test.cpp
++++ b/tools/backend_integration_test.cpp
+@@ -4,6 +4,7 @@
+ #include <winsock2.h>
+ #include <ws2tcpip.h>
+ #include "ProductBackend.hpp"
++#include "PlatformApi.h"
+ #include "SequenceRandom.hpp"
+ #include "TaskRunner.hpp"
+ #include "GalleryImage.hpp"
+@@ -291,6 +292,8 @@ void CheckRelocationFailure(const fs::path& runtime, const fs::path& fixture, co
+     const auto config = root / L"StoutWall.cfg";
+     const auto marker = target / L"unrelated.txt";
+     CopyFixture(fixture, gallery);
++    std::vector<std::pair<fs::path,std::vector<unsigned char>>> sourceBytes;
++    for(const auto& entry:fs::directory_iterator(gallery))if(entry.is_regular_file())sourceBytes.emplace_back(entry.path().filename(),Read(entry.path()));
+     fs::create_directory(target);
+     std::ofstream(marker) << "retain this file";
+     const auto expectedMarker = Read(marker);
+@@ -331,13 +334,70 @@ void CheckRelocationFailure(const fs::path& runtime, const fs::path& fixture, co
+     Require(state.total == initial.total && fs::equivalent(state.galleryDir, target) && Read(marker) == expectedMarker,
+             "retry did not switch to the complete target gallery");
+     backend.reset(); // The target index remains exclusively open until shutdown.
+-    for (const auto& entry : fs::directory_iterator(gallery)) {
+-        if (!entry.is_regular_file()) continue;
+-        Require(Read(entry.path()) == Read(target / entry.path().filename()), "migrated gallery bytes differ");
+-    }
++    Require(!fs::exists(gallery),"successful migration left the old gallery directory behind");
++    for(const auto& item:sourceBytes)Require(Read(target/item.first)==item.second,"migrated gallery bytes differ");
+     std::wcout << L"PASS: relocation conflict, locked-source rollback and byte-identical retry.\n";
+ }
+ 
++void CheckLibraryManagement(const fs::path& runtime, const fs::path& fixture, const fs::path& root) {
++    using stoutwall::ProductAction;
++    const fs::path gallery=root/L"Gallery",candidate=root/L"Candidate",migrated=root/L"Migrated",config=root/L"StoutWall.cfg";
++    CopyFixture(fixture,gallery);CopyFixture(fixture,candidate);
++    fs::create_directories(candidate/L"work");{std::ofstream marker(candidate/L"work"/L"validation-marker.tmp");marker<<"validation must not mutate the selected gallery";}
++    std::vector<std::pair<fs::path,std::vector<unsigned char>>> before;
++    for(const auto& entry:fs::directory_iterator(candidate))if(entry.is_regular_file())before.emplace_back(entry.path().filename(),Read(entry.path()));
++    auto backend=std::make_unique<stoutwall::ProductBackend>();
++    auto state=backend->Initialize(runtime.wstring(),root.wstring(),config.wstring(),true,nullptr,L"");
++    const auto total=state.total;
++    const auto missing=std::find_if(before.begin(),before.end(),[](const auto& item){return item.first.extension()==L".EDT";});
++    Require(missing!=before.end(),"library corruption fixture has no image archive");
++    fs::remove(candidate/missing->first);bool rejected=false;
++    try{Run(*backend,ProductAction::ValidateLibrary,0,candidate.wstring());}catch(const std::runtime_error&){rejected=true;}
++    Require(rejected,"a library with a missing indexed image archive passed validation");
++    state=Run(*backend,ProductAction::BrowseSelect,0,Date(state.records.front()));
++    Require(state.total==total&&state.hasSelected&&fs::equivalent(state.galleryDir,gallery),"failed validation did not restore the active gallery session");
++    {std::ofstream restored(candidate/missing->first,std::ios::binary);restored.write(reinterpret_cast<const char*>(missing->second.data()),static_cast<std::streamsize>(missing->second.size()));}
++    state=Run(*backend,ProductAction::ValidateLibrary,0,candidate.wstring());
++    Require(state.total==total&&fs::equivalent(state.galleryDir,gallery),"validating an existing library changed the active gallery");
++    for(const auto& item:before)Require(Read(candidate/item.first)==item.second,"existing-library validation modified a target file");
++    Require(fs::is_regular_file(candidate/L"work"/L"validation-marker.tmp"),"existing-library validation removed a temporary directory");
++
++    state=Run(*backend,ProductAction::SwitchLibrary,0,candidate.wstring());
++    Require(fs::equivalent(state.galleryDir,candidate)&&fs::is_regular_file(gallery/L"Stout_WallGallery_Index.DDT"),
++            "switching to a validated library failed or removed the old library without consent");
++    state=Run(*backend,ProductAction::SwitchLibrary,1,gallery.wstring());
++    Require(fs::equivalent(state.galleryDir,gallery)&&!fs::exists(candidate),
++            "switching back with old-library cleanup did not remove only the old library");
++
++    state=Run(*backend,ProductAction::ValidateRelocation,0,migrated.wstring());
++    Require(fs::equivalent(state.galleryDir,gallery)&&!fs::exists(migrated),
++            "relocation preflight created a destination or changed the active gallery");
++    state=Run(*backend,ProductAction::Relocate,0,migrated.wstring());
++    Require(fs::equivalent(state.galleryDir,migrated)&&!fs::exists(gallery)&&
++                fs::is_regular_file(migrated/L"Stout_WallGallery_Index.DDT"),
++            "confirmed migration did not activate the target and clean the old library");
++
++    fs::create_directories(migrated/L"work");{std::ofstream marker(migrated/L"work"/L"must-not-be-packed.tmp");marker<<"temporary";}
++    fs::create_directories(root/L"exports");
++    const fs::path archive=root/L"exports"/L"gallery.7z",unpacked=root/L"unpacked";
++    state=Run(*backend,ProductAction::PackLibrary,0,archive.wstring());
++    Require(fs::is_regular_file(archive)&&fs::file_size(archive)>0,"library archive was not created");
++    DWORD exitCode=0;const DWORD result=SWP_ExtractArchive((runtime/L"7za.exe").c_str(),archive.c_str(),unpacked.c_str(),nullptr,nullptr,&exitCode);
++    Require(result==ERROR_SUCCESS&&exitCode==0&&fs::is_regular_file(unpacked/L"Stout_WallGallery_Index.DDT"),
++            "created library archive could not be extracted or lacks its index");
++    Require(!fs::exists(unpacked/L"work")&&
++                std::none_of(fs::recursive_directory_iterator(unpacked),fs::recursive_directory_iterator(),
++                    [](const fs::directory_entry& entry){return entry.path().filename()==L"must-not-be-packed.tmp";}),
++            "library archive included a temporary subdirectory");
++    Require(state.total==total&&fs::equivalent(state.galleryDir,migrated),"packing changed the active gallery state");
++    // Packing restores the live gallery session, which exclusively holds its index.
++    // Close it before comparing every archived file with the flushed source bytes.
++    Run(*backend,ProductAction::Shutdown);
++    backend.reset();
++    for(const auto& entry:fs::directory_iterator(migrated))if(entry.is_regular_file())Require(Read(entry.path())==Read(unpacked/entry.path().filename()),"archived gallery file bytes differ after extraction");
++    std::wcout<<L"PASS: damaged-library rejection/rollback, existing-library validation/switch, optional old-library cleanup, migration, and byte-identical temporary-free 7z packing.\n";
++}
++
+ void CheckMetadataDates() {
+     const std::pair<const char*, DWORD> cases[] = {{"20261399", ERROR_INVALID_DATA},
+         {"20260229", ERROR_INVALID_DATA}, {"19000229", ERROR_INVALID_DATA},
+@@ -908,6 +968,7 @@ int wmain(int argc, wchar_t** argv) {
+         CheckTick(runtime, fixture, root / L"tick");
+         CheckSparseGallery(runtime, fixture, root / L"sparse");
+         CheckRelocationFailure(runtime, fixture, root / L"relocation-failure");
++        CheckLibraryManagement(runtime,fixture,root/L"library-management");
+         CheckRefinement(runtime,fixture,root/L"refinement");
+         std::wcout << L"Retained test root: " << root.wstring() << L"\n";
+         return 0;
+diff --git a/tools/run_gallery_stress_ui.ps1 b/tools/run_gallery_stress_ui.ps1
+index 3a58538..1377bf2 100644
+--- a/tools/run_gallery_stress_ui.ps1
++++ b/tools/run_gallery_stress_ui.ps1
+@@ -1,4 +1,4 @@
+-param([Parameter(Mandatory=$true)][string]$Root,[string]$Runtime="")
++param([Parameter(Mandatory=$true)][string]$Root,[string]$Runtime="",[int]$RecordCount=275)
+ $ErrorActionPreference='Stop'
+ $project=Split-Path $PSScriptRoot -Parent
+ if(!$Runtime){$Runtime=Join-Path $project 'build/ui-refinement-20261201/bin'}
+@@ -40,7 +40,7 @@ while(!$p.WaitForExit(250)){
+     $p.Refresh();$peak=[Math]::Max($peak,$p.PeakWorkingSet64);$private=[Math]::Max($private,$p.PrivateMemorySize64)
+     if(((Get-Date)-$started).TotalSeconds -gt 240){throw 'Gallery UI stress exceeded four minutes.'}
+ }
+-@{peak_working_set_bytes=$peak;max_sampled_private_bytes=$private;elapsed_seconds=((Get-Date)-$started).TotalSeconds;exit_code=$p.ExitCode;record_count=275;rapid_scroll_steps=28} |
++@{peak_working_set_bytes=$peak;max_sampled_private_bytes=$private;elapsed_seconds=((Get-Date)-$started).TotalSeconds;exit_code=$p.ExitCode;record_count=$RecordCount;rapid_scroll_steps=28} |
+     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Root 'ui-memory.json') -Encoding utf8
+ if(!(Select-String -LiteralPath (Join-Path $Root 'ui-results.log') -Pattern '^RESULT PASS$' -Quiet)){throw 'Gallery UI stress failed.'}
+ Write-Output "GALLERY_UI_PASS peak_working_set_bytes=$peak max_sampled_private_bytes=$private"
+diff --git a/tools/run_ui_acceptance.ps1 b/tools/run_ui_acceptance.ps1
+index 4643863..443174a 100644
+--- a/tools/run_ui_acceptance.ps1
++++ b/tools/run_ui_acceptance.ps1
+@@ -192,7 +192,15 @@ click modal 1
+ wait 3
+ location
+ wait 2
++checkrefine libraryform
+ capture modal gallery-location
++click modal 202
++wait 2
++checkrefine librarymigration
++capture modal gallery-migration
++click modal 201
++wait 2
++checkrefine libraryform
+ check edits 1
+ click modal 1
+ ios
+@@ -240,7 +248,7 @@ if($Wait){
+     if(!$process.WaitForExit(300000)){throw 'UI acceptance exceeded five minutes.'}
+     Write-Output "UI_ACCEPTANCE_EXIT=$($process.ExitCode)"
+     $results=Join-Path $Root 'ui-results.log'
+-    if(!(Test-Path -LiteralPath $results) -or !(Select-String -LiteralPath $results -Pattern '^RESULT PASS$' -Quiet)){
++    if($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $results) -or ([IO.File]::ReadAllBytes($results)).Contains([byte]0) -or (Select-String -LiteralPath $results -Pattern '^FAIL ' -Quiet) -or !(Select-String -LiteralPath $results -Pattern '^RESULT PASS$' -Quiet)){
+         throw 'UI acceptance did not report RESULT PASS.'
+     }
+ }
+diff --git a/tools/run_ui_refinement.ps1 b/tools/run_ui_refinement.ps1
+index 1befed3..2a2583b 100644
+--- a/tools/run_ui_refinement.ps1
++++ b/tools/run_ui_refinement.ps1
+@@ -54,6 +54,7 @@ checkrefine menuwidth
+ capture popup five-desktop-sizes
+ key popup escape
+ appearance 2
++page 1
+ wait 2
+ capture main settings-dark-top
+ hover main 103
+@@ -67,23 +68,38 @@ capture main daily-home-dark
+ tray
+ wait 2
+ checkrefine traydaily
++checkrefine trayheader
+ capture popup daily-tray-menu-dark
+-key popup down
+-key popup down
+-key popup down
+-key popup down
+-key popup down
+-key popup right
++openchild 5
+ wait 2
+ checkrefine modes
+ capture popup tray-mode-submenu-dark
+ key popup left
+ wait 1
++checkrefine traydaily
++key popup right
++wait 1
++checkrefine modes
++key popup left
++wait 1
+ outsidepopup
++traylong
++wait 2
++checkrefine traylong
++capture popup tray-long-information-dark
++key popup escape
++appearance 1
++traylong
++wait 2
++checkrefine traylong
++capture popup tray-long-information-light
++key popup escape
++appearance 2
+ mode 2
+ ready
+ workbench
+ wait 12
++checkrefine workbenchtask
+ tap workbench 10
+ wait 2
+ checkrefine five
+@@ -132,6 +148,7 @@ ready
+ wait 8
+ check cache 0
+ capture workbench refreshed-workbench
++checkrefine workbenchlayout
+ close workbench
+ page 1
+ appearance 1
+@@ -153,4 +170,6 @@ Write-Output "UI_REFINEMENT_ROOT=$Root"
+ Write-Output "UI_REFINEMENT_PID=$($process.Id)"
+ if(!$process.WaitForExit(240000)){throw 'UI refinement exceeded four minutes.'}
+ Write-Output "UI_REFINEMENT_EXIT=$($process.ExitCode)"
+-if(!(Select-String -LiteralPath (Join-Path $Root 'ui-results.log') -Pattern '^RESULT PASS$' -Quiet)){throw 'UI refinement did not report RESULT PASS.'}
++$results=Join-Path $Root 'ui-results.log'
++$resultBytes=[IO.File]::ReadAllBytes($results)
++if($process.ExitCode -ne 0 -or $resultBytes.Contains([byte]0) -or (Select-String -LiteralPath $results -Pattern '^FAIL ' -Quiet) -or !(Select-String -LiteralPath $results -Pattern '^RESULT PASS$' -Quiet)){throw 'UI refinement failed its exit, assertion, completion, or log integrity checks.'}
+diff --git a/tools/verify_ui_artifacts.py b/tools/verify_ui_artifacts.py
+index aa443ee..ba38571 100644
+--- a/tools/verify_ui_artifacts.py
++++ b/tools/verify_ui_artifacts.py
+@@ -77,7 +77,7 @@ def verify(runtime, run, allow_backend_changes=False):
+         'workbench-dark': (1040, 660), 'workbench-light': (1040, 660),
+         'workbench-dpi-150': (1560, 990), 'theme-modern': (540, 540),
+         'theme-compatible': (540, 540), 'theme-dpi-150': (810, 810),
+-        'gallery-location': (480, 270), 'ios-shortcuts': (480, 390),
++        'gallery-location': (480, 390), 'gallery-migration': (480, 390), 'ios-shortcuts': (480, 390),
+         'delete-step1': (420, 210), 'delete-step2': (420, 210),
+         'clear-step1': (420, 210), 'clear-step2': (420, 210),
+     }

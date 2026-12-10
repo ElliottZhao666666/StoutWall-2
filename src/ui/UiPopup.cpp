@@ -15,14 +15,23 @@ public:
     float dragY=0,dragScroll=0;
     float scroll=0,total=0;
     std::wstring text;
-    float ItemHeight(size_t i) const{return (items[i].compact?31.f:(items[i].detail.empty()?38.f:90.f))+(items[i].separatorAfter?6.f:0.f);}
+    POINT lastPointer{};bool pointerKnown=false;
+    PopupHeaderGeometry headerGeometry{};
+    PopupHeaderGeometry HeaderLayout(const MenuItem& item) const {
+        const float available=std::max(32.f,width-(item.icon.empty()?31.f:57.f)-14.f);
+        return {width,MeasureText(services,item.label,12.5f,false,available).height,
+            MeasureText(services,item.subtitle,12.f,false,available).height,MeasureText(services,item.detail,11.5f,false,available).height,0};
+    }
+    float ItemHeight(size_t i) const{const auto& item=items[i];float h=item.compact?31.f:38.f;
+        if(item.wrapDetails){const auto layout=HeaderLayout(item);h=16+layout.titleHeight+(layout.subtitleHeight?3+layout.subtitleHeight:0)+(layout.detailHeight?3+layout.detailHeight:0);}
+        return h+(item.separatorAfter?6.f:0.f);}
     float ItemTop(size_t i) const{float y=5-scroll;for(size_t n=0;n<i;++n)y+=ItemHeight(n);return y;}
     void OnPaint() override {
         auto& c=theme.colors;paint.Fill(Box(0,0,width,height),c.surface,8);
         if(tooltip){paint.Text(text,Box(10,height>26?7.f:0.f,width-20,height>26?height-14:height),12,c.text,false,height>26);return;}
         paint.Clip(Box(4,4,width-8,height-8));
         for(size_t i=0;i<items.size();++i){
-            const auto& item=items[i];auto r=Box(5,ItemTop(i),width-10,ItemHeight(i)-2);
+            const auto& item=items[i];auto r=Box(5,ItemTop(i),width-10,ItemHeight(i)-(item.separatorAfter?6.f:0.f)-2);
             if(r.bottom<4||r.top>height-4)continue;
             if(static_cast<int>(i)==selected||hover==static_cast<int>(i)+1)paint.Fill(r,c.soft,6);
             auto ink=item.enabled?c.text:c.disabled;
@@ -31,9 +40,16 @@ public:
             float x=item.icon.empty()?31.f:57.f;
             if(item.swatch){paint.Fill(Box(11,r.top+(r.bottom-r.top-12)/2,12,12),Hex(item.swatch),3);paint.Stroke(Box(11.5f,r.top+(r.bottom-r.top-11.5f)/2,11,11),theme.Dark()?Hex(0xffffff,.35f):Hex(0x202326,.28f),3,.7f);x=31.f;}
             float right=item.children.empty()?12.f:30.f;
-            paint.Text(item.label,Box(x,r.top+(item.subtitle.empty()?0:1),width-x-right,item.subtitle.empty()?36.f:21.f),12.5f,ink);
-            if(!item.subtitle.empty())paint.Text(item.subtitle,Box(x,r.top+22,width-x-right,15),10.5f,c.secondary);
-            if(!item.detail.empty())paint.Text(item.detail,Box(x,r.top+42,width-x-14,36),11.5f,c.secondary,false,true);
+            if(item.wrapDetails){
+                auto layout=HeaderLayout(item);float y=r.top+8;const float available=width-x-14;
+                paint.Text(item.label,Box(x,y,available,layout.titleHeight),12.5f,ink,false,true);y+=layout.titleHeight;
+                if(layout.subtitleHeight){y+=3;paint.Text(item.subtitle,Box(x,y,available,layout.subtitleHeight),12.f,c.secondary,false,true);y+=layout.subtitleHeight;}
+                if(layout.detailHeight){y+=3;paint.Text(item.detail,Box(x,y,available,layout.detailHeight),11.5f,c.secondary,false,true);y+=layout.detailHeight;}
+                layout.bottomGap=r.bottom+3-y;headerGeometry=layout;
+            }else{
+                paint.Text(item.label,Box(x,r.top+(item.subtitle.empty()?0:1),width-x-right,item.subtitle.empty()?36.f:21.f),12.5f,ink);
+                if(!item.subtitle.empty())paint.Text(item.subtitle,Box(x,r.top+22,width-x-right,15),10.5f,c.secondary);
+            }
             if(!item.children.empty())paint.Icon(L"ChevronRight",Box(width-24,r.top+12,12,12),ink);
             paint.HitArea(static_cast<int>(i)+1,r,item.enabled);
             if(item.separatorAfter)paint.Line(12,r.bottom+3,width-12,r.bottom+3,c.border);
@@ -53,22 +69,24 @@ public:
 bool HasPopup(){return (menu&&menu->hwnd)||(tip&&tip->hwnd);}
 std::vector<std::wstring> PopupLabels(){std::vector<std::wstring> labels;auto p=submenu&&submenu->hwnd?submenu.get():menu.get();if(p&&p->hwnd)for(const auto& i:p->items)labels.push_back(i.label);return labels;}
 float PopupWidth(){auto p=submenu&&submenu->hwnd?submenu.get():menu.get();return p&&p->hwnd?p->width:0;}
+PopupHeaderGeometry PopupHeaderLayout(){return menu&&menu->hwnd?menu->headerGeometry:PopupHeaderGeometry{};}
 bool IsUiPopup(HWND w){return w&&((menu&&menu->hwnd==w)||(submenu&&submenu->hwnd==w)||(tip&&tip->hwnd==w));}
 bool CapturePopupPng(const std::wstring& p){if(submenu&&submenu->hwnd)return submenu->CapturePng(p);if(menu&&menu->hwnd)return menu->CapturePng(p);if(tip&&tip->hwnd)return tip->CapturePng(p);return false;}
 void CloseTooltips(){if(tip)tip->Destroy();}
 void ClosePopups(){static bool closing=false;if(closing)return;closing=true;CloseTooltips();if(submenu)submenu->Destroy();if(menu)menu->Destroy();if(menu)menu->childIndex=-1;closing=false;}
 static void Dimensions(Popup& p,float minimum,HWND owner){
-    float width=std::clamp(minimum,160.f,420.f);p.total=10;float maxWidth=420,maxHeight=0;
+    float width=std::clamp(minimum,160.f,420.f);float maxWidth=420,maxHeight=0;
     for(size_t n=0;n<p.items.size();++n){const auto& i=p.items[n];
         if(i.popupMaxWidth)maxWidth=static_cast<float>(i.popupMaxWidth);if(i.popupMaxHeight)maxHeight=static_cast<float>(i.popupMaxHeight);
         float indent=i.icon.empty()?31.f:57.f;
         width=std::max(width,MeasureText(p.services,i.label,12.5f).width+indent+(i.children.empty()?14.f:32.f));
-        width=std::max(width,MeasureText(p.services,i.subtitle,10.5f).width+indent+14);
-        p.total+=p.ItemHeight(n);
+        width=std::max(width,MeasureText(p.services,i.subtitle,i.wrapDetails?12.f:10.5f).width+indent+14);
+        if(i.wrapDetails)width=std::max(width,MeasureText(p.services,i.detail,11.5f).width+indent+14);
     }
     MONITORINFO mi{sizeof(mi)};GetMonitorInfoW(MonitorFromWindow(owner,MONITOR_DEFAULTTONEAREST),&mi);
     const float scale=WindowDpi(owner)/96.f;
     p.width=std::min({maxWidth,width,(mi.rcWork.right-mi.rcWork.left)/scale-8});
+    p.total=10;for(size_t n=0;n<p.items.size();++n)p.total+=p.ItemHeight(n);
     p.height=std::min({p.total,maxHeight>0?maxHeight:p.total,(mi.rcWork.bottom-mi.rcWork.top)/scale-12});
 }
 static void Position(UiWindowBase& owner,UiWindowBase& popup,D2D1_RECT_F anchor,bool above,bool child=false){
@@ -100,6 +118,10 @@ static Popup* At(POINT p){
     return nullptr;
 }
 void Popup::Mouse(POINT screen){
+    // Capture and popup creation can send WM_MOUSEMOVE for a stationary cursor.
+    // Keep keyboard-opened submenus until the pointer actually moves.
+    if(menu->pointerKnown&&screen.x==menu->lastPointer.x&&screen.y==menu->lastPointer.y)return;
+    menu->lastPointer=screen;menu->pointerKnown=true;
     Popup* over=At(screen);if(!over)return;POINT p=screen;ScreenToClient(over->hwnd,&p);
     int next=0;for(auto& hit:over->paint.hits)if(Contains(hit.rect,p.x/over->Scale(),p.y/over->Scale()))next=hit.id;
     if(over->hover!=next){over->hover=next;over->selected=next-1;over->Invalidate();}
@@ -129,6 +151,7 @@ bool Popup::OnMessage(UINT m,WPARAM w,LPARAM l,LRESULT& result){
 }
 bool PopupKey(UINT key){
     if(!menu||!menu->hwnd)return false;
+    GetCursorPos(&menu->lastPointer);menu->pointerKnown=true;
     Popup* p=submenu&&submenu->hwnd?submenu.get():menu.get();
     if(key==VK_ESCAPE){ClosePopups();ReleaseCapture();return true;}
     if(key==VK_LEFT&&p==submenu.get()){submenu->Destroy();menu->childIndex=-1;return true;}
@@ -138,8 +161,9 @@ bool PopupKey(UINT key){
         p->KeepVisible();p->Invalidate();return true;}
     if(key==VK_RETURN||key==VK_SPACE){p->Choose(p->selected);return true;}return false;
 }
+bool PopupOpenChild(int index){if(!menu||!menu->hwnd||index<0||static_cast<size_t>(index)>=menu->items.size()||!menu->items[index].enabled||menu->items[index].children.empty())return false;menu->selected=index;PopupKey(VK_RIGHT);return submenu&&submenu->hwnd&&menu->childIndex==index;}
 void ShowMenu(UiWindowBase& owner,D2D1_RECT_F anchor,const std::vector<MenuItem>& items,int selected,std::function<void(int)> callback,bool above,bool activate){
-    ClosePopups();menu=std::make_unique<Popup>(owner.services,owner.theme);menu->items=items;menu->selected=selected;menu->activate=activate;menu->callback=std::move(callback);
+    ClosePopups();menu=std::make_unique<Popup>(owner.services,owner.theme);menu->items=items;menu->selected=selected;menu->activate=activate;menu->callback=std::move(callback);GetCursorPos(&menu->lastPointer);menu->pointerKnown=true;
     Dimensions(*menu,anchor.right-anchor.left,owner.hwnd);if(!menu->Create(L"选项",menu->width,menu->height,owner.hwnd,true))return;
     menu->KeepVisible();
     if(activate)SetWindowLongPtrW(menu->hwnd,GWL_EXSTYLE,GetWindowLongPtrW(menu->hwnd,GWL_EXSTYLE)&~WS_EX_NOACTIVATE);

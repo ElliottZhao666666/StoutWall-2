@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Root,[string]$Runtime="")
+param([Parameter(Mandatory=$true)][string]$Root,[string]$Runtime="",[int]$RecordCount=275)
 $ErrorActionPreference='Stop'
 $project=Split-Path $PSScriptRoot -Parent
 if(!$Runtime){$Runtime=Join-Path $project 'build/ui-refinement-20261201/bin'}
@@ -40,7 +40,7 @@ while(!$p.WaitForExit(250)){
     $p.Refresh();$peak=[Math]::Max($peak,$p.PeakWorkingSet64);$private=[Math]::Max($private,$p.PrivateMemorySize64)
     if(((Get-Date)-$started).TotalSeconds -gt 240){throw 'Gallery UI stress exceeded four minutes.'}
 }
-@{peak_working_set_bytes=$peak;max_sampled_private_bytes=$private;elapsed_seconds=((Get-Date)-$started).TotalSeconds;exit_code=$p.ExitCode;record_count=275;rapid_scroll_steps=28} |
+@{peak_working_set_bytes=$peak;max_sampled_private_bytes=$private;elapsed_seconds=((Get-Date)-$started).TotalSeconds;exit_code=$p.ExitCode;record_count=$RecordCount;rapid_scroll_steps=28} |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Root 'ui-memory.json') -Encoding utf8
 if(!(Select-String -LiteralPath (Join-Path $Root 'ui-results.log') -Pattern '^RESULT PASS$' -Quiet)){throw 'Gallery UI stress failed.'}
 Write-Output "GALLERY_UI_PASS peak_working_set_bytes=$peak max_sampled_private_bytes=$private"

@@ -58,6 +58,15 @@ accent system
 appearance 1
 page 1
 wait 2
+tap main 110
+wait 2
+checkrefine sourceoptions
+capture popup source-options
+key popup down
+key popup down
+key popup enter
+ready
+checkrefine customsource
 capture main settings-top
 scroll main 254 400
 wait 8
@@ -192,7 +201,15 @@ click modal 1
 wait 3
 location
 wait 2
+checkrefine libraryform
 capture modal gallery-location
+click modal 202
+wait 2
+checkrefine librarymigration
+capture modal gallery-migration
+click modal 201
+wait 2
+checkrefine libraryform
 check edits 1
 click modal 1
 ios
@@ -240,7 +257,7 @@ if($Wait){
     if(!$process.WaitForExit(300000)){throw 'UI acceptance exceeded five minutes.'}
     Write-Output "UI_ACCEPTANCE_EXIT=$($process.ExitCode)"
     $results=Join-Path $Root 'ui-results.log'
-    if(!(Test-Path -LiteralPath $results) -or !(Select-String -LiteralPath $results -Pattern '^RESULT PASS$' -Quiet)){
+    if($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $results) -or ([IO.File]::ReadAllBytes($results)).Contains([byte]0) -or (Select-String -LiteralPath $results -Pattern '^FAIL ' -Quiet) -or !(Select-String -LiteralPath $results -Pattern '^RESULT PASS$' -Quiet)){
         throw 'UI acceptance did not report RESULT PASS.'
     }
 }

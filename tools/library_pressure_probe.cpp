@@ -41,13 +41,15 @@ int wmain(int argc,wchar_t** argv){try{
     Need(Library_Close()>=0,"close");
     // This probe never applies a desktop wallpaper and never mutates gallery records.
     std::wstring cfg=(root/L"test.cfg").wstring();
-    Need(WritePrivateProfileStringW(L"Gallery",L"dir",gallery.c_str(),cfg.c_str())!=FALSE,"config");
-    WritePrivateProfileStringW(L"General",L"Mode",L"2",cfg.c_str());
-    WritePrivateProfileStringW(L"General",L"AutoSave",L"0",cfg.c_str());
-    // The DLL sees only this owned snapshot, including during extraction.
-    WritePrivateProfileStringW(L"Gallery",L"dir",(root/L"Gallery").c_str(),cfg.c_str());
+    SWP_Config config{};config.cbSize=sizeof(config);Need(SWP_LoadConfig(cfg.c_str(),&config)==0,"config load");
+    config.mode=SWP_GALLERY;config.autoSave=0;config.paused=1;
+    wcscpy_s(config.galleryDir,gallery.c_str());Need(SWP_SaveConfig(cfg.c_str(),&config)==0,"config save");
     stoutwall::ProductBackend backend;stoutwall::ProductSnapshot s;
     std::cout<<"backend_initialize_ms="<<Time([&]{s=backend.Initialize(runtime.wstring(),root.wstring(),cfg,true,nullptr,L"");})<<std::endl;
+    times.clear();for(int i=0;i<24;++i){stoutwall::ProductRequest r;r.action=stoutwall::ProductAction::Next;
+        Need(backend.CloseLibraryIfIdle(0),"cold close");
+        times.push_back(Time([&]{s=backend.Execute(r);}));}
+    Stats("cold_next_UHD_no_desktop",times);
     times.clear();for(int i=0;i<24;++i){stoutwall::ProductRequest r;r.action=stoutwall::ProductAction::Next;
         times.push_back(Time([&]{s=backend.Execute(r);}));}
     Stats("next_UHD_no_desktop",times);

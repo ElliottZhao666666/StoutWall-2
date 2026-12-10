@@ -1,20 +1,29 @@
 #define SW_LIBRARY_BUILD
 #include "LibraryApi.h"
+#include "GalleryMetadataCache.hpp"
 #include "PerformanceTrace.hpp"
+#include "GalleryImage.hpp"
 #include <algorithm>
 #include <array>
 #include <filesystem>
 #include <fstream>
+#include <wincodec.h>
+#include <wrl/client.h>
 #include <string>
 #include <vector>
 #include <stdexcept>
 #include <cstring>
+#include <set>
 namespace fs = std::filesystem;
 namespace {
 HMODULE module = nullptr;
 DWORD owner = 0;
 bool opened = false;
 fs::path root, directory;
+fs::path inspectedDirectory;
+uint64_t inspectedFingerprint=0;
+int32_t inspectedTotal=0;
+std::vector<SWL_DamagedRecord> inspectedDamage;
 std::wstring lastError;
 using FnOpen = int32_t (__stdcall*)(const char*,int32_t);
 using FnVoid = int32_t (__stdcall*)();
@@ -81,6 +90,195 @@ void Bind(const fs::path& runtime) {
         FreeLibrary(failed);
         throw;
     }
+}
+std::string Date(int ordinal,int fav);
+void ReadRecord(const std::string& date,SWL_Record* record);
+const wchar_t* ImageSizeName(int size) {
+    static const wchar_t* names[]={L"4K/UHD",L"1920×1200",L"1920×1080",L"1024×768",L"1080×1920"};
+    return size>=1&&size<=5?names[size-1]:L"未知尺寸";
+}
+std::wstring ImageContext(const fs::path& gallery,const wchar_t* date,int size,int32_t length) {
+    std::wstring context=std::wstring(date)+L"，"+ImageSizeName(size)+L"（资源 "+std::to_wstring(size)+L"），读取返回 "+std::to_wstring(length);
+    for(const auto* ext:{L".DDT",L".EDT"}){
+        std::error_code ec;const auto bytes=fs::file_size(gallery/(std::wstring(L"Image_")+date+ext),ec);
+        context+=std::wstring(L"，")+ext+(ec?L" 缺失或不可读":L" "+std::to_wstring(bytes)+L" 字节");
+    }
+    return context;
+}
+// Walk the complete JPEG container, including every scan and entropy marker.
+// This deliberately does not expand Huffman-coded pixels; relocation still does.
+void CheckJpegStructure(const std::vector<unsigned char>& b) {
+    auto bad=[](){Fail(L"JPEG 结构损坏或截断（标记、段长度、帧、扫描或结束标记不完整）。");};
+    if(b.size()<4||b.size()>64u*1024*1024||b[0]!=0xff||b[1]!=0xd8)bad();
+    size_t p=2;bool frame=false,scan=false,entropy=false;unsigned frameMarker=0,components=0,quant=0,huffman[2]={};
+    unsigned ids[4]={},tables[4]={};unsigned restart=0,nextRestart=0;
+    auto word=[&](size_t at){return static_cast<unsigned>(b[at])*256+b[at+1];};
+    while(p<b.size()){
+        if(b[p++]!=0xff)bad();
+        while(p<b.size()&&b[p]==0xff)++p;
+        if(p>=b.size())bad();
+        const unsigned marker=b[p++];
+        if(marker==0xd9){if(!frame||!scan||!entropy||p!=b.size())bad();return;}
+        if(marker<0xc0||marker==0xd8||(marker>=0xd0&&marker<=0xd7))bad();
+        if(p+2>b.size())bad();
+        const unsigned length=word(p);if(length<2||length>b.size()-p)bad();
+        const size_t end=p+length;
+        if(marker==0xc0||marker==0xc1||marker==0xc2){
+            if(frame||length<11)bad();
+            components=b[p+7];
+            if(components<1||components>4||length!=8+3*components||(b[p+2]!=8&&b[p+2]!=12))bad();
+            const unsigned height=word(p+3),width=word(p+5);
+            if(!width||!height||width>12000||height>12000)Fail(L"JPEG 图片尺寸无效或超出 12000×12000 校验范围。");
+            for(unsigned c=0;c<components;++c){
+                const size_t at=p+8+3*c;ids[c]=b[at];tables[c]=b[at+2];
+                if(!(b[at+1]>>4)||(b[at+1]>>4)>4||!(b[at+1]&15)||(b[at+1]&15)>4||tables[c]>3)bad();
+                for(unsigned j=0;j<c;++j)if(ids[j]==ids[c])bad();
+            }
+            frame=true;frameMarker=marker;
+        }else if(marker==0xdb){
+            size_t at=p+2;if(at==end)bad();
+            while(at<end){const unsigned spec=b[at++],precision=spec>>4,table=spec&15;if(precision>1||table>3)bad();
+                const size_t values=64u*(precision+1);if(values>end-at)bad();
+                for(unsigned i=0;i<64;++i)if(precision?word(at+2*i)==0:b[at+i]==0)bad();
+                at+=values;quant|=1u<<table;}
+        }else if(marker==0xc4){
+            size_t at=p+2;if(at==end)bad();
+            while(at<end){if(end-at<17)bad();const unsigned spec=b[at++],kind=spec>>4,table=spec&15;if(kind>1||table>3)bad();
+                unsigned symbols=0;int available=1;for(unsigned i=0;i<16;++i){available=available*2-b[at+i];if(available<0)bad();symbols+=b[at+i];}
+                at+=16;if(!symbols||symbols>256||symbols>end-at)bad();at+=symbols;huffman[kind]|=1u<<table;}
+        }else if(marker==0xdd){if(length!=4)bad();restart=word(p+2);
+        }else if(marker==0xda){
+            if(!frame||length<6)bad();const unsigned n=b[p+2];if(!n||n>components||length!=6+2*n)bad();
+            const unsigned first=b[end-3],last=b[end-2],high=b[end-1]>>4,low=b[end-1]&15;
+            if(first>last||last>63||high>13||low>13||(high&&high!=low+1))bad();
+            if(frameMarker!=0xc2&&(first!=0||last!=63||high||low))bad();
+            if(frameMarker==0xc2&&((first==0&&last!=0)||(first>0&&n!=1)))bad();
+            unsigned used=0;
+            for(unsigned c=0;c<n;++c){const size_t at=p+3+2*c;unsigned j=0;while(j<components&&ids[j]!=b[at])++j;
+                if(j==components||(used&(1u<<j))||!(quant&(1u<<tables[j])))bad();used|=1u<<j;
+                const unsigned dc=b[at+1]>>4,ac=b[at+1]&15;if(dc>3||ac>3)bad();
+                if(first==0&&high==0&&!(huffman[0]&(1u<<dc)))bad();
+                if(last>0&&!(huffman[1]&(1u<<ac)))bad();
+            }
+            p=end;entropy=false;nextRestart=0;
+            while(p<b.size()){
+                if(b[p]!=0xff){entropy=true;++p;continue;}
+                const size_t mark=p++;while(p<b.size()&&b[p]==0xff)++p;if(p>=b.size())bad();
+                const unsigned code=b[p];
+                if(code==0){if(p!=mark+1)bad();entropy=true;++p;continue;}
+                if(code>=0xd0&&code<=0xd7){if(!restart||code!=0xd0+nextRestart||!entropy)bad();nextRestart=(nextRestart+1)%8;++p;continue;}
+                p=mark;break;
+            }
+            if(!entropy)bad();scan=true;continue;
+        }else if(!((marker>=0xe0&&marker<=0xef)||marker==0xfe)){
+            Fail(L"JPEG 使用不支持或损坏的结构标记（"+std::to_wstring(marker)+L"）。");
+        }
+        p=end;
+    }
+    bad();
+}
+[[noreturn]] void FileFailure(const fs::path& path,DWORD error) {
+    std::wstring reason=(error==ERROR_SHARING_VIOLATION||error==ERROR_LOCK_VIOLATION)?L"文件被其他程序占用或锁定":
+        (error==ERROR_ACCESS_DENIED||error==ERROR_WRITE_PROTECT)?L"目录或文件只读，或没有所需权限":
+        (error==ERROR_FILE_NOT_FOUND||error==ERROR_PATH_NOT_FOUND)?L"文件或目录不存在":L"无法访问图库文件";
+    Fail(reason+L"："+path.wstring()+L"（系统错误 "+std::to_wstring(error)+L"）。",-7);
+}
+void ProbeFile(const fs::path& path,bool writable) {
+    const DWORD attrs=GetFileAttributesW(path.c_str());if(attrs==INVALID_FILE_ATTRIBUTES)FileFailure(path,GetLastError());
+    if(attrs&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT))Fail(L"图库文件不是独立普通文件："+path.wstring(),-7);
+    if(writable&&(attrs&FILE_ATTRIBUTE_READONLY))FileFailure(path,ERROR_WRITE_PROTECT);
+    HANDLE file=CreateFileW(path.c_str(),GENERIC_READ|(writable?GENERIC_WRITE:0),0,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+    if(file==INVALID_HANDLE_VALUE)FileFailure(path,GetLastError());CloseHandle(file);
+}
+void ProbeGallery(const fs::path& path,bool writable,bool allowMissingImages=false) {
+    static_cast<void>(allowMissingImages);
+    const DWORD attrs=GetFileAttributesW(path.c_str());if(attrs==INVALID_FILE_ATTRIBUTES)FileFailure(path,GetLastError());
+    if(!(attrs&FILE_ATTRIBUTE_DIRECTORY))Fail(L"所选图库位置不是文件夹："+path.wstring(),-1);
+    if(attrs&FILE_ATTRIBUTE_REPARSE_POINT)Fail(L"所选图库目录是链接或重解析点，请选择实际目录。",-1);
+    Ansi(path.wstring());
+    HANDLE folder=CreateFileW(path.c_str(),FILE_LIST_DIRECTORY|(writable?FILE_ADD_FILE|FILE_ADD_SUBDIRECTORY:0),
+        FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS,nullptr);
+    if(folder==INVALID_HANDLE_VALUE)FileFailure(path,GetLastError());CloseHandle(folder);
+    const fs::path index=path/L"Stout_WallGallery_Index.DDT";
+    if(GetFileAttributesW(index.c_str())==INVALID_FILE_ATTRIBUTES){const auto error=GetLastError();
+        if(error==ERROR_FILE_NOT_FOUND)Fail(L"所选目录中没有 Stout_WallGallery_Index.DDT 壁纸库索引。",-1);FileFailure(index,error);}
+    ProbeFile(index,writable);
+    for(const auto& entry:fs::directory_iterator(path)){const auto name=entry.path().filename().wstring(),ext=entry.path().extension().wstring();
+        if(_wcsnicmp(name.c_str(),L"Image_",6)==0&&(_wcsicmp(ext.c_str(),L".DDT")==0||_wcsicmp(ext.c_str(),L".EDT")==0))ProbeFile(entry.path(),writable);}
+}
+void WicCheck(HRESULT hr,const wchar_t* message) {
+    if(FAILED(hr)){wchar_t code[16]{};swprintf_s(code,L"0x%08lX",static_cast<unsigned long>(hr));Fail(std::wstring(message)+L"（WIC HRESULT "+code+L"）。");}
+}
+void DecodeForValidation(IWICImagingFactory* factory,const std::vector<unsigned char>& bytes,int sizeIndex,const wchar_t* date) {
+    if(bytes.empty()||bytes.size()>64u*1024*1024)Fail(L"壁纸图片为空或超出校验范围。");
+    Microsoft::WRL::ComPtr<IWICStream> stream;
+    HRESULT hr=factory->CreateStream(&stream);
+    WicCheck(hr,L"无法创建壁纸校验数据流");
+    hr=stream->InitializeFromMemory(const_cast<BYTE*>(bytes.data()),static_cast<DWORD>(bytes.size()));
+    WicCheck(hr,L"壁纸图片数据流无法初始化");
+    Microsoft::WRL::ComPtr<IWICBitmapDecoder> decoder;
+    hr=factory->CreateDecoderFromStream(stream.Get(),nullptr,WICDecodeMetadataCacheOnDemand,&decoder);
+    WicCheck(hr,L"图库中的 JPEG 无法解码");
+    Microsoft::WRL::ComPtr<IWICBitmapFrameDecode> frame;
+    hr=decoder->GetFrame(0,&frame);WicCheck(hr,L"图库中的 JPEG 缺少可读取帧");
+    UINT width=0,height=0;hr=frame->GetSize(&width,&height);WicCheck(hr,L"无法读取图库图片尺寸");
+    if(sizeIndex<1||sizeIndex>5||!width||!height||width>12000||height>12000)
+        Fail(L"图库图片尺寸无效（"+std::wstring(date)+L"，资源 "+std::to_wstring(sizeIndex)+L"，"+std::to_wstring(width)+L"×"+std::to_wstring(height)+L"）。");
+    Microsoft::WRL::ComPtr<IWICFormatConverter> converter;
+    hr=factory->CreateFormatConverter(&converter);WicCheck(hr,L"无法创建图片校验器");
+    WICPixelFormatGUID sourceFormat{};hr=frame->GetPixelFormat(&sourceFormat);WicCheck(hr,L"无法读取图库图片像素格式");
+    BOOL canConvert=FALSE;hr=converter->CanConvert(sourceFormat,GUID_WICPixelFormat32bppBGRA,&canConvert);
+    WicCheck(hr,L"图片像素格式无法校验");if(!canConvert)Fail(L"图片像素格式不能转换到 BGRA。");
+    hr=converter->Initialize(frame.Get(),GUID_WICPixelFormat32bppBGRA,WICBitmapDitherTypeNone,nullptr,0,WICBitmapPaletteTypeCustom);
+    WicCheck(hr,L"图库图片像素无法解码");
+    const UINT stride=width*4;std::vector<BYTE> pixels(static_cast<size_t>(stride)*height);
+    hr=converter->CopyPixels(nullptr,stride,static_cast<UINT>(pixels.size()),pixels.data());
+    WicCheck(hr,L"图库图片包含无法解码的像素数据");
+}
+void VerifyOpenedGallery(const fs::path& gallery,bool fullDecode,std::vector<SWL_DamagedRecord>* damaged=nullptr) {
+    const int32_t count=apiCount(0);Check(count,L"读取待检查图库索引");
+    HRESULT com=fullDecode?CoInitializeEx(nullptr,COINIT_MULTITHREADED):S_FALSE;
+    if(FAILED(com)&&com!=RPC_E_CHANGED_MODE)Fail(L"初始化图片校验组件失败。");
+    const bool uninitialize=fullDecode&&SUCCEEDED(com);
+    Microsoft::WRL::ComPtr<IWICImagingFactory> factory;
+    HRESULT hr=fullDecode?CoCreateInstance(CLSID_WICImagingFactory,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&factory)):S_OK;
+    if(FAILED(hr)){if(uninitialize)CoUninitialize();Fail(L"无法初始化 Windows 图片校验组件。");}
+    try {
+        struct Item {SWL_Record record;uintmax_t edtBytes;};
+        std::vector<Item> items;std::set<std::string> dates;
+        for(int32_t i=1;i<=count;++i){
+            const std::string date=Date(i,0);SWL_Record record{};
+            if(date.size()!=8||date.find_first_not_of("0123456789")!=std::string::npos||!dates.insert(date).second)Fail(L"图库索引包含无效或重复日期："+Wide(date));
+            try{ReadRecord(date,&record);}catch(const Failure& e){Fail(e.text+L"（日期 "+Wide(date)+L"）。",e.code);}
+            for(const auto* ext:{L".DDT",L".EDT"}){const auto path=gallery/(std::wstring(L"Image_")+record.date+ext);
+                const DWORD attrs=GetFileAttributesW(path.c_str());if(attrs==INVALID_FILE_ATTRIBUTES&&!damaged)FileFailure(path,GetLastError());}
+            std::error_code sizeError;const auto edtBytes=fs::file_size(gallery/(std::wstring(L"Image_")+record.date+L".EDT"),sizeError);
+            items.push_back({record,edtBytes});
+        }
+        // Small/truncated containers are cheap to inspect first. Every image
+        // is still checked; no minimum-size heuristic decides validity.
+        if(!fullDecode)std::stable_sort(items.begin(),items.end(),[](const Item& a,const Item& b){return a.edtBytes<b.edtBytes;});
+        for(const auto& item:items){const auto& record=item.record;
+            SWL_DamagedRecord finding{};wcscpy_s(finding.date,record.date);
+            for(int size=1;size<=5;++size){
+                std::vector<unsigned char> bytes;int32_t length=stoutwall::ReadGalleryImage(record.date,size,bytes);
+                try{
+                    if(length<=0)Fail(L"读取壁纸资源失败（gallery.dll 返回 "+std::to_wstring(length)+L"）。",length<0?length:-100);
+                    CheckJpegStructure(bytes);
+                    if(fullDecode)DecodeForValidation(factory.Get(),bytes,size,record.date);
+                }catch(const Failure& e){if(!damaged)Fail(e.text+L"\n"+ImageContext(gallery,record.date,size,length),e.code);finding.sizeMask|=1u<<(size-1);}
+            }
+            if(finding.sizeMask)damaged->push_back(finding);
+        }
+    } catch (...) {factory.Reset();if(uninitialize)CoUninitialize();throw;}
+    factory.Reset();
+    if(uninitialize)CoUninitialize();
+}
+bool ContainsPath(const fs::path& parent,const fs::path& child) {
+    auto p=parent.lexically_normal().wstring(),c=child.lexically_normal().wstring();
+    if(p.empty()||c.size()<=p.size())return false;
+    if(p.back()!=L'\\')p.push_back(L'\\');
+    return c.size()>=p.size()&&_wcsnicmp(c.c_str(),p.c_str(),p.size())==0;
 }
 std::string Date(int ordinal,int fav) {
     stoutwall::PerformanceTrace trace("metadata_api_date");char b[32]{}; Check(apiDate(ordinal,fav,b,32),L"枚举壁纸"); return b;
@@ -181,6 +379,103 @@ SWL_API int32_t __stdcall Library_ImportW(const SWL_Record* r,const wchar_t* con
 });}
 SWL_API int32_t __stdcall Library_Delete(const wchar_t* d){return Guard([&]()->int32_t{Thread();auto a=Ansi(d?d:L"");int rc=apiDelete(a.c_str());Check(rc,L"删除壁纸");return rc;});}
 SWL_API int32_t __stdcall Library_Check(const wchar_t* d,int32_t md5){return Guard([&]()->int32_t{Thread();auto a=Ansi(d?d:L"");int rc=apiCheck(a.c_str(),md5);Check(rc,L"壁纸完整性校验");return rc;});}
+SWL_API int32_t __stdcall Library_GetDamage(int32_t ordinal,SWL_DamagedRecord* record){return Guard([&]()->int32_t{
+    Thread();if(!record||ordinal<0||static_cast<size_t>(ordinal)>=inspectedDamage.size())Fail(L"损坏记录序号无效。",-1);
+    *record=inspectedDamage[static_cast<size_t>(ordinal)];return 0;
+});}
+SWL_API int32_t __stdcall Library_InspectW(const wchar_t* candidate,int32_t* total){return Guard([&]()->int32_t{
+    Thread();inspectedDirectory.clear();inspectedDamage.clear();inspectedFingerprint=0;inspectedTotal=0;
+    if(!candidate||!*candidate||!total)Fail(L"未指定待检查图库。",-1);
+    const fs::path target=fs::absolute(candidate).lexically_normal(),old=directory;
+    if(_wcsicmp(target.c_str(),old.c_str())==0||ContainsPath(target,old)||ContainsPath(old,target))Fail(L"目标图库不可与当前图库重叠。",-1);
+    ProbeGallery(target,false,true);uint64_t before=0;
+    if(!stoutwall::GalleryFingerprint(target,before))Fail(L"无法读取目标图库指纹。",-7);
+    Check(apiClose(),L"暂停当前图库");opened=false;
+    try {
+        const auto path=Ansi(target.wstring());Check(apiOpen(path.c_str(),1),L"只读检查目标图库");opened=true;
+        *total=apiCount(0);Check(*total,L"读取目标图库数量");
+        VerifyOpenedGallery(target,true,&inspectedDamage);
+        Check(apiClose(),L"关闭检查会话");opened=false;uint64_t after=0;
+        if(!stoutwall::GalleryFingerprint(target,after)||after!=before)Fail(L"检查期间目标图库发生变化，请重新检查。",-7);
+        const auto previous=Ansi(old.wstring());Check(apiOpen(previous.c_str(),0),L"恢复原图库会话");opened=true;directory=old;
+        inspectedDirectory=target;inspectedFingerprint=after;inspectedTotal=*total;return static_cast<int32_t>(inspectedDamage.size());
+    } catch(...) {
+        if(opened){apiClose();opened=false;}const auto previous=Ansi(old.wstring());opened=apiOpen(previous.c_str(),0)>=0;directory=old;
+        if(!opened)Fail(L"目标图库检查失败，且无法恢复原图库会话。",-7);throw;
+    }
+});}
+SWL_API int32_t __stdcall Library_SwitchConfirmedW(const wchar_t* candidate,int32_t deleteDamaged){return Guard([&]()->int32_t{
+    Thread();if(!candidate||!*candidate)Fail(L"未指定目标图库。",-1);
+    const fs::path target=fs::absolute(candidate).lexically_normal(),old=directory;
+    uint64_t fingerprint=0;
+    if(inspectedDirectory!=target||!inspectedFingerprint||!stoutwall::GalleryFingerprint(target,fingerprint)||fingerprint!=inspectedFingerprint)
+        Fail(L"目标图库已变化或尚未完成检查，请重新检查。",-7);
+    if(!inspectedDamage.empty()&&!deleteDamaged)Fail(L"目标图库包含损坏记录，需要明确确认删除。",-7);
+    if(inspectedTotal-static_cast<int32_t>(inspectedDamage.size())<2)Fail(L"删除损坏记录后有效壁纸不足 2 张，无法切换至此图库。",-7);
+    ProbeGallery(target,true);Check(apiClose(),L"暂停原图库");opened=false;
+    bool mutated=false;
+    try {
+        const auto path=Ansi(target.wstring());Check(apiOpen(path.c_str(),inspectedDamage.empty()?1:0),L"打开已确认图库");opened=true;
+        const int32_t count=apiCount(0);Check(count,L"读取目标图库数量");
+        if(count-static_cast<int32_t>(inspectedDamage.size())<2)Fail(L"删除损坏记录后有效壁纸不足 2 张，无法切换至此图库。",-7);
+        for(const auto& item:inspectedDamage){const auto date=Ansi(item.date);mutated=true;Check(apiDelete(date.c_str()),(L"删除损坏记录 "+std::wstring(item.date)).c_str());Check(apiCleanup(date.c_str()),(L"清理孤立资源 "+std::wstring(item.date)).c_str());}
+        std::vector<SWL_DamagedRecord> remaining;if(mutated)VerifyOpenedGallery(target,true,&remaining);
+        if(!remaining.empty()||apiCount(0)<2)Fail(L"删除后图库复核未通过，切换已中止。",-7);
+        Check(apiClose(),L"关闭复核会话");opened=false;
+        Check(apiOpen(path.c_str(),0),L"绑定新图库");opened=true;directory=target;
+        inspectedDirectory.clear();inspectedFingerprint=0;inspectedDamage.clear();return 0;
+    } catch(const Failure& failure) {
+        if(opened){apiClose();opened=false;}const auto previous=Ansi(old.wstring());opened=apiOpen(previous.c_str(),0)>=0;directory=old;
+        if(!opened)Fail(L"切换失败且原图库会话恢复失败。目标库可能已删除部分记录。",-7);
+        Fail(failure.text+(mutated?L"\n目标库已删除部分记录；原图库会话已恢复。":L"\n原图库会话已恢复。"),failure.code);
+    } catch(...) {
+        if(opened){apiClose();opened=false;}const auto previous=Ansi(old.wstring());opened=apiOpen(previous.c_str(),0)>=0;directory=old;
+        Fail(L"切换异常；目标库可能已部分修改，原图库恢复状态："+std::wstring(opened?L"成功":L"失败"),-7);
+    }
+});}
+SWL_API int32_t __stdcall Library_ValidateW(const wchar_t* candidate){return Guard([&]()->int32_t{
+    Thread();if(!candidate||!*candidate)Fail(L"请指定已有壁纸库目录。",-1);
+    fs::path target=fs::absolute(candidate).lexically_normal(),old=directory.lexically_normal();
+    if(_wcsicmp(target.c_str(),old.c_str())==0)Fail(L"所选目录已经是当前壁纸库。",-1);
+    std::error_code identityError;if(fs::equivalent(target,old,identityError))Fail(L"所选目录已经是当前壁纸库。",-1);
+    ProbeGallery(target,true);
+    Check(apiClose(),L"暂停当前壁纸库");opened=false;
+    try{
+        // This target must already be a valid library; never ask the legacy DLL to initialize or repair user data during inspection.
+        auto path=Ansi(target.wstring());Check(apiOpen(path.c_str(),1),L"只读打开待检查壁纸库");opened=true;
+        VerifyOpenedGallery(target,false);Check(apiClose(),L"关闭待检查壁纸库");opened=false;
+        auto previous=Ansi(old.wstring());Check(apiOpen(previous.c_str(),0),L"恢复当前壁纸库");opened=true;directory=old;return 0;
+    }catch(...){if(opened){apiClose();opened=false;}auto previous=Ansi(old.wstring());opened=apiOpen(previous.c_str(),0)==0;directory=old;if(!opened)Fail(L"图库检查失败，且无法恢复原壁纸库会话。",-7);throw;}
+});}
+SWL_API int32_t __stdcall Library_ValidateRelocationW(const wchar_t* destination){return Guard([&]()->int32_t{
+    Thread();if(!destination||!*destination)Fail(L"请指定迁移后的壁纸库目录。",-1);
+    fs::path dest=fs::absolute(destination).lexically_normal(),old=directory.lexically_normal();
+    if(dest==old||dest==dest.root_path()||ContainsPath(old,dest)||ContainsPath(dest,old))Fail(L"迁移位置不能与当前壁纸库重叠。",-1);
+    const fs::path index=L"Stout_WallGallery_Index.DDT";
+    if(!fs::is_regular_file(old/index))Fail(L"当前壁纸库索引不存在。",-8);
+    std::error_code ec;const auto status=fs::status(dest,ec);
+    if(!ec&&fs::exists(status)&&!fs::is_directory(status))Fail(L"迁移目标不是文件夹。",-8);
+    ec.clear();if(fs::exists(dest/index,ec))Fail(L"目标位置已经包含壁纸库，请选择新位置。",-8);
+    if(ec&&ec!=std::errc::no_such_file_or_directory)Fail(L"无法检查迁移目标位置。",-7);
+    if(fs::is_directory(dest))for(const auto& entry:fs::directory_iterator(old)){
+        if(!entry.is_regular_file())continue;
+        if(fs::exists(fs::symlink_status(dest/entry.path().filename())))Fail(L"目标位置存在同名文件，请选择空位置。",-8);
+    }
+    return 0;
+});}
+SWL_API int32_t __stdcall Library_SwitchW(const wchar_t* candidate){return Guard([&]()->int32_t{
+    Thread();if(!candidate||!*candidate)Fail(L"请指定已有壁纸库目录。",-1);
+    fs::path target=fs::absolute(candidate).lexically_normal(),old=directory.lexically_normal();
+    if(_wcsicmp(target.c_str(),old.c_str())==0)Fail(L"所选目录已经是当前壁纸库。",-1);
+    std::error_code identityError;if(fs::equivalent(target,old,identityError))Fail(L"所选目录已经是当前壁纸库。",-1);
+    ProbeGallery(target,true);
+    Check(apiClose(),L"关闭原壁纸库");opened=false;
+    try{
+        auto path=Ansi(target.wstring());Check(apiOpen(path.c_str(),1),L"只读打开待切换壁纸库");opened=true;
+        VerifyOpenedGallery(target,false);Check(apiClose(),L"关闭待切换壁纸库");opened=false;
+        Check(apiOpen(path.c_str(),0),L"重新打开新壁纸库");opened=true;directory=target;return 0;
+    }catch(...){if(opened){apiClose();opened=false;}auto previous=Ansi(old.wstring());opened=apiOpen(previous.c_str(),0)==0;directory=old;if(!opened)Fail(L"切换壁纸库失败，且无法恢复原壁纸库会话。",-7);throw;}
+});}
 SWL_API int32_t __stdcall Library_RelocateW(const wchar_t* destination){return Guard([&]()->int32_t{
     Thread();if(!destination||!*destination) Fail(L"请指定壁纸库目录。",-1);
     fs::path dest=fs::absolute(destination).lexically_normal(),old=directory.lexically_normal();
@@ -194,47 +489,29 @@ SWL_API int32_t __stdcall Library_RelocateW(const wchar_t* destination){return G
         if (parent == ancestor) break;
         ancestor = parent;
     }
+    if(fs::exists(dest/L"Stout_WallGallery_Index.DDT"))Fail(L"目标位置已经包含壁纸库，请选择新位置。",-8);
     fs::path staging;
     std::vector<fs::path> published;
     Check(apiClose(),L"关闭原壁纸库");opened=false;
     try {
-        bool useExisting=false;auto target=Ansi(dest.wstring());
-        if(fs::exists(dest/L"Stout_WallGallery_Index.DDT")&&apiOpen(target.c_str(),1)==0){
-            opened=true;
-            useExisting=true;int n=apiCount(0);if(n<0) useExisting=false;
-            for(int i=1;useExisting&&i<=n;++i){auto d=Date(i,0);if(apiCheck(d.c_str(),0)<0) useExisting=false;}
-            Check(apiClose(),L"关闭待检查壁纸库");opened=false;
+        fs::create_directories(dest);
+        std::vector<fs::path> files;const fs::path index=L"Stout_WallGallery_Index.DDT";
+        for(const auto& e:fs::directory_iterator(old)){
+            if(!e.is_regular_file())continue;const auto name=e.path().filename();
+            if(_wcsicmp(name.c_str(),index.c_str())==0)continue;
+            if(fs::exists(fs::symlink_status(dest/name)))Fail(L"目标位置存在同名文件，请选择空目录。",-8);
+            files.push_back(name);
         }
-        if(!useExisting){
-            fs::create_directories(dest);
-            // An incomplete destination is preserved; never overwrite arbitrary existing data.
-            std::vector<fs::path> files;
-            const fs::path index = L"Stout_WallGallery_Index.DDT";
-            for (const auto& e : fs::directory_iterator(old)) {
-                if (!e.is_regular_file()) continue;
-                const auto name = e.path().filename();
-                if (fs::exists(fs::symlink_status(dest / name)))
-                    Fail(L"目标含不完整图库或同名文件，请先选择空目录。",-8);
-                if (_wcsicmp(name.c_str(), index.c_str()) != 0) files.push_back(name);
-            }
-            files.push_back(index);
-            published.reserve(files.size());
-            auto candidate = dest / (L".stoutwall-migrate-" + std::to_wstring(GetCurrentProcessId()) +
-                                     L"-" + std::to_wstring(GetTickCount64()));
-            if (!fs::create_directory(candidate)) Fail(L"目标已有同名迁移暂存目录。",-8);
-            staging = std::move(candidate);
-            for (const auto& name : files) fs::copy_file(old / name, staging / name);
-            for (const auto& name : files) {
-                auto path = dest / name;
-                if (!MoveFileExW((staging / name).c_str(), path.c_str(), MOVEFILE_WRITE_THROUGH))
-                    Fail(L"无法将暂存文件移入目标图库（系统错误 " + std::to_wstring(GetLastError()) + L"）。",-7);
-                published.push_back(std::move(path));
-            }
-            fs::remove(staging);
-            staging.clear();
-        }
-        Check(apiOpen(target.c_str(),0),L"打开新壁纸库");opened=true;
-        int n=apiCount(0);Check(n,L"检查新图库");for(int i=1;i<=n;++i){auto d=Date(i,0);Check(apiCheck(d.c_str(),0),L"检查迁移图片");}
+        if(!fs::exists(old/index))Fail(L"原壁纸库索引不存在。",-8);
+        files.push_back(index);published.reserve(files.size());
+        auto candidate=dest/(L".stoutwall-migrate-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64()));
+        if(!fs::create_directory(candidate))Fail(L"目标已有同名迁移暂存目录。",-8);
+        staging=std::move(candidate);
+        for(const auto& name:files)fs::copy_file(old/name,staging/name);
+        for(const auto& name:files){auto path=dest/name;if(!MoveFileExW((staging/name).c_str(),path.c_str(),MOVEFILE_WRITE_THROUGH))Fail(L"无法将暂存文件移入目标图库（系统错误 "+std::to_wstring(GetLastError())+L"）。",-7);published.push_back(std::move(path));}
+        fs::remove(staging);staging.clear();
+        ProbeGallery(dest,true);
+        auto target=Ansi(dest.wstring());Check(apiOpen(target.c_str(),0),L"打开迁移后的壁纸库");opened=true;VerifyOpenedGallery(dest,true);
         directory=dest;return 0;
     } catch (...) {
         if (opened) apiClose();
@@ -253,6 +530,19 @@ SWL_API int32_t __stdcall Library_RelocateW(const wchar_t* destination){return G
         if (cleanupError) Fail(L"迁移失败，且无法清理目标位置的复制文件。",-7);
         throw;
     }
+});}
+SWL_API int32_t __stdcall Library_RemoveW(const wchar_t* candidate){return Guard([&]()->int32_t{
+    Thread(false);if(!candidate||!*candidate)Fail(L"未指定待清理的旧壁纸库。",-1);
+    const fs::path target=fs::absolute(candidate).lexically_normal();
+    if(target==target.root_path()||target==root.lexically_normal()||target==directory.lexically_normal()||
+       ContainsPath(target,root)||ContainsPath(target,directory)||ContainsPath(directory,target))
+        Fail(L"拒绝清理与程序目录或当前壁纸库重叠的位置。",-1);
+    const auto status=fs::symlink_status(target);
+    if(fs::is_symlink(status)||!fs::is_directory(status)||!fs::is_regular_file(target/L"Stout_WallGallery_Index.DDT"))
+        Fail(L"待清理位置不是独立、有效的旧壁纸库。",-8);
+    std::error_code ec;fs::remove_all(target,ec);
+    if(ec)Fail(L"无法完整删除旧壁纸库（系统错误 "+std::to_wstring(ec.value())+L"）。",-7);
+    return 0;
 });}
 SWL_API uint64_t __stdcall Library_Bytes(){uint64_t total=0;Guard([&]()->int32_t{Thread();for(const auto& e:fs::directory_iterator(directory))if(e.is_regular_file())total+=e.file_size();return 0;});return total;}
 SWL_API int32_t __stdcall Library_LastErrorW(wchar_t* b,int32_t n){int32_t need=static_cast<int32_t>(lastError.size()+1);if(b&&n>=need)memcpy(b,lastError.c_str(),static_cast<size_t>(need)*sizeof(wchar_t));return need;}

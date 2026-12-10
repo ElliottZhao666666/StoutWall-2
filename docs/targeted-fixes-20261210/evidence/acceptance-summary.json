@@ -1,0 +1,21 @@
+{
+  "core": {
+    "passed": 149,
+    "failed": 0,
+    "screenshots": 42,
+    "limits": [
+      "LIMIT fixed_dip_geometry dpi=192 wanted=1120x1240 work=1920x1020 actual=1120x1102"
+    ]
+  },
+  "refinement": {
+    "passed": 87,
+    "failed": 0,
+    "screenshots": 27,
+    "limits": []
+  },
+  "damaged_dialog": {
+    "passed": true,
+    "default_cancel_focus": true,
+    "screenshot": "images/damaged-library-confirm.png"
+  }
+}

@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <d2d1.h>
 #include <string>
+#include <functional>
 namespace stoutwall::ui {
 enum class AccentSource { SystemAccent, FallbackDefault, WallpaperDynamic };
 struct ThemeColorProvider {
@@ -24,7 +25,8 @@ void ApplyAccent(Palette& colors,D2D1_COLOR_F accent,bool dark) noexcept;
 class UiTheme {
 public:
     void Load(const std::wstring& path);
-    void Save() const;
+    DWORD Save() const;
+    std::function<void(DWORD)> saveError;
     void Refresh();
     bool SupportsSystem() const noexcept {return supportsSystem_;}
     bool Dark() const noexcept {return dark_;}

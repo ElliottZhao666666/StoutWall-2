@@ -3,6 +3,7 @@
 #include "PlatformApi.h"
 #include "ThemeName.hpp"
 #include "PerformanceTrace.hpp"
+#include "ConfigStorage.hpp"
 #include <windows.h>
 #include <objbase.h>
 #include <shellapi.h>
@@ -35,67 +36,26 @@ NativeDesktopWallpaper : public IUnknown {
 #ifndef STOUTWALL_STATIC_LINK
 #pragma comment(linker, "/EXPORT:SWP_LoadConfig=_SWP_LoadConfig@8")
 #pragma comment(linker, "/EXPORT:SWP_SaveConfig=_SWP_SaveConfig@8")
+#pragma comment(linker, "/EXPORT:SWP_ReadAutoRunPreference=_SWP_ReadAutoRunPreference@8")
+#pragma comment(linker, "/EXPORT:SWP_WriteAutoRunPreference=_SWP_WriteAutoRunPreference@8")
 #pragma comment(linker, "/EXPORT:SWP_GetChangeInterval=_SWP_GetChangeInterval@16")
 #pragma comment(linker, "/EXPORT:SWP_SetWallpaper=_SWP_SetWallpaper@4")
 #pragma comment(linker, "/EXPORT:SWP_CopyFile=_SWP_CopyFile@16")
 #pragma comment(linker, "/EXPORT:SWP_RevealFile=_SWP_RevealFile@4")
 #pragma comment(linker, "/EXPORT:SWP_ExtractArchive=_SWP_ExtractArchive@24")
 #pragma comment(linker, "/EXPORT:SWP_CreateArchive=_SWP_CreateArchive@24")
+#pragma comment(linker, "/EXPORT:SWP_CreateGalleryArchive=_SWP_CreateGalleryArchive@20")
 #pragma comment(linker, "/EXPORT:SWP_ExportTheme=_SWP_ExportTheme@28")
 #endif
 namespace fs=std::filesystem;
 namespace {
 DWORD LastError(){DWORD e=GetLastError();return e?e:ERROR_GEN_FAILURE;}
-std::wstring Lower(std::wstring s){std::transform(s.begin(),s.end(),s.begin(),[](wchar_t c){return static_cast<wchar_t>(towlower(c));});return s;}
-std::wstring Trim(std::wstring s){size_t a=s.find_first_not_of(L" \t\r\n");if(a==s.npos)return L"";return s.substr(a,s.find_last_not_of(L" \t\r\n")-a+1);}
-bool Put(wchar_t*d,size_t cap,const std::wstring&s){if(!d||s.size()>=cap)return false;std::copy(s.begin(),s.end(),d);d[s.size()]=0;return true;}
 bool ValidStruct(DWORD n,DWORD size){return n>=size;}
 bool Cancel(HANDLE h){return h&&WaitForSingleObject(h,0)==WAIT_OBJECT_0;}
 DWORD Timeout(const SWP_Options*o,DWORD fallback){return !o||!o->timeoutMs?fallback:std::min<DWORD>(o->timeoutMs,3600000);}
 bool Absolute(const wchar_t*p){return p&&*p&&fs::path(p).is_absolute();}
 std::wstring Full(const wchar_t*p){return fs::absolute(fs::path(p)).lexically_normal().wstring();}
 bool ReadWide(const std::wstring&p,std::wstring&out){std::ifstream f(fs::path(p),std::ios::binary);if(!f)return false;std::string b((std::istreambuf_iterator<char>(f)),{});if(b.size()>16*1024*1024)return false;UINT cp=CP_UTF8;size_t off=0;if(b.size()>=2&&(unsigned char)b[0]==0xff&&(unsigned char)b[1]==0xfe){out.resize((b.size()-2)/2);memcpy(out.data(),b.data()+2,out.size()*2);return true;}if(b.size()>=3&&(unsigned char)b[0]==0xef&&(unsigned char)b[1]==0xbb&&(unsigned char)b[2]==0xbf)off=3;int n=MultiByteToWideChar(cp,MB_ERR_INVALID_CHARS,b.data()+off,static_cast<int>(b.size()-off),nullptr,0);if(!n&&b.size()>off)n=MultiByteToWideChar(CP_ACP,0,b.data()+off,static_cast<int>(b.size()-off),nullptr,0),cp=CP_ACP;if(!n&&b.size()>off)return false;out.resize(n);return !n||MultiByteToWideChar(cp,cp==CP_UTF8?MB_ERR_INVALID_CHARS:0,b.data()+off,static_cast<int>(b.size()-off),out.data(),n)==n;}
-bool WriteWideAtomic(const std::wstring&p,const std::wstring&text){
- int n=WideCharToMultiByte(CP_UTF8,0,text.data(),static_cast<int>(text.size()),nullptr,0,nullptr,nullptr);
- if(n<0)return false;
- std::string bytes(static_cast<size_t>(n),0);
- if(n&&WideCharToMultiByte(CP_UTF8,0,text.data(),static_cast<int>(text.size()),bytes.data(),n,nullptr,nullptr)!=n)return false;
- std::wstring temp=p+L".swp-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64())+L".tmp";
- HANDLE f=CreateFileW(temp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
- if(f==INVALID_HANDLE_VALUE)return false;
- const unsigned char bom[]={0xef,0xbb,0xbf};
- DWORD wrote=0;
- bool ok=WriteFile(f,bom,3,&wrote,nullptr)&&wrote==3;
- size_t off=0;
- while(ok&&off<bytes.size()){
-  DWORD chunk=static_cast<DWORD>(std::min<size_t>(bytes.size()-off,1u<<20));
-  if(!WriteFile(f,bytes.data()+off,chunk,&wrote,nullptr)||!wrote){ok=false;break;}
-  off+=wrote;
- }
- if(ok)ok=FlushFileBuffers(f)!=FALSE;
- DWORD e=ok?0:LastError();
- CloseHandle(f);
- if(ok){
-  for(int attempt=0;;++attempt){
-   if(MoveFileExW(temp.c_str(),p.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))break;
-   e=LastError();
-   if(attempt>=5&&(e!=ERROR_ACCESS_DENIED&&e!=ERROR_SHARING_VIOLATION&&e!=ERROR_LOCK_VIOLATION)){ok=false;break;}
-   if(attempt>=5){ok=false;break;}
-   Sleep(25*(attempt+1));
-  }
- }
- if(!ok){DeleteFileW(temp.c_str());SetLastError(e?e:ERROR_GEN_FAILURE);}
- return ok;
-}
-struct Ini{std::vector<std::wstring>lines;std::wstring section;
- bool load(const std::wstring&p){std::wstring text;if(!ReadWide(p,text))return false;size_t b=0;while(b<text.size()){size_t e=text.find_first_of(L"\r\n",b);lines.push_back(text.substr(b,e==text.npos?text.size()-b:e-b));if(e==text.npos)break;b=e+1;if(text[e]==L'\r'&&b<text.size()&&text[b]==L'\n')++b;}return true;}
- void set(const wchar_t*sec,const wchar_t*key,const std::wstring&value){std::wstring target=Lower(sec);size_t begin=lines.size(),end=lines.size();std::wstring current;for(size_t i=0;i<lines.size();++i){std::wstring t=Trim(lines[i]);if(t.size()>2&&t.front()==L'['&&t.back()==L']'){current=Lower(Trim(t.substr(1,t.size()-2)));if(current==target){if(begin==lines.size())begin=i+1;}else if(begin!=lines.size()&&end==lines.size()){end=i;break;}}}if(begin==lines.size()){if(!lines.empty()&&!lines.back().empty())lines.emplace_back();lines.push_back(L"["+std::wstring(sec)+L"]");begin=lines.size();end=begin;}else if(end==lines.size())end=lines.size();for(size_t i=begin;i<end;++i){std::wstring t=Trim(lines[i]);size_t eq=t.find(L'=');if(eq!=t.npos&&Lower(Trim(t.substr(0,eq)))==Lower(key)){lines[i]=std::wstring(key)+L"="+value;return;}}lines.insert(lines.begin()+static_cast<std::ptrdiff_t>(end),std::wstring(key)+L"="+value);}
- std::wstring get(const wchar_t*sec,const wchar_t*key,const wchar_t*def)const{std::wstring target=Lower(sec),current;for(const auto&line:lines){std::wstring t=Trim(line);if(t.size()>2&&t.front()==L'['&&t.back()==L']'){current=Lower(Trim(t.substr(1,t.size()-2)));continue;}if(current!=target)continue;size_t eq=t.find(L'=');if(eq!=t.npos&&Lower(Trim(t.substr(0,eq)))==Lower(key))return Trim(t.substr(eq+1));}return def;}
- std::wstring serialize()const{std::wstring s;for(auto&l:lines)s+=l+L"\r\n";return s;}};
-DWORD Num(const Ini&i,const wchar_t*s,const wchar_t*k,DWORD def){std::wstring v=i.get(s,k,L"");if(v.empty())return def;try{size_t n=0;unsigned long x=std::stoul(v,&n);return n==v.size()&&x<=0xfffffffful?static_cast<DWORD>(x):def;}catch(...){return def;}}
-void ApplyDefaults(SWP_Config&c){c.mode=SWP_DAILY;c.changeFreq=3;c.changeRandom=0;c.autoSave=1;c.first=1;c.source=2;c.paused=0;c.renderPoint=1;SYSTEMTIME t{};GetLocalTime(&t);swprintf_s(c.galleryCurrent,L"%04u%02u%02u",t.wYear,t.wMonth,t.wDay);}
-void LoadFields(const Ini&i,SWP_Config&c){c.mode=Num(i,L"General",L"Mode",1);c.changeFreq=Num(i,L"General",L"ChangeFreq",3);c.changeRandom=Num(i,L"General",L"ChangeRandom",0);c.autoSave=Num(i,L"General",L"AutoSave",1);c.first=Num(i,L"General",L"First",1);c.source=Num(i,L"General",L"source",2);Put(c.galleryDir,_countof(c.galleryDir),i.get(L"Gallery",L"dir",L""));Put(c.galleryCurrent,_countof(c.galleryCurrent),i.get(L"Gallery",L"current",L""));c.paused=Num(i,L"Gallery",L"pause",0);c.renderPoint=Num(i,L"Gallery",L"renderpoint",1);Put(c.currentWall.enddate,_countof(c.currentWall.enddate),i.get(L"CurrentWall",L"enddate",L""));Put(c.currentWall.title,_countof(c.currentWall.title),i.get(L"CurrentWall",L"title",L""));Put(c.currentWall.description,_countof(c.currentWall.description),i.get(L"CurrentWall",L"description",L""));Put(c.currentWall.author,_countof(c.currentWall.author),i.get(L"CurrentWall",L"author",L""));Put(c.currentWall.copyrightlink,_countof(c.currentWall.copyrightlink),i.get(L"CurrentWall",L"copyrightlink",L""));c.currentWall.favorite=Num(i,L"CurrentWall",L"favorite",0);c.currentWall.size=Num(i,L"CurrentWall",L"size",0);}
-void SaveFields(Ini&i,const SWP_Config&c){auto set=[&](const wchar_t*s,const wchar_t*k,DWORD n){i.set(s,k,std::to_wstring(n));};set(L"General",L"Mode",c.mode);set(L"General",L"ChangeFreq",c.changeFreq);set(L"General",L"ChangeRandom",c.changeRandom);set(L"General",L"AutoSave",c.autoSave);set(L"General",L"First",c.first);set(L"General",L"source",c.source);i.set(L"Gallery",L"dir",c.galleryDir);i.set(L"Gallery",L"current",c.galleryCurrent);set(L"Gallery",L"pause",c.paused);set(L"Gallery",L"renderpoint",c.renderPoint);i.set(L"CurrentWall",L"enddate",c.currentWall.enddate);i.set(L"CurrentWall",L"title",c.currentWall.title);i.set(L"CurrentWall",L"description",c.currentWall.description);i.set(L"CurrentWall",L"author",c.currentWall.author);set(L"CurrentWall",L"favorite",c.currentWall.favorite);i.set(L"CurrentWall",L"copyrightlink",c.currentWall.copyrightlink);set(L"CurrentWall",L"size",c.currentWall.size);}
 std::wstring Quote(const std::wstring&s){std::wstring q=L"\"";size_t slashes=0;for(wchar_t c:s){if(c==L'\\'){++slashes;continue;}if(c==L'"'){q.append(slashes*2+1,L'\\');q+=c;slashes=0;continue;}q.append(slashes,L'\\');slashes=0;q+=c;}q.append(slashes*2,L'\\');q+=L'"';return q;}
 DWORD Run(const std::wstring&exe,const std::vector<std::wstring>&args,const std::wstring&cwd,const SWP_Options*o,DWORD fallback,DWORD*exitCode){if(!Absolute(exe.c_str()))return ERROR_INVALID_NAME;if(Cancel(o?o->cancelEvent:nullptr))return ERROR_CANCELLED;std::wstring cmd=Quote(exe);for(const auto&a:args)cmd+=L" "+Quote(a);std::vector<wchar_t>buf(cmd.begin(),cmd.end());buf.push_back(0);STARTUPINFOW si{};si.cb=sizeof(si);si.dwFlags=STARTF_USESHOWWINDOW;si.wShowWindow=SW_HIDE;PROCESS_INFORMATION pi{};if(!CreateProcessW(exe.c_str(),buf.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,cwd.empty()?nullptr:cwd.c_str(),&si,&pi))return LastError();CloseHandle(pi.hThread);ULONGLONG start=GetTickCount64();DWORD timeout=Timeout(o,fallback),result=ERROR_SUCCESS,code=0;for(;;){if(Cancel(o?o->cancelEvent:nullptr)){TerminateProcess(pi.hProcess,ERROR_CANCELLED);WaitForSingleObject(pi.hProcess,5000);result=ERROR_CANCELLED;break;}ULONGLONG elapsed=GetTickCount64()-start;if(elapsed>=timeout){TerminateProcess(pi.hProcess,ERROR_TIMEOUT);WaitForSingleObject(pi.hProcess,5000);result=ERROR_TIMEOUT;break;}DWORD wait=WaitForSingleObject(pi.hProcess,static_cast<DWORD>(std::min<ULONGLONG>(100,timeout-elapsed)));if(wait==WAIT_OBJECT_0){if(!GetExitCodeProcess(pi.hProcess,&code))result=LastError();else if(code!=0)result=ERROR_INSTALL_FAILURE;break;}if(wait==WAIT_FAILED){result=LastError();break;}}CloseHandle(pi.hProcess);if(exitCode)*exitCode=code;return result;}
 std::wstring Guid(){GUID g{};if(FAILED(CoCreateGuid(&g)))return L"";wchar_t b[40]{};if(!StringFromGUID2(g,b,_countof(b)))return L"";std::wstring s=b;std::transform(s.begin(),s.end(),s.begin(),towupper);return s;}
@@ -135,6 +95,14 @@ DWORD CreateThemeTempDirectory(const wchar_t*outputDir,TempCleanup&cleanup){
   return ERROR_SUCCESS;
  }
  cleanup.path.clear();return ERROR_ALREADY_EXISTS;
+}
+DWORD ExplicitWorkDirectory(const SWP_Options* options,std::wstring& path) {
+ if(!options||!options->workDir[0])return ERROR_SUCCESS;
+ if(!stoutwall::config::String(options->workDir)||!Absolute(options->workDir))return ERROR_INVALID_PARAMETER;
+ const fs::path root=fs::path(options->workDir).lexically_normal();
+ const DWORD error=stoutwall::config::PlainPath(root);if(error)return error;
+ if(!fs::is_directory(root))return ERROR_PATH_NOT_FOUND;
+ path=root.wstring();return ERROR_SUCCESS;
 }
 bool ThemeImage(const wchar_t*p,DWORD index){
  static const DWORD xy[5][2]={{3840,2160},{1920,1200},{1920,1080},{1024,768},{1080,1920}};
@@ -183,11 +151,47 @@ DWORD PrepareThemeIni(const std::wstring&file){
 bool WriteThemeValue(const std::wstring&file,const wchar_t*section,const wchar_t*key,const std::wstring&value){return WritePrivateProfileStringW(section,key,value.c_str(),file.c_str())!=FALSE;}
 }
 
-extern "C" DWORD SWP_CALL SWP_LoadConfig(const wchar_t*path,SWP_Config*config){try{if(!path||!Absolute(path)||!config||!ValidStruct(config->cbSize,sizeof(*config)))return ERROR_INVALID_PARAMETER;SWP_Config c{};c.cbSize=sizeof(c);Ini ini;std::error_code ec;bool exists=fs::exists(path,ec);if(ec)return ERROR_ACCESS_DENIED;if(exists){if(!ini.load(Full(path)))return ERROR_INVALID_DATA;LoadFields(ini,c);}else{ApplyDefaults(c);if(!WriteWideAtomic(Full(path),L"[General]\r\nMode=1\r\nChangeFreq=3\r\nChangeRandom=0\r\nAutoSave=1\r\nFirst=1\r\nsource=2\r\n[Gallery]\r\ncurrent="+std::wstring(c.galleryCurrent)+L"\r\npause=0\r\nrenderpoint=1\r\n"))return LastError();}*config=c;return ERROR_SUCCESS;}catch(const std::bad_alloc&){return ERROR_NOT_ENOUGH_MEMORY;}catch(...){return ERROR_INVALID_DATA;}}
-
-extern "C" DWORD SWP_CALL SWP_SaveConfig(const wchar_t*path,const SWP_Config*config){try{if(!path||!Absolute(path)||!config||!ValidStruct(config->cbSize,sizeof(*config))||config->mode<1||config->mode>3||config->changeFreq>9||config->source<1||config->source>3||config->currentWall.size>4)return ERROR_INVALID_PARAMETER;Ini ini;std::error_code ec;if(fs::exists(path,ec)){if(ec||!ini.load(Full(path)))return ERROR_INVALID_DATA;}SaveFields(ini,*config);return WriteWideAtomic(Full(path),ini.serialize())?ERROR_SUCCESS:LastError();}catch(const std::bad_alloc&){return ERROR_NOT_ENOUGH_MEMORY;}catch(...){return ERROR_INVALID_DATA;}}
-
-extern "C" DWORD SWP_CALL SWP_GetChangeInterval(const SWP_Config*c,DWORD count,BOOL failed,DWORD*out){if(!c||!ValidStruct(c->cbSize,sizeof(*c))||!out||c->mode<1||c->mode>3||c->changeFreq>9)return ERROR_INVALID_PARAMETER;if(c->mode==SWP_DAILY){*out=failed?60000:1200000;return ERROR_SUCCESS;}if(count<=1){*out=0;return ERROR_SUCCESS;}static const DWORD freq[]={300000,600000,1200000,1800000,2700000,3600000,7200000,10800000,18000000,28800000};*out=freq[c->changeFreq];return ERROR_SUCCESS;}
+extern "C" DWORD SWP_CALL SWP_LoadConfig(const wchar_t* path, SWP_Config* config) {
+ try {
+  if (!path || !Absolute(path) || !config || !ValidStruct(config->cbSize,sizeof(*config))) return ERROR_INVALID_PARAMETER;
+  std::lock_guard<std::mutex> lock(stoutwall::config::storageMutex);
+  stoutwall::config::Ini ini; const DWORD error=stoutwall::config::Load(Full(path),ini); if(error)return error;
+  SWP_Config loaded{}; if(!stoutwall::config::LoadFields(ini,loaded))return ERROR_INVALID_DATA;
+  *config=loaded; return ERROR_SUCCESS;
+ } catch(const std::bad_alloc&) { return ERROR_NOT_ENOUGH_MEMORY; } catch(...) { return ERROR_INVALID_DATA; }
+}
+extern "C" DWORD SWP_CALL SWP_SaveConfig(const wchar_t* path, const SWP_Config* config) {
+ try {
+  if (!path || !Absolute(path) || !config || !ValidStruct(config->cbSize,sizeof(*config)) || !stoutwall::config::Valid(*config)) return ERROR_INVALID_PARAMETER;
+  std::lock_guard<std::mutex> lock(stoutwall::config::storageMutex);
+  stoutwall::config::Ini ini; const auto full=Full(path); const DWORD error=stoutwall::config::Load(full,ini); if(error)return error;
+  stoutwall::config::SaveFields(ini,*config); return stoutwall::config::WriteAtomic(full,ini.serialize());
+ } catch(const std::bad_alloc&) { return ERROR_NOT_ENOUGH_MEMORY; } catch(...) { return ERROR_INVALID_DATA; }
+}
+extern "C" DWORD SWP_CALL SWP_ReadAutoRunPreference(const wchar_t* path, BOOL* enabled) {
+ try {
+  if(!path || !Absolute(path) || !enabled)return ERROR_INVALID_PARAMETER;
+  std::lock_guard<std::mutex> lock(stoutwall::config::storageMutex);
+  stoutwall::config::Ini ini; const DWORD error=stoutwall::config::Load(Full(path),ini); if(error)return error;
+  DWORD value=0; if(!stoutwall::config::Number(ini,L"General",L"AutoRun",0,0,1,value))return ERROR_INVALID_DATA;
+  *enabled=value?TRUE:FALSE; return ERROR_SUCCESS;
+ } catch(const std::bad_alloc&) { return ERROR_NOT_ENOUGH_MEMORY; } catch(...) { return ERROR_INVALID_DATA; }
+}
+extern "C" DWORD SWP_CALL SWP_WriteAutoRunPreference(const wchar_t* path, BOOL enabled) {
+ try {
+  if(!path || !Absolute(path) || (enabled!=FALSE && enabled!=TRUE))return ERROR_INVALID_PARAMETER;
+  std::lock_guard<std::mutex> lock(stoutwall::config::storageMutex);
+  stoutwall::config::Ini ini; const auto full=Full(path); const DWORD error=stoutwall::config::Load(full,ini); if(error)return error;
+  ini.set(L"General",L"AutoRun",enabled?L"1":L"0"); return stoutwall::config::WriteAtomic(full,ini.serialize());
+ } catch(const std::bad_alloc&) { return ERROR_NOT_ENOUGH_MEMORY; } catch(...) { return ERROR_INVALID_DATA; }
+}
+extern "C" DWORD SWP_CALL SWP_GetChangeInterval(const SWP_Config* c,DWORD count,BOOL failed,DWORD* out) {
+ (void)failed;
+ if(!c || !ValidStruct(c->cbSize,sizeof(*c)) || !out || c->mode<1 || c->mode>3 || c->changeFreq>9)return ERROR_INVALID_PARAMETER;
+ if(c->mode==SWP_DAILY || count<=1){*out=0;return ERROR_SUCCESS;}
+ static const DWORD freq[]={300000,600000,1200000,1800000,2700000,3600000,7200000,10800000,18000000,28800000};
+ *out=freq[c->changeFreq]; return ERROR_SUCCESS;
+}
 
 extern "C" DWORD SWP_CALL SWP_SetWallpaper(const wchar_t* imagePath) {
     if (!imagePath || !*imagePath) return ERROR_INVALID_PARAMETER;
@@ -221,13 +225,48 @@ extern "C" DWORD SWP_CALL SWP_RevealFile(const wchar_t*path){if(!path||!*path)re
 extern "C" DWORD SWP_CALL SWP_ExtractArchive(const wchar_t*sevenZip,const wchar_t*archive,const wchar_t*dest,const wchar_t*password,const SWP_Options*o,DWORD*exitCode){try{if(o&&!ValidStruct(o->cbSize,sizeof(*o)))return ERROR_INVALID_PARAMETER;if(!Absolute(sevenZip)||!Absolute(archive)||!Absolute(dest)||!fs::is_regular_file(sevenZip)||!fs::is_regular_file(archive))return ERROR_INVALID_NAME;std::error_code ec;if(fs::exists(dest,ec)||ec)return ERROR_ALREADY_EXISTS;if(!fs::create_directory(dest,ec)||ec)return ERROR_PATH_NOT_FOUND;std::vector<std::wstring>a={L"x",Full(archive),L"-o"+Full(dest),L"-aoa",L"-y"};if(password&&*password)a.push_back(std::wstring(L"-p")+password);DWORD e=Run(Full(sevenZip),a,L"",o,120000,exitCode);if(e){std::error_code ignored;fs::remove_all(dest,ignored);}return e;}catch(const std::bad_alloc&){return ERROR_NOT_ENOUGH_MEMORY;}catch(...){return ERROR_INVALID_DATA;}}
 
 extern "C" DWORD SWP_CALL SWP_CreateArchive(DWORD format,const wchar_t*tool,const wchar_t*source,const wchar_t*dest,const SWP_Options*o,DWORD*exitCode){try{if(format>SWP_ARCHIVE_CAB||!Absolute(tool)||!source||!dest||!fs::is_directory(source)||!fs::is_regular_file(tool)||(o&&!ValidStruct(o->cbSize,sizeof(*o))))return ERROR_INVALID_PARAMETER;std::wstring src=Full(source),out=Full(dest),exe=Full(tool);if(fs::exists(out))return ERROR_ALREADY_EXISTS;std::vector<std::wstring>a;std::wstring cwd;if(format==SWP_ARCHIVE_CAB){fs::path d(src);cwd=d.parent_path().wstring();std::wstring prefix=cwd;if(!prefix.empty()&&prefix.back()!=L'\\')prefix+=L'\\';a={L"-r",L"-p",L"-m",L"LZX:16",L"-P",prefix,L"N",out,d.filename().wstring()+L"\\*.*"};}else{a={L"a",L"-r",L"-y",format==SWP_ARCHIVE_ZIP?L"-tzip":L"-t7z",out,L"*"};cwd=src;}return Run(exe,a,cwd,o,120000,exitCode);}catch(const std::bad_alloc&){return ERROR_NOT_ENOUGH_MEMORY;}catch(...){return ERROR_INVALID_PARAMETER;}}
+extern "C" DWORD SWP_CALL SWP_CreateGalleryArchive(const wchar_t*tool,const wchar_t*source,const wchar_t*dest,const SWP_Options*o,DWORD*exitCode){
+ try{
+  if(!Absolute(tool)||!source||!dest||!fs::is_directory(source)||!fs::is_regular_file(tool)||(o&&!ValidStruct(o->cbSize,sizeof(*o))))return ERROR_INVALID_PARAMETER;
+  const std::wstring src=Full(source),out=Full(dest),exe=Full(tool);
+  const fs::path output(out),sourcePath(src);if(!fs::is_directory(output.parent_path()))return ERROR_PATH_NOT_FOUND;
+  for(auto ancestor=output.parent_path();!ancestor.empty();){if(_wcsicmp(ancestor.lexically_normal().c_str(),sourcePath.lexically_normal().c_str())==0)return ERROR_INVALID_PARAMETER;const auto parent=ancestor.parent_path();if(parent==ancestor)break;ancestor=parent;}
+  std::wstring workRoot;const DWORD workError=ExplicitWorkDirectory(o,workRoot);if(workError)return workError;
+  TempCleanup workCleanup;
+  if(!workRoot.empty()){const DWORD error=CreateThemeTempDirectory(workRoot.c_str(),workCleanup);if(error)return error;}
+  fs::path temporaryOutput=workRoot.empty()?output:fs::path(workCleanup.path)/L"gallery.7z";
+  if(workRoot.empty())temporaryOutput+=L".stoutwall-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64())+L".tmp";
+  if(fs::exists(temporaryOutput))return ERROR_ALREADY_EXISTS;
+  struct RemoveOutput{fs::path path;~RemoveOutput(){if(!path.empty()){std::error_code ec;fs::remove(path,ec);}}}removeOutput{temporaryOutput};
+  std::wstring listPath;
+  if(!workRoot.empty())listPath=(fs::path(workCleanup.path)/L"files.txt").wstring();
+  else{wchar_t tempDir[MAX_PATH+1]{},name[MAX_PATH+1]{};const DWORD tempLen=GetTempPathW(static_cast<DWORD>(_countof(tempDir)),tempDir);if(!tempLen||tempLen>=_countof(tempDir)||!GetTempFileNameW(tempDir,L"swg",0,name))return LastError();listPath=name;}
+  struct RemoveList{std::wstring path;~RemoveList(){DeleteFileW(path.c_str());}} removeList{listPath};
+  std::ofstream list(fs::path(listPath),std::ios::binary|std::ios::trunc);if(!list)return ERROR_ACCESS_DENIED;
+  const unsigned char bom[]={0xef,0xbb,0xbf};list.write(reinterpret_cast<const char*>(bom),3);
+  size_t fileCount=0;for(const auto&entry:fs::directory_iterator(sourcePath))if(fs::is_regular_file(entry.symlink_status())){
+   const std::wstring name=entry.path().filename().wstring();const int bytes=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,name.data(),static_cast<int>(name.size()),nullptr,0,nullptr,nullptr);if(bytes<=0)return ERROR_NO_UNICODE_TRANSLATION;
+   std::string utf8(static_cast<size_t>(bytes),'\0');if(!WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,name.data(),static_cast<int>(name.size()),utf8.data(),bytes,nullptr,nullptr))return LastError();
+   list.write(utf8.data(),static_cast<std::streamsize>(utf8.size()));list.write("\r\n",2);if(!list)return ERROR_WRITE_FAULT;++fileCount;
+  }
+  list.close();if(!fileCount)return ERROR_FILE_NOT_FOUND;
+  std::vector<std::wstring> args={L"a",L"-t7z",L"-mx=9",L"-y",L"-scsUTF-8",temporaryOutput.wstring(),std::wstring(L"@")+listPath};
+  DWORD code=0;const DWORD result=Run(exe,args,src,o,o&&o->timeoutMs?o->timeoutMs:1800000,&code);if(exitCode)*exitCode=code;
+  if(result||code)return result?result:ERROR_GEN_FAILURE;
+  if(!fs::is_regular_file(temporaryOutput)||fs::file_size(temporaryOutput)==0)return ERROR_INVALID_DATA;
+  if(!MoveFileExW(temporaryOutput.c_str(),output.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH|MOVEFILE_COPY_ALLOWED))return LastError();
+  removeOutput.path.clear();
+  return ERROR_SUCCESS;
+ }catch(const std::bad_alloc&){return ERROR_NOT_ENOUGH_MEMORY;}catch(...){return ERROR_INVALID_PARAMETER;}
+}
 
 extern "C" DWORD SWP_CALL SWP_ExportTheme(const SWP_ThemeOptions*t,const SWP_Path*images,DWORD count,const SWP_Options*o,wchar_t*out,DWORD outChars,DWORD*exitCode){try{
  if(!t||!ValidStruct(t->cbSize,sizeof(*t))||!SafeName(t->name)||t->kind>SWP_THEME_MODERN||t->selection>SWP_THEME_CUSTOM||t->sizeIndex>4||t->style>SWP_THEME_TILE||t->colorIndex>=18||t->intervalIndex>=6||!images||!count||count>10000||!Absolute(t->outputDir)||!Absolute(t->templateArchive)||!Absolute(t->sevenZipExe)||!Absolute(t->cabarcExe)||(o&&!ValidStruct(o->cbSize,sizeof(*o)))||!out||!outChars)return ERROR_INVALID_PARAMETER;
  if(!fs::is_directory(t->outputDir)||!fs::is_regular_file(t->templateArchive)||!fs::is_regular_file(t->sevenZipExe)||!fs::is_regular_file(t->cabarcExe))return ERROR_PATH_NOT_FOUND;
  for(DWORD i=0;i<count;++i)if(!Absolute(images[i].path)||!ThemeImage(images[i].path,t->sizeIndex))return ERROR_BAD_FORMAT;
  const std::wstring ext=t->kind==SWP_THEME_MODERN?L".deskthemepack":L".themepack";std::wstring output=(fs::path(t->outputDir)/(std::wstring(t->name)+ext)).wstring();if(fs::exists(output))return ERROR_ALREADY_EXISTS;if(output.size()+1>outChars)return ERROR_INSUFFICIENT_BUFFER;
-  TempCleanup cleanup;DWORD tempError=CreateThemeTempDirectory(t->outputDir,cleanup);if(tempError)return tempError;const std::wstring root=cleanup.path+L"\\theme";
+ std::wstring workRoot;const DWORD workError=ExplicitWorkDirectory(o,workRoot);if(workError)return workError;
+ TempCleanup cleanup;DWORD tempError=CreateThemeTempDirectory(workRoot.empty()?t->outputDir:workRoot.c_str(),cleanup);if(tempError)return tempError;const std::wstring root=cleanup.path+L"\\theme";
  const wchar_t* password = t->templatePassword[0] ? t->templatePassword : L"YfsTyyFR,JChSgJCr,R4t,f4GYDbceDH";
  DWORD e=SWP_ExtractArchive(t->sevenZipExe,t->templateArchive,root.c_str(),password,o,exitCode);if(e)return e;
  std::wstring ini=root+L"\\ThemeBase.ini",desktop=root+L"\\DesktopBackground";if(!fs::is_regular_file(ini)||!fs::is_directory(desktop)||!fs::is_regular_file(root+L"\\brand.png"))return ERROR_FILE_NOT_FOUND;
@@ -250,6 +289,6 @@ extern "C" DWORD SWP_CALL SWP_ExportTheme(const SWP_ThemeOptions*t,const SWP_Pat
  const std::wstring stagedPackage=(fs::path(cleanup.path)/L"package.cab").wstring();
  e=SWP_CreateArchive(SWP_ARCHIVE_CAB,t->cabarcExe,root.c_str(),stagedPackage.c_str(),o,exitCode);if(e)return e;
  if(Cancel(o?o->cancelEvent:nullptr))return ERROR_CANCELLED;
- if(!MoveFileExW(stagedPackage.c_str(),output.c_str(),MOVEFILE_WRITE_THROUGH))return LastError();
+ if(!MoveFileExW(stagedPackage.c_str(),output.c_str(),MOVEFILE_WRITE_THROUGH|MOVEFILE_COPY_ALLOWED))return LastError();
  std::copy(output.begin(),output.end(),out);out[output.size()]=0;return ERROR_SUCCESS;
  }catch(const std::bad_alloc&){return ERROR_NOT_ENOUGH_MEMORY;}catch(...){return ERROR_INVALID_DATA;}}

@@ -1,0 +1,176 @@
+{
+  "io_sample_count": 75,
+  "before_io": {
+    "total_ms": {
+      "p50": 8.64,
+      "p95": 17.415,
+      "max": 40.188
+    },
+    "create_temp_ms": {
+      "p50": 0.7934,
+      "p95": 1.1861,
+      "max": 1.9399
+    },
+    "write_bytes_ms": {
+      "p50": 3.2608,
+      "p95": 6.2298,
+      "max": 29.7281
+    },
+    "flush_buffers_ms": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "close_handle_ms": {
+      "p50": 0.2339,
+      "p95": 0.3974,
+      "max": 4.7994
+    },
+    "replace_move_ms": {
+      "p50": 4.1676,
+      "p95": 8.3679,
+      "max": 34.2837
+    },
+    "retry_count": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "retry_sleep_ms": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    }
+  },
+  "after_io": {
+    "total_ms": {
+      "p50": 4.613,
+      "p95": 5.512,
+      "max": 6.34
+    },
+    "create_temp_ms": {
+      "p50": 0.3918,
+      "p95": 0.5447,
+      "max": 0.7192
+    },
+    "write_bytes_ms": {
+      "p50": 2.1576,
+      "p95": 2.8742,
+      "max": 4.067
+    },
+    "flush_buffers_ms": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "close_handle_ms": {
+      "p50": 0.1698,
+      "p95": 0.316,
+      "max": 0.552
+    },
+    "replace_move_ms": {
+      "p50": 1.7872,
+      "p95": 2.4433,
+      "max": 2.5643
+    },
+    "retry_count": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "retry_sleep_ms": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    }
+  },
+  "before_pressure": {
+    "record_metadata": {
+      "n": 275,
+      "p50": 109.103,
+      "p95": 191.937,
+      "max": 494.012
+    },
+    "extract_1080p": {
+      "n": 24,
+      "p50": 77.678,
+      "p95": 90.177,
+      "max": 109.292
+    },
+    "cold_next_UHD_no_desktop": {
+      "n": 24,
+      "p50": 1387.926,
+      "p95": 1827.912,
+      "max": 2054.825
+    },
+    "next_UHD_no_desktop": {
+      "n": 24,
+      "p50": 1650.202,
+      "p95": 1988.968,
+      "max": 2266.705
+    },
+    "pause": {
+      "n": 12,
+      "p50": 17.609,
+      "p95": 19.523,
+      "max": 31.988
+    },
+    "prefetch_next_work": {
+      "n": 24,
+      "p50": 1674.17,
+      "p95": 2510.779,
+      "max": 6123.542
+    },
+    "next_UHD_after_prefetch_no_desktop": {
+      "n": 24,
+      "p50": 41.87,
+      "p95": 80.005,
+      "max": 126.919
+    }
+  },
+  "after_pressure": {
+    "record_metadata": {
+      "n": 275,
+      "p50": 59.166,
+      "p95": 106.023,
+      "max": 129.361
+    },
+    "extract_1080p": {
+      "n": 24,
+      "p50": 47.153,
+      "p95": 57.453,
+      "max": 61.077
+    },
+    "cold_next_UHD_no_desktop": {
+      "n": 24,
+      "p50": 928.311,
+      "p95": 1209.115,
+      "max": 1220.536
+    },
+    "next_UHD_no_desktop": {
+      "n": 24,
+      "p50": 944.561,
+      "p95": 1066.379,
+      "max": 1105.38
+    },
+    "pause": {
+      "n": 12,
+      "p50": 8.366,
+      "p95": 9.66,
+      "max": 14.724
+    },
+    "prefetch_next_work": {
+      "n": 24,
+      "p50": 862.053,
+      "p95": 1045.682,
+      "max": 1058.187
+    },
+    "next_UHD_after_prefetch_no_desktop": {
+      "n": 24,
+      "p50": 21.53,
+      "p95": 23.431,
+      "max": 24.195
+    }
+  },
+  "report": "E:\\BlahBlah\\e\\胖哥每日壁纸\\1.1.0UNPACK\\StoutWall_ReBuild_2\\docs\\midterm-20261210-performance-comparison.md"
+}

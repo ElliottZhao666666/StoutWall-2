@@ -1,0 +1,241 @@
+﻿{
+    "Time":  "2026-12-09T01:19:25.9144928+08:00",
+    "Destination":  "C:\\StoutWall_R",
+    "PreviousProgramBackup":  "C:\\StoutWall_R.before-update-20261209-011924",
+    "PreviousProgramBackupVerified":  true,
+    "DataRoot":  "C:/Users/CRH38/AppData/Local/StoutWallReBuild2",
+    "DataRootFilesUnchanged":  true,
+    "ConfigurationsIncluded":  0,
+    "StagingHashesMatched":  true,
+    "SourceFilesVerified":  159,
+    "BaseCommit":  "956e7811c88ae84bb2217adf3ed21e4c96857cfc",
+    "UncommittedChanges":  true,
+    "NormalModeLaunched":  false,
+    "Files":  [
+                  {
+                      "Name":  "7za.exe",
+                      "Bytes":  949248,
+                      "SHA256":  "8210F007E245091961630ECDE158569EC58287E1CF5D8697F1AAB49D87BDC3B9"
+                  },
+                  {
+                      "Name":  "7zip-copying.txt",
+                      "Bytes":  27032,
+                      "SHA256":  "1E7E6BAE5A5BDE32F1AE5A7C37A082D1AB03CF89354F7F936AC40BE9E39A6531"
+                  },
+                  {
+                      "Name":  "7zip-License.txt",
+                      "Bytes":  6341,
+                      "SHA256":  "1C9DF47267E358074616396E582AA2748FBC89FB0AC9E76AF8FAEB2018E595FF"
+                  },
+                  {
+                      "Name":  "7zip-unRarLicense.txt",
+                      "Bytes":  1961,
+                      "SHA256":  "BF6343BBE251EC177A0E8A371516C58350DAAC298EBA6883CF978F456FAE3D89"
+                  },
+                  {
+                      "Name":  "assets.dll",
+                      "Bytes":  285696,
+                      "SHA256":  "D153448C28DD41E1F20363E5A6381E564475A50391AC953846DA0B0C8CE9F40E"
+                  },
+                  {
+                      "Name":  "BUILD_INFO.json",
+                      "Bytes":  1688,
+                      "SHA256":  "ED49713A70B42AA3F2BF3C67C321755810201E5CAEEA5209515414300F56AD33"
+                  },
+                  {
+                      "Name":  "cabarc.exe",
+                      "Bytes":  114688,
+                      "SHA256":  "3ED33E71641645367442E65DCA6DAB0D326B22B48EF9A4C2A2488E67383AA9A6"
+                  },
+                  {
+                      "Name":  "FILE_MANIFEST.json",
+                      "Bytes":  2833,
+                      "SHA256":  "52AF24936AD2EB17DEA60C43B448C0123EB6AAF1A238195ED44DD9243B605C1C"
+                  },
+                  {
+                      "Name":  "Fluent-System-Icons-LICENSE.txt",
+                      "Bytes":  1078,
+                      "SHA256":  "69BC45DC42B9ACB96A69823ADBC6AE538374E3C0BDE169B855B32C48EAAEF52F"
+                  },
+                  {
+                      "Name":  "ForTheme.EDT",
+                      "Bytes":  18880,
+                      "SHA256":  "4B3CE2B05ECC0805163085D5D789A62FEB03309EAD35BFD0F3F1C90F2356F685"
+                  },
+                  {
+                      "Name":  "gallery.dll",
+                      "Bytes":  815104,
+                      "SHA256":  "AF9AAF5A5B2770632EAA7BAA8D65CB02C773EDB057BB694CF6E7960370F6BEF4"
+                  },
+                  {
+                      "Name":  "GalleryBase.EDT",
+                      "Bytes":  62590577,
+                      "SHA256":  "87FCC47D801EB70E8259CABF9D133A129ECA8A6B5A61DA9DA15307059B5DA58C"
+                  },
+                  {
+                      "Name":  "LICENSE",
+                      "Bytes":  4453,
+                      "SHA256":  "64D492D425305AE43B7BEACA7CC73C0826BEFFD40EA27517028C751663ECC841"
+                  },
+                  {
+                      "Name":  "MIDTERM_REBUILD_REPORT_20261207.md",
+                      "Bytes":  47860,
+                      "SHA256":  "BA30E73EE583183213F0ACFB2399B3BAA3342B3C2F13E7A7C92D932EF853FA96"
+                  },
+                  {
+                      "Name":  "README_长期测试.md",
+                      "Bytes":  1906,
+                      "SHA256":  "001B6FDCCE1C7B2BC3EC64FBED5F84503C4488F91E971DCC635FCB49C3545ABB"
+                  },
+                  {
+                      "Name":  "SHA256SUMS.txt",
+                      "Bytes":  1523,
+                      "SHA256":  "9FD6DC9E629D0FFB42A953F78CAA380AA80269128FAA275091E22CC02FB726CF"
+                  },
+                  {
+                      "Name":  "SOURCE_COMMIT.txt",
+                      "Bytes":  189,
+                      "SHA256":  "7F8CEB4A2A2259431895CF36D4ADB13F1495F6BC2A6BD2F2281509097E0D5968"
+                  },
+                  {
+                      "Name":  "SOURCE_FILES_SHA256.json",
+                      "Bytes":  26458,
+                      "SHA256":  "48954D22F429FF72BAF3B2835F7D73407A74DA2798558935C9C763070D0E17E7"
+                  },
+                  {
+                      "Name":  "StoutWall.exe",
+                      "Bytes":  983040,
+                      "SHA256":  "69FB5A2612AE93947F5BDABFC76F0E2E5444674E5C1AD5B11D4BAD9B2D46D207"
+                  }
+              ],
+    "PreviousProgramFiles":  [
+                                 {
+                                     "Name":  "7za.exe",
+                                     "Bytes":  949248,
+                                     "SHA256":  "8210F007E245091961630ECDE158569EC58287E1CF5D8697F1AAB49D87BDC3B9"
+                                 },
+                                 {
+                                     "Name":  "7zip-copying.txt",
+                                     "Bytes":  27032,
+                                     "SHA256":  "1E7E6BAE5A5BDE32F1AE5A7C37A082D1AB03CF89354F7F936AC40BE9E39A6531"
+                                 },
+                                 {
+                                     "Name":  "7zip-License.txt",
+                                     "Bytes":  6341,
+                                     "SHA256":  "1C9DF47267E358074616396E582AA2748FBC89FB0AC9E76AF8FAEB2018E595FF"
+                                 },
+                                 {
+                                     "Name":  "7zip-unRarLicense.txt",
+                                     "Bytes":  1961,
+                                     "SHA256":  "BF6343BBE251EC177A0E8A371516C58350DAAC298EBA6883CF978F456FAE3D89"
+                                 },
+                                 {
+                                     "Name":  "assets.dll",
+                                     "Bytes":  285696,
+                                     "SHA256":  "D153448C28DD41E1F20363E5A6381E564475A50391AC953846DA0B0C8CE9F40E"
+                                 },
+                                 {
+                                     "Name":  "BUILD_INFO.json",
+                                     "Bytes":  1688,
+                                     "SHA256":  "ED49713A70B42AA3F2BF3C67C321755810201E5CAEEA5209515414300F56AD33"
+                                 },
+                                 {
+                                     "Name":  "cabarc.exe",
+                                     "Bytes":  114688,
+                                     "SHA256":  "3ED33E71641645367442E65DCA6DAB0D326B22B48EF9A4C2A2488E67383AA9A6"
+                                 },
+                                 {
+                                     "Name":  "deployment.json",
+                                     "Bytes":  13214,
+                                     "SHA256":  "487BCB593DCE88F36A80A77262BAEA1D9B3F83D73F24D9294FF850DBF1F36FD9"
+                                 },
+                                 {
+                                     "Name":  "FILE_MANIFEST.json",
+                                     "Bytes":  2833,
+                                     "SHA256":  "EA695B9B91A36F89B1551C51B6E88534B970E22A615AAC172307148154E3C407"
+                                 },
+                                 {
+                                     "Name":  "Fluent-System-Icons-LICENSE.txt",
+                                     "Bytes":  1078,
+                                     "SHA256":  "69BC45DC42B9ACB96A69823ADBC6AE538374E3C0BDE169B855B32C48EAAEF52F"
+                                 },
+                                 {
+                                     "Name":  "ForTheme.EDT",
+                                     "Bytes":  18880,
+                                     "SHA256":  "4B3CE2B05ECC0805163085D5D789A62FEB03309EAD35BFD0F3F1C90F2356F685"
+                                 },
+                                 {
+                                     "Name":  "gallery.dll",
+                                     "Bytes":  815104,
+                                     "SHA256":  "AF9AAF5A5B2770632EAA7BAA8D65CB02C773EDB057BB694CF6E7960370F6BEF4"
+                                 },
+                                 {
+                                     "Name":  "GalleryBase.EDT",
+                                     "Bytes":  62590577,
+                                     "SHA256":  "87FCC47D801EB70E8259CABF9D133A129ECA8A6B5A61DA9DA15307059B5DA58C"
+                                 },
+                                 {
+                                     "Name":  "LICENSE",
+                                     "Bytes":  4453,
+                                     "SHA256":  "64D492D425305AE43B7BEACA7CC73C0826BEFFD40EA27517028C751663ECC841"
+                                 },
+                                 {
+                                     "Name":  "MIDTERM_REBUILD_REPORT_20261207.md",
+                                     "Bytes":  47799,
+                                     "SHA256":  "FEF1A1FDA30EFF4643034B8687DDCBEB36AA97263E9B792A99F81576693233FB"
+                                 },
+                                 {
+                                     "Name":  "README_长期测试.md",
+                                     "Bytes":  1906,
+                                     "SHA256":  "001B6FDCCE1C7B2BC3EC64FBED5F84503C4488F91E971DCC635FCB49C3545ABB"
+                                 },
+                                 {
+                                     "Name":  "SHA256SUMS.txt",
+                                     "Bytes":  1523,
+                                     "SHA256":  "9D4E8A2BB173388A496B06791477825E3447C4AC10556ABFB29335D69579860D"
+                                 },
+                                 {
+                                     "Name":  "SOURCE_COMMIT.txt",
+                                     "Bytes":  189,
+                                     "SHA256":  "7F8CEB4A2A2259431895CF36D4ADB13F1495F6BC2A6BD2F2281509097E0D5968"
+                                 },
+                                 {
+                                     "Name":  "SOURCE_FILES_SHA256.json",
+                                     "Bytes":  26458,
+                                     "SHA256":  "48954D22F429FF72BAF3B2835F7D73407A74DA2798558935C9C763070D0E17E7"
+                                 },
+                                 {
+                                     "Name":  "StoutWall.exe",
+                                     "Bytes":  983040,
+                                     "SHA256":  "69FB5A2612AE93947F5BDABFC76F0E2E5444674E5C1AD5B11D4BAD9B2D46D207"
+                                 }
+                             ],
+    "PreservedDataRootFiles":  [
+                                   {
+                                       "Name":  "Current_Wall.jpg",
+                                       "Bytes":  3683472,
+                                       "SHA256":  "B2ADB9428E215570E684FED58EED63B9DC49AE6B8B87B05B192BD645D8FFB862"
+                                   },
+                                   {
+                                       "Name":  "GalleryMetadata.cache",
+                                       "Bytes":  246176,
+                                       "SHA256":  "0284EE096F8E01C023ABC363F09FBEF63F44171741075E30A0192F34456C9878"
+                                   },
+                                   {
+                                       "Name":  "instance.lock",
+                                       "Bytes":  0,
+                                       "SHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+                                   },
+                                   {
+                                       "Name":  "Interface.ini",
+                                       "Bytes":  103,
+                                       "SHA256":  "56964380136EE2D9504AD66A17B4507147136647D04BB2281360F43A7860875C"
+                                   },
+                                   {
+                                       "Name":  "StoutWall.cfg",
+                                       "Bytes":  482,
+                                       "SHA256":  "BEC9FA142934D673DB71CFC93474074A2AB4A814344DCF10BFAD3C9205E98348"
+                                   }
+                               ],
+    "ManifestNote":  "FILE_MANIFEST.json and SHA256SUMS.txt cover staged payload. This receipt is generated after deployment and is independent of those manifests."
+}

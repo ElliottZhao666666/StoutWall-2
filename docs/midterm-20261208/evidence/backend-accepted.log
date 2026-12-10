@@ -1,0 +1,25 @@
+ProductBackend.cpp
+尝试对“FileSystem”提供程序执行 InitializeDefaultDrives 操作失败。
+backend_integration_test.cpp
+TaskRunner.cpp
+PASS: metadata date validation, including century leap-year rules.
+PASS: original random sampling allows non-adjacent repeats and rejects adjacent repeats.
+PASS: worker reports allocation failure and executes the next queued task.
+CHECK: stalled local proxy deadline.
+  Deadline elapsed: 1207 ms; status 1460.
+CHECK: local proxy rejection.
+CHECK: cancellation with 15 second request budget.
+  Cancellation elapsed: 4 ms; status 1223.
+CHECK: deadline while TLS negotiation is stalled.
+PASS: worker stop cancelled the request, joined, and drained its result (1 ms).
+PASS: proxy rejection, CONNECT/TLS deadlines, metadata/download cancellation, destination preservation, and repeated callback cleanup.
+PASS: isolated AutoRun enable, persisted refresh and disable.
+PASS: backend core actions, exports, migration, deletion, favorites, and themes.
+PASS: isolated configuration and gallery reopen after backend shutdown.
+PASS: short image-file contention recovers; persistent locks preserve state.
+PASS: isolated gallery/favorites ticks, pause, sparse favorites, and failed apply state.
+PASS: zero- and one-image galleries and rejected empty mode change.
+PASS: relocation conflict, locked-source rollback and byte-identical retry.
+PASS: damaged-library rejection/rollback, existing-library validation/switch, optional old-library cleanup, migration, and byte-identical temporary-free 7z packing.
+PASS: independent portrait preview, persisted favorites, corrupt caches, reload and DDT fingerprint invalidation.
+Retained test root: E:\BlahBlah\e\

@@ -1,0 +1,28 @@
+[1/6] Building static network, platform and library modules
+Network.cpp
+尝试对“FileSystem”提供程序执行 InitializeDefaultDrives 操作失败。
+Platform.cpp
+Library.cpp
+[2/6] Building focused resource-only assets.dll
+StartupRegistration.cpp
+[3/6] Building decoupled UI and backend libraries
+ProductBackend.cpp
+ProductUi.cpp
+TaskRunner.cpp
+Assets.cpp
+UiTheme.cpp
+UiIcons.cpp
+UiPrimitives.cpp
+UiPopup.cpp
+UiWindowBase.cpp
+UiSupport.cpp
+ProductOptions.cpp
+UiApp.cpp
+MainWindow.cpp
+ModalDialogs.cpp
+WorkbenchWindow.cpp
+ViewerWindow.cpp
+UiTestDriver.cpp
+E:\BlahBlah\e\胖哥每日壁纸\1.1.0UNPACK\StoutWall_ReBuild_2\src\ui\UiTestDriver.cpp(90): error C2220: 以下警告被视为错误
+E:\BlahBlah\e\胖哥每日壁纸\1.1.0UNPACK\StoutWall_ReBuild_2\src\ui\UiTestDriver.cpp(90): warning C4456: “window”的声明隐藏了上一个本地声明
+E:\BlahBlah\e\胖哥每日壁纸\1.1.0UNPACK\StoutWall_ReBuild_2\src\ui\UiTestDriver.cpp(17): note: 参见“window”的声明

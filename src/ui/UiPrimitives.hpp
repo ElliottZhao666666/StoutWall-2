@@ -51,10 +51,14 @@ struct MenuItem {
     int command=-1;
     bool compact=false,separatorAfter=false;
     uint32_t swatch=0,popupMaxWidth=0,popupMaxHeight=0;
+    bool wrapDetails=false;
 };
+struct PopupHeaderGeometry {float width=0,titleHeight=0,subtitleHeight=0,detailHeight=0,bottomGap=0;};
+PopupHeaderGeometry PopupHeaderLayout();
 void ClosePopups();
 void CloseTooltips();
 bool PopupKey(UINT);
+bool PopupOpenChild(int);
 bool CapturePopupPng(const std::wstring&);
 bool HasPopup();
 bool IsUiPopup(HWND);

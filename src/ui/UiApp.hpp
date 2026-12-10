@@ -25,12 +25,13 @@ public:
     bool Message(UINT,WPARAM,LPARAM,LRESULT&);
     void RefreshAll();void SetMode(int);void Favorite();void SemanticRefresh();
     void OpenWorkbench();void OpenViewer(UiWindowBase&,bool selected=false);
-    void OpenTheme(UiWindowBase&);void OpenLocation(UiWindowBase&);void OpenIos(UiWindowBase&);
+    void OpenTheme(UiWindowBase&);void OpenLocation(UiWindowBase&);void OpenIos(UiWindowBase&);void PackLibrary();
     bool Confirm(UiWindowBase&,const std::wstring&,const std::wstring&,const std::wstring& action=L"继续",bool danger=false);
     void Info(UiWindowBase&,const std::wstring&,const std::wstring&);
     void DeleteSelected();void ClearFavorites();void ApplySelected();void ExportImage(int size);void ExportTheme(const SWP_ThemeOptions&);
     void SourceTest();void ChooseMode(UiWindowBase&,D2D1_RECT_F);
     void OpenPage(const std::wstring&);void Copy(const std::wstring&);void Tray();void HideMain();void Exit();
+    void PreferenceSaveFailed(DWORD);
     void Thumbnails(const std::vector<std::wstring>&,UINT width,UINT height,uint64_t);
     void CancelThumbnails(){++thumbnailGeneration;}
     bool SafeDestination(const std::wstring&) const;
@@ -45,14 +46,17 @@ public:
     std::atomic<uint64_t> thumbnailGeneration{1};
     std::atomic<uint64_t> prefetchGeneration{1},idleCloseGeneration{1};
 private:
-    struct Pending {ProductAction action;std::wstring toast;ULONGLONG submittedAt=0;};std::map<uint64_t,Pending> pending_;
+    struct Pending {ProductAction action;std::wstring toast;ULONGLONG submittedAt=0;uint64_t requestId=0;};std::map<uint64_t,Pending> pending_;
     std::shared_ptr<CpuImage> workerCurrent_,workerSelected_;std::vector<BYTE> workerCurrentBytes_,workerSelectedBytes_;
+    uint64_t workerLibraryRevision_=0;
     bool trayInstalled_=false;UINT taskbarCreated_=0;ULONGLONG nextTick_=0,startupAt_=0;
     std::unique_ptr<UiTestDriver> testDriver_;
     std::unique_ptr<SingleInstance> instanceGuard_;
-    bool startupRefreshPending_=false;
+    bool startupRefreshPending_=false,scheduleRecheckPending_=false;
+    void ArmSchedule(bool resetRotation=false);void DispatchScheduled();
     void AddTray();void RemoveTray();void Done(TaskResult&);
     void DrainThumbnails();
     void SchedulePrefetch();void ScheduleIdleClose();
+    void ScheduleLibrarySnapshot();
 };
 }

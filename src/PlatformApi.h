@@ -28,6 +28,7 @@ typedef struct SWP_Options {
     DWORD cbSize;
     DWORD timeoutMs; // Zero = 120 s for archive work, 30 s for copying.
     HANDLE cancelEvent; // Optional, manual-reset; caller owns and retains it.
+    wchar_t workDir[SWP_PATH_CAP]; // Optional absolute staging root; empty retains standalone defaults.
 } SWP_Options;
 
 typedef struct SWP_CurrentWall {
@@ -47,6 +48,7 @@ typedef struct SWP_Config {
     wchar_t galleryCurrent[9];
     DWORD paused, renderPoint;
     SWP_CurrentWall currentWall;
+    wchar_t dailyLatestEnddate[9]; // [Daily]LatestEnddate; empty or YYYYMMDD.
 } SWP_Config;
 
 typedef struct SWP_Path { wchar_t path[SWP_PATH_CAP]; } SWP_Path;
@@ -71,7 +73,11 @@ extern "C" {
 // Absolute, caller-selected paths. No implicit access to the DLL/EXE directory.
 SWP_API DWORD SWP_CALL SWP_LoadConfig(const wchar_t* iniPath, SWP_Config* config);
 SWP_API DWORD SWP_CALL SWP_SaveConfig(const wchar_t* iniPath, const SWP_Config* config);
-// wallpaperCount is the count for the active mode. Daily timeout retries after 60 s.
+// Shared cfg storage: Base64 UTF-8, legacy plaintext compatible. Never touches Run.
+SWP_API DWORD SWP_CALL SWP_ReadAutoRunPreference(const wchar_t* iniPath, BOOL* enabled);
+SWP_API DWORD SWP_CALL SWP_WriteAutoRunPreference(const wchar_t* iniPath, BOOL enabled);
+// Daily always returns zero. The caller owns its one-shot daily schedule and 60 s retry.
+// wallpaperCount is the count for the active gallery/favorites mode.
 SWP_API DWORD SWP_CALL SWP_GetChangeInterval(const SWP_Config* config, DWORD wallpaperCount,
                                    BOOL dailyFetchFailed, DWORD* intervalMs);
 // Uses the current Windows wallpaper style. Keep the applied file available.
@@ -87,6 +93,10 @@ SWP_API DWORD SWP_CALL SWP_ExtractArchive(const wchar_t* sevenZipExe, const wcha
 SWP_API DWORD SWP_CALL SWP_CreateArchive(DWORD format, const wchar_t* toolExe, const wchar_t* sourceDir,
                                 const wchar_t* destination, const SWP_Options* options,
                                 DWORD* toolExitCode);
+// Packs only regular files directly inside a gallery root; subdirectories (including temporary work folders) are skipped.
+SWP_API DWORD SWP_CALL SWP_CreateGalleryArchive(const wchar_t* sevenZipExe, const wchar_t* galleryDir,
+                                       const wchar_t* destination, const SWP_Options* options,
+                                       DWORD* toolExitCode);
 // images are ordered JPEG files already exported at sizeIndex by the caller.
 SWP_API DWORD SWP_CALL SWP_ExportTheme(const SWP_ThemeOptions* theme, const SWP_Path* images,
                               DWORD imageCount, const SWP_Options* options,

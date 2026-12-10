@@ -24,7 +24,7 @@ src/ui 按主题、图标、控件原语、窗口壳、主窗、工作台、查�
 
 首次构建会下载 7-Zip 25.01 的固定源码修订，静态编译独立的 7za.exe，并随产物保存许可文件。自研 network / platform / library、界面和后端分别构建为静态库后链接到主程序，全部使用 /MT；不再分发三个自研代码 DLL。assets.dll 只保留界面实际使用的旧图标、二维码等资源；旧数据库兼容层 gallery.dll 保留，以维持现有图库格式和业务行为。此结构不是零 DLL 分发。原版运行依赖及校验值见 [依赖说明](dependencies/README.md)。
 
-无参数启动使用 `%LOCALAPPDATA%\StoutWallReBuild2` 下的专用配置和图库，并按设置更新桌面。日常运行使用普通用户权限（asInvoker）。开启自启在 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 登记 `StoutWallReBuild2 = "<当前安装路径>\StoutWall.exe" -q`，关闭时删除该命名值；不创建计划任务。`-q` 启动仅显示托盘，托盘不可用时显示主窗。同一数据目录只运行一个实例：重复静默启动直接退出，重复手动启动唤回原主窗。
+无参数启动使用 `%LOCALAPPDATA%\StoutWall` 下的专用配置和图库；首次运行会在新根实例锁后安全复制旧 `%LOCALAPPDATA%\StoutWallReBuild2` 的用户文件，并按设置更新桌面。日常运行使用普通用户权限（asInvoker）。开启自启在 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 登记 `StoutWallReBuild2 = "<当前安装路径>\StoutWall.exe" -q`，关闭时删除该命名值；不创建计划任务。`-q` 启动仅显示托盘，托盘不可用时显示主窗。同一数据目录只运行一个实例：重复静默启动直接退出，重复手动启动唤回原主窗。
 
 验收必须使用 `--test-mode` 或 `--ui-test`，该模式不会应用桌面壁纸，自启开关只写隔离配置，配置可用 `--data-root` 和 `--config` 指向独立测试目录。真实注册表专项 `tools/run_startup_integration_test.cmd` 只操作一次性测试键，不改产品 Run 项。完整架构、旧易语言复用边界、回归结果与长期测试清单见 [2026-12-07 中期重制报告](docs/MIDTERM_REBUILD_REPORT_20261207.md)。本机实测和 Win7 SP1 待测项见 [验收记录](docs/ACCEPTANCE.md)。
 

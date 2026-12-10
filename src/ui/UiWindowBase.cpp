@@ -19,18 +19,18 @@ UINT WindowDpi(HWND window){
     HDC dc=GetDC(window);UINT n=dc?static_cast<UINT>(GetDeviceCaps(dc,LOGPIXELSX)):96;if(dc)ReleaseDC(window,dc);return n?n:96;
 }
 UiWindowBase::~UiWindowBase(){Destroy();}
-bool UiWindowBase::Create(const std::wstring& name,float w,float h,HWND owner,bool popup,bool fullscreen){
+bool UiWindowBase::Create(const std::wstring& name,float w,float h,HWND owner,bool popup,bool fullscreen,bool taskbarWindow){
     if(hwnd){Show();return true;}title=name;width=w;height=h;isPopup=popup;isFullscreen=fullscreen;dpi=WindowDpi(owner);
     WNDCLASSEXW wc{sizeof(wc)};wc.style=CS_DBLCLKS|CS_DROPSHADOW;wc.lpfnWndProc=Proc;wc.hInstance=GetModuleHandleW(nullptr);wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.lpszClassName=L"StoutWallGalleryD2D";wc.hIcon=services.icon;wc.hIconSm=services.icon;
     if(!RegisterClassExW(&wc)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return false;
     const DWORD style=popup||fullscreen?WS_POPUP:WS_CAPTION|(showMinimize?WS_MINIMIZEBOX:0)|WS_SYSMENU;
-    const DWORD ex=popup?WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE:0;
+    const DWORD ex=popup?WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE:(taskbarWindow?WS_EX_APPWINDOW:0);
     RECT area{};MONITORINFO mi{sizeof(mi)};GetMonitorInfoW(MonitorFromWindow(owner,MONITOR_DEFAULTTONEAREST),&mi);area=fullscreen?mi.rcMonitor:mi.rcWork;
     int pw=static_cast<int>(std::lround(w*Scale())),ph=static_cast<int>(std::lround(h*Scale()));
     if(fullscreen){pw=area.right-area.left;ph=area.bottom-area.top;width=pw/Scale();height=ph/Scale();}
     int x=area.left+(area.right-area.left-pw)/2,y=area.top+(area.bottom-area.top-ph)/2;
-    hwnd=CreateWindowExW(ex,wc.lpszClassName,name.c_str(),style,x,y,pw,ph,owner,nullptr,wc.hInstance,this);
-    if(!hwnd)return false;ApplyDwm();SetWindowPos(hwnd,nullptr,x,y,pw,ph,SWP_NOZORDER|SWP_NOACTIVATE|SWP_FRAMECHANGED);SetTimer(hwnd,11,33,nullptr);return true;
+    hwnd=CreateWindowExW(ex,wc.lpszClassName,name.c_str(),style,x,y,pw,ph,taskbarWindow?nullptr:owner,nullptr,wc.hInstance,this);
+    if(!hwnd)return false;ApplyDwm();SetWindowPos(hwnd,nullptr,x,y,pw,ph,SWP_NOZORDER|SWP_NOACTIVATE|SWP_FRAMECHANGED);return true;
 }
 void UiWindowBase::ApplyDwm(){
     static HMODULE dll=LoadLibraryW(L"dwmapi.dll");if(!dll)return;
@@ -42,7 +42,7 @@ void UiWindowBase::ApplyDwm(){
 }
 void UiWindowBase::Show(int command){if(hwnd){ShowWindow(hwnd,command);if(!isPopup){SetForegroundWindow(hwnd);SetFocus(hwnd);}UpdateWindow(hwnd);}}
 void UiWindowBase::Destroy(){if(hwnd)DestroyWindow(hwnd);hwnd=nullptr;LoseResources();}
-void UiWindowBase::Invalidate(){if(hwnd)InvalidateRect(hwnd,nullptr,FALSE);}
+void UiWindowBase::Invalidate(){if(hwnd){InvalidateRect(hwnd,nullptr,FALSE);if(IsWindowVisible(hwnd))SetTimer(hwnd,11,33,nullptr);}}
 void UiWindowBase::Toast(const std::wstring& text){toast_=text;toastUntil_=GetTickCount64()+2400;Invalidate();}
 void UiWindowBase::RefreshTheme(){ApplyDwm();OnThemeChanged();Invalidate();}
 bool UiWindowBase::CapturePng(const std::wstring& path){
@@ -103,6 +103,7 @@ LRESULT UiWindowBase::Message(UINT m,WPARAM w,LPARAM l){
     case WM_NCHITTEST:if(!isPopup&&!isFullscreen){POINT p{GET_X_LPARAM(l),GET_Y_LPARAM(l)};ScreenToClient(hwnd,&p);if(p.y>=0&&p.y<32*Scale()&&p.x<(width-(showMinimize?76.f:38.f))*Scale())return HTCAPTION;return HTCLIENT;}break;
     case WM_ERASEBKGND:return 1;
     case WM_PAINT:Draw();return 0;
+    case WM_SHOWWINDOW:if(w)Invalidate();else KillTimer(hwnd,11);break;
     case WM_SIZE:if(target){RECT r{};GetClientRect(hwnd,&r);if(FAILED(target->Resize(D2D1::SizeU(r.right,r.bottom))))LoseResources();}Invalidate();return 0;
     case WM_DISPLAYCHANGE:LoseResources();Invalidate();return 0;
     case WM_DPICHANGED:{dpi=HIWORD(w);RECT r=*reinterpret_cast<RECT*>(l);
@@ -127,7 +128,7 @@ LRESULT UiWindowBase::Message(UINT m,WPARAM w,LPARAM l){
     case WM_CAPTURECHANGED:scrolling_=false;pressed=0;Invalidate();return 0;
     case WM_MOUSEWHEEL:ClosePopups();{POINT p{GET_X_LPARAM(l),GET_Y_LPARAM(l)};ScreenToClient(hwnd,&p);OnScroll(-GET_WHEEL_DELTA_WPARAM(w)/WHEEL_DELTA*68.f,p.x/Scale(),p.y/Scale());}return 0;
     case WM_TIMER:if(w==12){KillTimer(hwnd,12);for(auto hit:paint.hits)if(hit.id==hover&&!hit.tooltip.empty()){ShowTooltip(*this,hit.rect,hit.tooltip);tooltipVisible_=true;break;}}
-        else if(w==11){bool redraw=OnAnimate();if(!toast_.empty()){if(GetTickCount64()>=toastUntil_)toast_.clear();redraw=true;}if(redraw)Invalidate();}return 0;
+        else if(w==11){bool redraw=OnAnimate();if(!toast_.empty()){if(GetTickCount64()>=toastUntil_)toast_.clear();redraw=true;}if(redraw)Invalidate();else if(!isFullscreen)KillTimer(hwnd,11);}return 0;
     case WM_KEYDOWN:if(PopupKey(static_cast<UINT>(w)))return 0;ClosePopups();if(w==VK_TAB){std::vector<int> ids;for(auto& h:paint.hits)if(h.enabled&&h.id>0&&std::find(ids.begin(),ids.end(),h.id)==ids.end())ids.push_back(h.id);if(!ids.empty()){auto it=std::find(ids.begin(),ids.end(),focus);int i=it==ids.end()?-1:static_cast<int>(it-ids.begin());i=(i+((GetKeyState(VK_SHIFT)&0x8000)?static_cast<int>(ids.size())-1:1))%static_cast<int>(ids.size());focus=ids[i];OnFocusChanged();Invalidate();}return 0;}
         if(w==VK_RETURN||w==VK_SPACE){for(auto hit:paint.hits)if(hit.id==focus&&hit.enabled){OnClick(focus);return 0;}}
         if(w==VK_ESCAPE){OnClose();return 0;}OnKey(static_cast<UINT>(w));return 0;

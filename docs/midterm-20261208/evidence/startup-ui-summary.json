@@ -1,0 +1,22 @@
+[
+  {
+    "name": "quiet launch creates one hidden main window",
+    "passed": true
+  },
+  {
+    "name": "duplicate quiet launch exits and keeps original hidden",
+    "passed": true
+  },
+  {
+    "name": "manual duplicate restores original window without a second backend",
+    "passed": true
+  },
+  {
+    "name": "quiet route, visibility and isolated startup toggle scenario",
+    "passed": true
+  },
+  {
+    "name": "process restart releases instance lock",
+    "passed": true
+  }
+]

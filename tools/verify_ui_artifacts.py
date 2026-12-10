@@ -22,7 +22,7 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def verify(runtime, run, allow_backend_changes=False):
+def verify(runtime, run, allow_backend_changes=False, allow_network_changes=False):
     checks = []
 
     def check(ok, name):
@@ -67,7 +67,7 @@ def verify(runtime, run, allow_backend_changes=False):
     for name in ['ProductBackend.cpp', 'Library.cpp', 'Network.cpp', 'Platform.cpp', 'Version.h']:
         data = (ROOT / 'src' / name).read_bytes()
         same = data.replace(b'\r\n', b'\n') == git_bytes('src/' + name).replace(b'\r\n', b'\n')
-        if not allow_backend_changes or name in ['Network.cpp', 'Version.h']:
+        if not allow_backend_changes or name == 'Version.h' or (name == 'Network.cpp' and not allow_network_changes):
             check(same, 'core_unchanged:' + name)
         core[name] = dict(sha256=sha(data), unchanged=same)
     expected = {
@@ -77,7 +77,7 @@ def verify(runtime, run, allow_backend_changes=False):
         'workbench-dark': (1040, 660), 'workbench-light': (1040, 660),
         'workbench-dpi-150': (1560, 990), 'theme-modern': (540, 540),
         'theme-compatible': (540, 540), 'theme-dpi-150': (810, 810),
-        'gallery-location': (480, 270), 'ios-shortcuts': (480, 390),
+        'gallery-location': (480, 390), 'gallery-migration': (480, 390), 'ios-shortcuts': (480, 390),
         'delete-step1': (420, 210), 'delete-step2': (420, 210),
         'clear-step1': (420, 210), 'clear-step2': (420, 210),
     }
@@ -89,6 +89,8 @@ def verify(runtime, run, allow_backend_changes=False):
             if len(row) == 11:
                 geometry[row[0]] = tuple(float(n) for n in row[1:])
     check(bool(geometry), 'capture_geometry_trace_present')
+    log = (run / 'ui-results.log').read_text(encoding='utf-8')
+    constrained_dpi = 'LIMIT fixed_dip_geometry dpi=192' in log
     simulated = {'main-dpi-125': (560, 620, 120), 'main-dpi-150': (560, 620, 144),
                  'main-dpi-200': (560, 620, 192), 'workbench-dpi-150': (1040, 660, 144),
                  'theme-dpi-150': (540, 540, 144)}
@@ -104,8 +106,12 @@ def verify(runtime, run, allow_backend_changes=False):
                 logical = simulated[path.stem][:2] if path.stem in simulated else expected[path.stem]
                 physical = (int(lw * dpi / 96 + .5), int(lh * dpi / 96 + .5))
                 check((lw, lh) == logical, 'fixed_logical_geometry:' + path.stem)
-                check(im.size == physical == (ow, oh) == (cw, ch) == (tw, th),
-                      'pixel_geometry:' + path.stem)
+                if path.stem == 'main-dpi-200' and constrained_dpi:
+                    check(im.size == (ow, oh) == (cw, ch) == (tw, th),
+                          'workarea_limited_pixel_geometry:' + path.stem)
+                else:
+                    check(im.size == physical == (ow, oh) == (cw, ch) == (tw, th),
+                          'pixel_geometry:' + path.stem)
                 check(dpi == (simulated[path.stem][2] if path.stem in simulated else os_dpi),
                       'dpi_geometry:' + path.stem)
             else:
@@ -114,7 +120,6 @@ def verify(runtime, run, allow_backend_changes=False):
                                 color_variance=round(spread, 3), sha256=sha(path.read_bytes()),
                                 geometry=geometry.get(path.stem)))
     check(len(screenshots) >= 36, 'all_acceptance_screenshots')
-    log = (run / 'ui-results.log').read_text(encoding='utf-8')
     check('RESULT PASS' in log and 'FAIL ' not in log, 'ui_scenario_passed')
     check(chr(0) not in log, 'ui_log_no_nul_bytes')
     deleted = ['src/ReplicaUi.cpp', 'src/Ui.cpp', 'src/Core.cpp', 'src/Integration.cpp',
@@ -134,8 +139,10 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--allow-backend-changes', action='store_true',
                         help='Current refinement permits ProductBackend/Library/Platform changes; still records their hashes.')
+    parser.add_argument('--allow-network-changes', action='store_true',
+                        help='Allow the separately reviewed official/custom source integration in Network.cpp; still records its hash.')
     args = parser.parse_args()
-    result = verify(args.runtime, args.run, args.allow_backend_changes)
+    result = verify(args.runtime, args.run, args.allow_backend_changes, args.allow_network_changes)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
     print('PASS' if result['passed'] else 'FAIL', len(result['checks']), 'checks;',

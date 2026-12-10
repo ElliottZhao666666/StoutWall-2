@@ -33,7 +33,7 @@ void MainWindow::Home(){
     if(s.config.mode!=SWP_DAILY)paint.Button(Prev,Box(20,555,36,36),L"",L"ChevronLeft",ButtonStyle::Plain,step,L"上一张");
     paint.Button(Pause,Box(s.config.mode==SWP_DAILY?20.f:62.f,555,36,36),L"",s.config.paused?L"Play":L"Pause",s.config.paused?ButtonStyle::Selected:ButtonStyle::Plain,active,s.config.paused?L"继续自动更换":L"暂停自动更换");
     if(s.config.mode!=SWP_DAILY)paint.Button(Next,Box(104,555,36,36),L"",L"ChevronRight",ButtonStyle::Plain,step,L"下一张");
-    paint.Button(Copyright,Box(s.config.mode==SWP_DAILY?62.f:146.f,555,36,36),L"",L"Globe",ButtonStyle::Plain,has&&!Link(s.current).empty(),L"版权详情网页");
+    paint.Button(Copyright,Box(s.config.mode==SWP_DAILY?62.f:146.f,555,36,36),L"",L"Globe",ButtonStyle::Plain,has&&!Link(s.current).empty(),L"打开详情页");
     bool daily=s.config.mode==SWP_DAILY,random=s.config.mode==SWP_FAVORITES||s.config.changeRandom;
     paint.Button(Semantic,Box(s.config.mode==SWP_DAILY?104.f:188.f,555,36,36),L"",daily?L"ArrowSync":L"ArrowShuffle",ButtonStyle::Plain,active&&(daily||random),daily?L"刷新今日壁纸":random?L"重置随机顺序":L"当前为顺序轮播");
     paint.Button(Store,Box(338,555,36,36),L"",app.inLibrary?L"Checkmark":L"ArrowDownload",ButtonStyle::Plain,has&&active&&!app.inLibrary,app.inLibrary?L"已保存在壁纸库":L"保存到壁纸库");
@@ -87,8 +87,8 @@ void MainWindow::OnClick(int id){
     case 113:app.Submit(ProductAction::AutoSave,!s.config.autoSave,L"",L"已保存设置");break;
     case 114:Select(id,Frequencies,static_cast<int>(s.config.changeFreq),[this](int i){app.Submit(ProductAction::ChangeFrequency,i,L"",L"已更改更换频率");});break;
     case 115:app.Submit(ProductAction::Random,!s.config.changeRandom,L"",L"已更改播放顺序");break;
-    case 120:{std::vector<std::wstring> modes=theme.SupportsSystem()?std::vector<std::wstring>{L"跟随系统",L"浅色",L"深色"}:std::vector<std::wstring>{L"浅色",L"深色"};int offset=theme.SupportsSystem()?0:1;Select(id,modes,theme.mode-offset,[this,offset](int i){theme.mode=i+offset;theme.Refresh();theme.Save();app.RefreshAll();Toast(L"已切换界面外观");});break;}
-    case 121:theme.followAccent=!theme.followAccent;theme.Refresh();theme.Save();app.RefreshAll();Toast(L"已更新强调色");break;
+    case 120:{std::vector<std::wstring> modes=theme.SupportsSystem()?std::vector<std::wstring>{L"跟随系统",L"浅色",L"深色"}:std::vector<std::wstring>{L"浅色",L"深色"};int offset=theme.SupportsSystem()?0:1;Select(id,modes,theme.mode-offset,[this,offset](int i){theme.mode=i+offset;theme.Refresh();const auto error=theme.Save();app.RefreshAll();if(!error)Toast(L"已切换界面外观");});break;}
+    case 121:theme.followAccent=!theme.followAccent;theme.Refresh();{const auto error=theme.Save();app.RefreshAll();if(!error)Toast(L"已更新强调色");}break;
     case 130:app.Submit(ProductAction::AutoRun,!s.autoRunPreference,L"",s.autoRunPreference?L"已关闭开机启动":L"已开启开机启动");break;case 131:app.OpenLocation(*this);break;case 132:case 202:app.OpenIos(*this);break;case 133:app.Submit(ProductAction::Refresh,0,L"",L"今日壁纸已刷新");break;case 134:case 204:app.Exit();break;
     case 200:app.OpenPage(L"https://mp.weixin.qq.com/mp/homepage?__biz=Mzg4NDYyOTA2NA==&hid=2&sn=70edb0c14643345cd643ecc566234bec");break;case 201:app.Info(*this,L"反馈与建议",L"欢迎将问题或建议发送到 main@ybjun.com");app.Copy(L"main@ybjun.com");break;case 203:app.OpenPage(L"https://www.bing.com");break;case 205:app.Copy(L"main@ybjun.com");break;case 206:app.OpenPage(L"https://joy.link/yuebanjun");break;default:break;}
 }

@@ -1,16 +1,16 @@
 # StoutWall 中期重制报告
 
-日期：2026-12-07。产品：胖哥每日壁纸 / StoutWall。内部版本：**1.1.9.2611B**；PE 数值版本：**1.1.9.2611**。
+工程与验收更新：2026-12-08；部署完成：2026-12-09；初稿：2026-12-07。产品：胖哥每日壁纸 / StoutWall。内部版本：**1.1.9.2611B**；PE 数值版本：**1.1.9.2611**。
 
 ## 1. 当前成果
 
 重制版已建立 C++17 业务层、Direct2D 1.0 / DirectWrite 1.0 界面和可重复的隔离回归链。日常运行使用普通用户权限，配置与运行数据存于用户目录。当前具备每日一图、壁纸库轮播、收藏轮播、五尺寸入库与导出、Windows 主题包导出、图库管理、托盘驻留等主要业务。
 
-本轮补齐 **HKCU Run 开机自启、`-q` 静默启动和同一数据目录的重复启动保护**，修正退出状态的跨线程访问与退出提交失败后的恢复路径，并为性能日志增加线程内串行写入。旧版开机启动任务扫描结果为零。长期测试产物交付至 `C:\StoutWall_R\`，配置由第一次正常启动生成。
+12 月 7 日补齐 **HKCU Run 开机自启、`-q` 静默启动和同一数据目录的重复启动保护**，修正退出状态与性能日志并发。12 月 8 日补齐已有图库切换、复制校验后迁移、7z 打包和默认图库盘符选择，工作台使用独立任务栏入口；同时收紧托盘信息区、自动折行，并将壁纸描述字号调为 12 DIP。长期测试产物更新至 `C:\StoutWall_R\`，保留用户目前已生成的配置、图片和缓存。
 
 工程继续保持 **x86、静态 CRT、PE 子系统 6.01、Windows 7 SP1 兼容目标**。数据库兼容层 `gallery.dll`、DDT/EDT 格式和旧业务图片保留；界面、网络、配置、调度、主题参数生成和系统壁纸适配已由 C++ 实现。
 
-本报告按 anti-defensive-writing 技能组织：正文直接说明实现和证据；已知问题与环境验证边界统一列在第 10 节。这里的“通过”均对应指定测试和样本，长期运行结论由后续实用记录补齐。
+正文说明实现与证据，已知问题及环境验证边界列在第 10 节。第 9 节分别记录 12 月 7 日和 12 月 8 日的验收；性能历史数据保留原测量日期和样本口径。
 
 ## 2. 重制过程与阶段产物
 
@@ -24,6 +24,7 @@
 | 2026-12-01 界面与性能修整 | 按反馈统一图文按钮内容居中、紧凑菜单、五尺寸选项、竖图预览、旧版 18 色名称、每日模式隐藏上一/下一张、空心播放图标、模式说明和托盘子菜单；增加缓存与性能取证 | `docs/ui-refinement-20261201/README.md`；相应测试工具 |
 | 2026-12-07 交接单 A/B/C | A/B 调整设置、模态、图卡与托盘细节；启动分两段、扫完即缓存、空闲关库、延迟两段预取；C 输出独立只读深查报告 | `docs/midterm-20261207/history/ACCEPTANCE_AND_PERFORMANCE.md`、`FULL_AUDIT_REPORT_ONLY.md`；原件来自 `build/handoff-20261207/reports/` |
 | 本轮开机启动与中期检查 | 普通权限评估；HKCU Run 真实登记/查询/删除封装；`-q` 路由与单实例联动；退出状态修复；最终构建、业务/主题/启动/UI/PE 回归；干净部署 | 本报告；`docs/midterm-20261207/evidence/`；`tools/startup_*` |
+| 2026-12-08 图库与界面收尾 | 分开选择已有库与迁移现有库；异步检查完整资源；提交后按选择清理旧库；7z 最高压缩；默认固定盘；工作台独立任务栏；按钮、徽标、尺寸文案及托盘排版 | 本报告第 9.1 节；`docs/midterm-20261208/evidence/` |
 
 前述界面交付中的 HTML、PDF、ZIP 作为历史审阅产物留在本机。本轮交付以 Markdown 中期报告、源代码和测试二进制为主。
 
@@ -57,7 +58,7 @@ ProductUi / wWinMain
 | 渲染资源 | Application 级复用 D2D / DWrite / WIC 工厂；WIC 先缩放后转换 PBGRA；图标按状态实时着色 | `src/ui/UiIcons.cpp:6`、`:18`、`:43` |
 | 窗口基座 | 固定 DIP、自绘细标题栏、命中/焦点/键盘/滚动、DPI 动态探测、D2D 目标创建和丢失重建 | `src/ui/UiWindowBase.cpp:9`、`:22`、`:78`、`:108` |
 
-源码盘点为 **48 个产品 C++ 源/头文件、4,743 行**（含隔离测试驱动）。ProductUi 已缩成入口适配；ProductBackend 约 72 KB / 1,314 行，仍是下一轮职责拆分的主要对象。UI 的一些函数采用长行布局，行数少不能直接代表复杂度低。
+12 月 8 日源码盘点为 **48 个产品 C++ 源/头文件、5,040 行**（含隔离测试驱动）。ProductUi 已缩成入口适配；ProductBackend 为 76,898 字节 / 1,368 行，仍是下一轮职责拆分的主要对象。UI 的一些函数采用长行布局，行数少不能直接代表复杂度低。
 
 ### 3.1 界面结构与交互
 
@@ -66,11 +67,11 @@ ProductUi / wWinMain
 | 主窗 560×620 DIP | 当前壁纸 / 设置 / 关于；首页显示已应用壁纸；日期、title、description、作者、规格、收藏、版权链接、刷新/重置、保存和运行模式；每日模式隐藏上下张 |
 | 设置页 | 即时生效；三模式说明；三来源与连通测试；五尺寸；自动保存、间隔、乱序；浅深/系统外观、系统强调色；自启、图库位置、快捷指令、退出 |
 | 关于页 | 旧花形图标、版本与作者、帮助/反馈/Bing、反馈邮箱 `main@ybjun.com`、公众号入口 |
-| 工作台 1040×660 DIP | 全部/收藏筛选、两列虚拟图卡、独立预览尺寸、详情、设为壁纸/收藏/两步删除、五尺寸或全部尺寸导出、主题导出、图库位置和清空收藏 |
+| 工作台 1040×660 DIP | 独立任务栏窗口；全部/收藏、两列虚拟图卡、独立预览尺寸、详情、等宽的设为壁纸/收藏按钮、两步删除、带尺寸的原图导出、主题导出、位置/迁移、打包与清空收藏 |
 | 主题模态 540×540 DIP | 全库/收藏、两种主题格式、尺寸、轮播间隔、填充方式、18 色、相关复选项、主题名、保存位置和浏览、进度/结果 |
-| 位置 / iOS / 确认 | 位置 480×270、快捷指令 480×390；两步删除/清空收藏、未入库收藏确认、空集合、离线、首启、首关、退出等统一模态 |
+| 位置 / iOS / 确认 | 位置/迁移 480×390，含选择新库与迁移现有库两页；快捷指令 480×390；两步删除/清空收藏、未入库收藏确认、空集合、离线、首启、首关、退出等统一模态 |
 | 查看器 | 按触发窗口所在显示器全屏；适应/居中/平铺/拉伸；悬浮控件静止淡隐；Esc、双击及关闭入口 |
-| 托盘 | 标题/说明/作者与版权跳转；条件上下张；暂停、收藏、保存、刷新；运行模式子菜单、打开主窗、退出；外部点击/失焦/Esc 关闭 |
+| 托盘 | 标题/说明/作者自动折行，菜单最大 320 DIP；描述 12 DIP，信息末行到分割线约 9 DIP；条件上下张、暂停、收藏、保存、刷新；运行模式子菜单、打开主窗与退出 |
 
 核心控件统一使用 D2D / DWrite。原生子窗口只用于图库路径、主题名称、保存位置三处单行 Edit；文件选择沿用系统对话框。图标为 33 张内嵌 64×64 白 Alpha PNG，通过 FillOpacityMask 着色。九项旧业务图片保持像素等价，`assets.dll` 为 **285,696 字节（279 KiB）**，早期资源 DLL 为 4,818,432 字节。
 
@@ -111,7 +112,7 @@ ProductUi / wWinMain
 ### 4.3 保留业务语义、后续可优化的算法
 
 1. **随机轮播**：由 C++ 生成有放回随机序列并避免相邻重复，收藏模式强制随机；当前实现不保证一轮遍历每张一次。实现见 `src/SequenceRandom.hpp` 和 `ProductBackend::BuildSequence/Step`。
-2. **每日更新**：正常 20 分钟检查，失败 60 秒重试；暂停状态阻断 Tick。手动刷新可主动取图。实现见 `ProductBackend::UpdateInterval/Tick`，以及 `UiApp.cpp:114` 的唯一计时入口。
+2. **每日更新**：由父调度维护一次性 daily 计划；Platform 的 `SWP_GetChangeInterval` 对 daily 始终返回 0，失败时由父层安排 60 秒重试；暂停状态阻断 Tick。手动刷新可主动取图。
 3. **图库数量与确认**：图库至少保留两张；删除与清空收藏均先经过两步确认；清空收藏只去标记，收藏模式空后回到图库模式。
 4. **主题编码**：当前代码对临时主题描述使用 UTF-16LE BOM，并保留英文内部文件名。Unicode 回归已读回验证，旧版曾遇到的 ANSI/中文文件名经验按历史背景保留。
 
@@ -124,7 +125,7 @@ ProductUi / wWinMain
 | 权限相关操作 | 现有行为与证据 |
 |---|---|
 | 程序令牌 | `resources/app.manifest` 声明 `requestedExecutionLevel=asInvoker`，没有自动 runas 路由 |
-| 日常数据 | `src/ui/UiSupport.cpp:20` 返回 `%LOCALAPPDATA%\StoutWallReBuild2`；ProductBackend 在这里存 cfg、work、当前 JPG 和默认图库 |
+| 日常数据 | `%LOCALAPPDATA%\StoutWall` 存 Base64 cfg、明文 Interface.ini、work、当前 JPG 和缓存。启动时在新根实例锁后安全复制迁移旧 `%LOCALAPPDATA%\StoutWallReBuild2`；已有外置图库路径保留，默认图库为 `dataRoot\Gallery` |
 | 安装目录 | 读取程序、图库 DLL、资源 DLL、基础包和归档工具；用户数据写入独立目录 |
 | 桌面壁纸 | `src/Platform.cpp:192` 使用当前用户的 Windows 壁纸接口，不写 `%windir%` |
 | 开机启动 | 新增 StartupRegistration 只写 HKCU Run 的本产品命名值 |
@@ -175,6 +176,23 @@ ProductUi / wWinMain
 
 **2026-12-07 扫描 231 项任务，匹配 0 项，因此无需删除。** 指定任务的 schtasks 查询也返回不存在。新产品正式 HKCU Run 值在交付前只读检查为缺失；回归没有开启真实自启。证据见 `evidence/legacy-task-audit.json`、`evidence/product-run-state.txt`。
 
+### 5.5 对照旧版启动事件
+
+逐项对照上级目录 `src/窗口程序集_启动窗口.txt` 的 `__启动窗口_创建完毕`，当前对应关系如下。
+
+| 旧版启动行为 | 当前重制版 | 核查位置 |
+|---|---|---|
+| 检查管理员权限，不满足即退出 | asInvoker 普通权限运行；写入用户可写位置 | `resources/app.manifest`、`UiSupport.cpp` |
+| 全局标识禁止重复运行 | 同一数据根文件锁；手动重复唤回，重复 -q 安静退出 | `SingleInstance.hpp`、`UiApp.cpp` |
+| 禁用系统 DPI 缩放 | D2D/DWrite 固定 DIP，跟随实际窗口 DPI 重建 | `UiWindowBase.cpp` |
+| 初始化五尺寸与更换频率 | 继续保留五尺寸及原频率选项 | `UiSupport.cpp`、`ProductBackend.cpp` |
+| 程序目录存配置与当前 JPG，初始化图库 | 配置、当前图与缓存进入 LocalAppData；图库按现有配置或固定盘默认策略 | `ProductOptions.cpp`、`ProductBackend::InitializeImmediate` |
+| 缺少首启图片时写入硬编码的 20230809 元数据 | 后端处理当前图读取、记录回退和当日下载；基础库提供离线记录 | `ProductBackend::CompleteInitialization` |
+| 首启询问自启，按系统版本写 HKLM 或最高权限任务计划，依赖 Run.exe | 统一用户级 HKCU Run，直接启动 StoutWall.exe -q；以真实登记值回显 | `StartupRegistration.cpp`、`UiApp.cpp` |
+| 应用当前图、自动入库，再按 -q 隐藏窗口 | 参数提前解析，quiet 控制窗口显示；应用与入库交给后端初始化及串行任务 | `ProductOptions.cpp`、`UiApp.cpp`、`ProductBackend.cpp` |
+
+旧版七日壁纸和主题手选并无完整业务实现，继续按既定范围排除。`PORTING_NOTES.md` 的早期路径、自启和壁纸接口约束作为历史记录保留，当前行为以源码、本报告及后续用户定版要求为准。
+
 ## 6. 本轮中期检查与修复
 
 | 检查点 | 发现与处理 | 验证 |
@@ -189,6 +207,21 @@ ProductUi / wWinMain
 | Tooltip 取证时序 | 路径 Tooltip 原测试借用了收藏按钮坐标且跨消息等待，易被真实鼠标离开事件关闭；改按路径命中区定位并在同一测试消息抓帧 | 浮层实际 D2D 帧检查；悬停/键盘等另由 UI 专项覆盖 |
 
 DPI 证据揭示了此前像素审查的实际差异：一次本轮运行中 `settings-top` 仍为 internal/Window DPI=96、560×620；随后系统报告 192 DPI，`settings-bottom` 和 `about` 为 1120×1240，工作台为 2080×1320，窗口、客户区、D2D 目标和 PNG 完全同尺寸。原校验器把普通页面全部按 96 DPI 比较，出现 12 项失败。新校验同时验证逻辑尺寸、实时 DPI、各物理矩形及模拟场景的指定 DPI；没有放宽固定窗口尺寸。历史运行缺少该跟踪，旧的 11 项失败保留在历史报告中。
+
+### 6.1 12 月 8 日图库与界面改动
+
+| 改动 | 最终行为 |
+|---|---|
+| 选择新库 | 目标路径初始为空；后台检查索引及每条记录的五尺寸 JPEG，完整解码后才允许切换。检查失败恢复原库会话；检查不修复目标或清理其目录 |
+| 旧库保留选项 | 切库默认保留旧库；只有勾选“换库后删除旧壁纸库”才在新库与配置提交后尝试清理。清理失败报告旧文件仍保留 |
+| 迁移现有库 | 预检目标冲突与目录重叠；复制到暂存目录，发布文件后打开并校验新库；后端提交成功后清理原位置，失败按路径回滚 |
+| 图库打包 | 暂时关闭图库并刷新索引，调用 7za -t7z -mx=9；只打包图库根目录普通文件，跳过 work 等子目录；成功后恢复会话。输出先写临时文件，成功后替换目标包 |
+| 默认位置 | 现有 Gallery/dir 保持有效；未设置路径时，选系统盘之后首个固定盘下的 StoutWallGallery，只有系统盘时回退系统盘；隔离测试始终使用测试根/Gallery |
+| 工作台 | 独立任务栏窗口；左下“位置/迁移”“打包”；设为壁纸与收藏各 114 DIP；当前桌面徽标宽度为文字宽度加 16 DIP；导出按钮显示所选原图尺寸 |
+| 托盘信息 | 标题、描述、作者按 DWrite 实测自然折行，菜单最大 320 DIP；描述由 10.5 调至 12 DIP；短内容不再固定撑高，末行至分割线为 9 DIP |
+| 子菜单 | 修复静止光标产生的 WM_MOUSEMOVE 清掉键盘打开子菜单的问题；只有坐标真实变化才更新鼠标选择，并覆盖左右键返回/重开 |
+
+迁移和已有库检查会完整读取五尺寸资源，耗时随库规模增长。任务在后台串行执行，界面显示检查中状态；当前尚未提供逐张进度和检查中取消入口。
 
 ## 7. 性能、缓存与 32 位内存
 
@@ -259,6 +292,12 @@ DPI 证据揭示了此前像素审查的实际差异：一次本轮运行中 `se
 
 48 MiB 是图卡缓存预算。全进程还包含 JPEG LRU、磁盘读取副本、当前/详情 CPU 帧、D2D/驱动资源、元数据和临时分配，需分别监测。
 
+### 7.5 12 月 8 日 275 条副本复测
+
+独立副本 `build/tests/d-gallery-snapshot-20261208-01/` 完成 28 次快速滚动，UI 场景退出码 0、RESULT PASS。运行 87.869 秒，峰值工作集 113,442,816 字节，最大采样 Private 为 87,453,696 字节。`ui-memory.json` 和场景日志归档至 `docs/midterm-20261208/evidence/`；这组数据表示副本浏览和滚动通过。
+
+该副本的 20260826 记录有一项 4K EDT 资源只有 2,560 字节，全量资源检查应拒绝此库。真实 `D:/Stoutwallgallery` 经旧图库 DLL 直接打开还曾失败，而独立副本能够浏览；原因尚未定位。D 盘源库未由本轮修复、清理或覆盖，不能把副本滚动通过表述为真实 D 盘库全部资源校验通过。
+
 ## 8. 构建、PE 与兼容性
 
 `build.cmd` 保持 `/std:c++17 /MT /W4 /WX /O2 /Gy /Gw`，链接使用 `/MACHINE:X86 /SUBSYSTEM:WINDOWS,6.01 /OPT:REF /OPT:ICF /INCREMENTAL:NO`。Network、Platform、Library、UI 和后端分别形成静态库链接进 StoutWall.exe。资源 DLL 无入口点。
@@ -273,9 +312,9 @@ DPI 证据揭示了此前像素审查的实际差异：一次本轮运行中 `se
 | 设备重建 | D2DERR_RECREATE_TARGET / WM_DISPLAYCHANGE 清理 Painter、图标、图卡与目标，再重建 |
 | PE 审查 | 发布 EXE/DLL 为 x86、子系统≤6.01；未发现动态 CRT、自研代码 DLL、黑名单新 API 静态导入和延迟导入 |
 
-## 9. 本轮回归结果与证据索引
+## 9. 回归结果与证据索引
 
-所有可写测试使用新建独立目录。真实注册表专项使用 `HKCU\Software\StoutWallReBuild2-Tests\Startup-<pid>-<tick>\Run`，退出时清理。测试不会设置真实桌面壁纸。本节 `evidence/` 和 `history/` 均相对 `docs/midterm-20261207/`。
+以下表格记录 2026-12-07 的回归。所有可写测试使用新建独立目录。真实注册表专项使用 `HKCU\Software\StoutWallReBuild2-Tests\Startup-<pid>-<tick>\Run`，退出时清理。测试不会设置真实桌面壁纸。本节 `evidence/` 和 `history/` 均相对 `docs/midterm-20261207/`；12 月 8 日结果另列在第 9.1 节。
 
 | 检查 | 结果 / 覆盖 | 证据 |
 |---|---|---|
@@ -294,6 +333,27 @@ DPI 证据揭示了此前像素审查的实际差异：一次本轮运行中 `se
 
 曾出现的失败运行保存在 `build/startup-20261207/`：沙箱注册表/桌面可见性受限、Tooltip 取证时序、固定 96 DPI 校验器与实际系统 DPI 不一致。另一次菜单 Esc 检查时浮层已消失，同一二进制重跑通过；尚缺消息级跟踪以区分失焦和生命周期因素。后一次日志夹有 23 个 NUL，改为初始化清空后以 append 方式记录，并新增日志完整性断言；最终日志 NUL=0，缺口产生原因未独立定位。相应原日志保存在 `evidence/ui-prior-menu-intermittent.log` 和 `ui-prior-nul.log`，后续若复现应增加消息及写入来源追踪。
 
+### 9.1 2026-12-08 最终回归
+
+最终构建目录为 `build/release-candidate-20261208/bin`；源码基于 `956e7811c88ae84bb2217adf3ed21e4c96857cfc` 加当前未提交改动，未提交或推送。下表证据相对 `docs/midterm-20261208/evidence/`。
+
+| 检查 | 本次结果 | 证据 |
+|---|---|---|
+| 最终完整构建 | 六阶段成功，/W4 /WX；UiPopup、UiTestDriver 对象均晚于最终字号源码 | `build-final-font.log` |
+| 核心 UI | **142 PASS / 0 FAIL / 1 LIMIT**，41 张内部截图，退出码 0、RESULT PASS、NUL=0；包含位置/迁移两页 | `ui-core-results.log`、`ui-core-capture-geometry.csv` |
+| 反馈 UI | **87 PASS / 0 FAIL**，27 张内部截图，退出码 0、RESULT PASS、NUL=0；包含 320 DIP 上限、9 DIP 底边、12 DIP 描述、三字段换行、子菜单左右键、独立任务栏与工作台按钮 | `ui-refinement-results.log` |
+| 后端增强集成 | PASS、退出码 0；坏库拒绝并恢复原会话、切库保留/清理、迁移冲突/锁定回滚、7z 跳过子目录及解包逐文件字节比对、缓存与业务回归 | `backend-accepted.log` |
+| 主题集成 | PASS、退出码 0；两格式×五尺寸、原字节/参数、收藏、UHD、Unicode、坏模板与重试 | `theme-final.log` |
+| 静默启动与重复启动 | **5/5 PASS**；隐藏窗口、重复 -q、手动唤回、隔离自启开关、退出后重启释放锁 | `startup-ui-accepted.log`、`startup-ui-summary.json` |
+| 资源/几何 | **160 项全部 PASS**；41 张图的尺寸、DPI、渲染目标、资源像素/Alpha、日志完整性 | `artifact-accepted.json` |
+| PE | PASS；5 个发布 PE 文件 x86、兼容目标及依赖审查 | `pe-final.json` |
+
+唯一 LIMIT 为固定 560×620 DIP 主窗在 192 DPI 需要 1120×1240 物理像素，超过本机 1920×1032 工作区；测试验证几何一致，屏幕可达性问题仍列为待处理项。
+
+失败证据保留：首轮反馈脚本未重置设置页滚动、运行模式子菜单被静止光标事件关闭，修复后重新验收；增强后端首次比对时活跃图库索引仍独占打开，测试改为 Shutdown 后读文件，重新完成字节比对；沙箱下静默启动外部枚举未取得窗口，在正常桌面权限下以全新隔离目录重跑通过。相应日志按 `prior-` 前缀归档，未将失败运行计入通过结果。
+
+截图仅用于内部验收，保留于 `build/tests/ui-core-resume-20261208-01/screenshots/` 和 `build/tests/ui-refinement-resume-20261208-02/screenshots/`，本报告不嵌入截图。预览性能与真实注册表的专项数字沿用第 9 节注明的 12 月 7 日记录，本次未重新测量。
+
 ## 10. 现存问题与长期测试重点
 
 以下清单区分已发现的实现问题和需要真实环境确认的行为。
@@ -305,6 +365,7 @@ DPI 证据揭示了此前像素审查的实际差异：一次本轮运行中 `se
 | P1 | 快照/序列/图片副本和 x86 VA 没有统一预算；目前压力样本为 275 条 | 500/2000 条副本、200% DPI 滚动 + 4K 导出，记录 Private/Commit/最大连续空闲 VA 和 OOM 恢复 |
 | P1 | 固定 560×620 DIP 在 200% 为 1120×1240，超出 1920×1032 工作区 | 保持既定固定几何；由真实目标屏幕确认可达性策略，避免将模拟尺寸通过当成可用性通过 |
 | P1 | Win7 SP1 未装 Platform Update、真实混合 DPI/负坐标多屏、RDP 断连/重连尚未本轮实机验收 | 分环境实际启动、拖屏、托盘定位和资源重建；Win7 HTTPS 另验证 TLS 1.2 补丁/证书条件 |
+| P1 | 12 月 8 日 275 条副本可浏览，但 20260826 的一项 4K EDT 损坏；真实 D 盘库经旧 DLL 直接打开失败的原因未定位 | 在副本继续定位打开条件与资源损坏；真实原库保持原样，修复方案另行确认 |
 | P1 | 日常真实桌面过渡、登录自启时机和长时跨日依赖 Shell/网络/系统状态 | 本机正常用户长期使用；验证应用图、暂停跨日、睡眠唤醒、Explorer 重启和重新登录 |
 | P2 | Interface.ini 保存未处理返回值；若写失败可出现本次界面变化而重启丢失 | 补写入错误反馈，测试只读/磁盘满/锁定与恢复 |
 | P2 | 剪贴板操作未检查 CopySystemText 结果就显示成功 | 检查返回值，模拟剪贴板占用并验证失败提示 |
@@ -314,6 +375,8 @@ DPI 证据揭示了此前像素审查的实际差异：一次本轮运行中 `se
 | P2 | ProductBackend 仍集中；若干 UI 函数长行密集；进程期系统模块固定驻留 | 在业务行为不变的前提下分职责和格式化；按进程期/设备期/帧期复核资源 |
 
 每日调度和随机算法当前按第 4.3 节保留。后续可单独讨论跨日刷新机制和无放回随机播放，避免在 UI 或启动修复中改变播放语义。
+
+Windows 托管壁纸集合及系统桌面右键“下一个桌面壁纸”的新模式，本轮仅保留方案分析，尚未实现。后续需先确定支持的系统版本、集合目录与更新方式、与现有暂停/切换模式的衔接，再单独实现和验收。
 
 ### 10.1 本机长期使用记录建议
 
@@ -329,7 +392,7 @@ DPI 证据揭示了此前像素审查的实际差异：一次本轮运行中 `se
 
 发现问题时保留 `%LOCALAPPDATA%\StoutWallReBuild2` 下的 cfg、Interface.ini、ui-errors.log（若有），并记录发生时间、模式、壁纸日期、尺寸和点击顺序。性能 CSV 由环境变量 `STOUTWALL_PROFILE` 指定，默认日常运行不自动记录该基准文件。
 
-## 11. 长期测试包与首次安装状态
+## 11. 长期测试包与更新状态
 
 交付入口：**`C:\StoutWall_R\StoutWall.exe`**。该目录包含正式运行文件与许可：
 
@@ -346,22 +409,25 @@ DPI 证据揭示了此前像素审查的实际差异：一次本轮运行中 `se
 
 发布目录不带 StoutWall.cfg、Interface.ini、Current_Wall.jpg、缓存、测试图库、集成测试程序和测试输出。缺失配置由首次运行按默认值生成；不放置空 cfg，以免改变“缺失配置”的默认分支。交付前不运行该目录的正常模式。
 
-本机已有 2026-12-01 的 LocalAppData 数据，包括配置、当前图片和内置 Gallery。为满足首次安装状态，交付时将**整个产品数据目录同卷改名备份**，保留所有旧文件；具体目标路径和最终清单见 `evidence/deployment.json`。D 盘源库不参与本轮交付、重置或校验。
+12 月 7 日首次交付时，为取得首次安装状态，将当时的整个 LocalAppData 数据目录同卷改名备份。该记录保留在 `docs/midterm-20261207/evidence/deployment.json`。
 
-实际备份目录：`C:/Users/CRH38/AppData/Local/StoutWallReBuild2.before-longtest-20261207-174251`。部署校验确认正式数据根当前缺失、发布目录配置文件为零、14 个初始文件与暂存目录 SHA-256 全部一致；该程序尚未以正常模式运行。
+首次备份目录：`C:/Users/CRH38/AppData/Local/StoutWallReBuild2.before-longtest-20261207-174251`。当日校验确认数据根尚未初始化、14 个初始文件与暂存目录 SHA-256 一致。**12 月 8 日用户数据根已经存在，包含 StoutWall.cfg、Interface.ini、当前图片与缓存；本次只更新程序包，保留这些现有数据。** D 盘真实图库不参与部署复制或删除。
+
+当前配置根为 `%LOCALAPPDATA%\StoutWall\`。`StoutWall.cfg` 使用 Base64 保存 UTF-8 INI，读取兼容旧 UTF-8/UTF-16 明文；图库位置由 `Gallery/dir` 指定，默认使用 `dataRoot\Gallery`。迁移保留旧根并处理冲突，外置图库不自动移动。安装目录保持无个人配置状态，不影响继续使用已有配置。更新包已标明基准 Git 提交及未提交改动，并附产品源码 SHA-256 清单。
+
+**2026-12-09（Asia/Shanghai）部署完成**：旧程序包已整目录备份，实际备份路径和部署时间以 `C:/StoutWall_R/deployment.json` 的 `PreviousProgramBackup` 与 `Time` 为准。19 个暂存文件逐项核对字节数与 SHA-256，另生成独立 `deployment.json` 回执，当前交付共 20 个文件；159 个源码与资源文件通过指纹核验。现有数据根顶层文件部署前后哈希一致，安装目录个人配置为零，未启动正常模式。实际部署回执同时保存在 `docs/midterm-20261208/evidence/deployment.json`。
 
 ## 12. 回归复现与后续工作
 
 在项目根设置独立构建目录后运行：
 
 ```powershell
-$env:STOUTWALL_OUT = Join-Path $PWD 'build/startup-20261207/bin'
-$env:STOUTWALL_OBJ = Join-Path $PWD 'build/startup-20261207/obj'
-cmd /c build.cmd
-cmd /c tools\run_backend_integration_test.cmd
-cmd /c tools\run_theme_integration_test.cmd
-cmd /c tools\run_preview_benchmark.cmd
-python tools/audit_product_pe.py $env:STOUTWALL_OUT build/startup-20261207/pe-audit.json
+$env:STOUTWALL_OUT = Join-Path $PWD 'build/release-candidate-20261208/bin'
+$env:STOUTWALL_OBJ = Join-Path $PWD 'build/release-candidate-20261208/obj'
+& './build.cmd'
+& './tools/run_backend_integration_test.cmd'
+& './tools/run_theme_integration_test.cmd'
+python tools/audit_product_pe.py $env:STOUTWALL_OUT build/release-candidate-20261208/pe-audit.json
 ```
 
 UI 测试按顺序运行，避免相互争抢桌面焦点。`run_ui_acceptance.ps1 -Runtime <目录> -Root <新目录> -Wait` 生成核心场景；`run_ui_refinement.ps1` 覆盖反馈专项；`verify_ui_artifacts.py <runtime> <core-root> <output.json> --allow-backend-changes` 读取运行结果与 DPI 跟踪。启动 GUI 测试调用 `startup_ui_test.py <runtime> <既有独立fixture的Gallery> <新目录>`。

@@ -4,6 +4,7 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include "ProductBackend.hpp"
+#include "PlatformApi.h"
 #include "SequenceRandom.hpp"
 #include "TaskRunner.hpp"
 #include "GalleryImage.hpp"
@@ -291,6 +292,8 @@ void CheckRelocationFailure(const fs::path& runtime, const fs::path& fixture, co
     const auto config = root / L"StoutWall.cfg";
     const auto marker = target / L"unrelated.txt";
     CopyFixture(fixture, gallery);
+    std::vector<std::pair<fs::path,std::vector<unsigned char>>> sourceBytes;
+    for(const auto& entry:fs::directory_iterator(gallery))if(entry.is_regular_file())sourceBytes.emplace_back(entry.path().filename(),Read(entry.path()));
     fs::create_directory(target);
     std::ofstream(marker) << "retain this file";
     const auto expectedMarker = Read(marker);
@@ -331,11 +334,69 @@ void CheckRelocationFailure(const fs::path& runtime, const fs::path& fixture, co
     Require(state.total == initial.total && fs::equivalent(state.galleryDir, target) && Read(marker) == expectedMarker,
             "retry did not switch to the complete target gallery");
     backend.reset(); // The target index remains exclusively open until shutdown.
-    for (const auto& entry : fs::directory_iterator(gallery)) {
-        if (!entry.is_regular_file()) continue;
-        Require(Read(entry.path()) == Read(target / entry.path().filename()), "migrated gallery bytes differ");
-    }
+    Require(!fs::exists(gallery),"successful migration left the old gallery directory behind");
+    for(const auto& item:sourceBytes)Require(Read(target/item.first)==item.second,"migrated gallery bytes differ");
     std::wcout << L"PASS: relocation conflict, locked-source rollback and byte-identical retry.\n";
+}
+
+void CheckLibraryManagement(const fs::path& runtime, const fs::path& fixture, const fs::path& root) {
+    using stoutwall::ProductAction;
+    const fs::path gallery=root/L"Gallery",candidate=root/L"Candidate",migrated=root/L"Migrated",config=root/L"StoutWall.cfg";
+    CopyFixture(fixture,gallery);CopyFixture(fixture,candidate);
+    fs::create_directories(candidate/L"work");{std::ofstream marker(candidate/L"work"/L"validation-marker.tmp");marker<<"validation must not mutate the selected gallery";}
+    std::vector<std::pair<fs::path,std::vector<unsigned char>>> before;
+    for(const auto& entry:fs::directory_iterator(candidate))if(entry.is_regular_file())before.emplace_back(entry.path().filename(),Read(entry.path()));
+    auto backend=std::make_unique<stoutwall::ProductBackend>();
+    auto state=backend->Initialize(runtime.wstring(),root.wstring(),config.wstring(),true,nullptr,L"");
+    const auto total=state.total;
+    const auto missing=std::find_if(before.begin(),before.end(),[](const auto& item){return item.first.extension()==L".EDT";});
+    Require(missing!=before.end(),"library corruption fixture has no image archive");
+    fs::remove(candidate/missing->first);bool rejected=false;
+    try{state=Run(*backend,ProductAction::ValidateLibrary,0,candidate.wstring());}catch(const std::runtime_error&){rejected=true;}
+    Require(!rejected&&!state.damagedRecords.empty(),"missing resource was not collected for explicit cleanup confirmation");
+    state=Run(*backend,ProductAction::BrowseSelect,0,Date(state.records.front()));
+    Require(state.total==total&&state.hasSelected&&fs::equivalent(state.galleryDir,gallery),"failed validation did not restore the active gallery session");
+    {std::ofstream restored(candidate/missing->first,std::ios::binary);restored.write(reinterpret_cast<const char*>(missing->second.data()),static_cast<std::streamsize>(missing->second.size()));}
+    state=Run(*backend,ProductAction::ValidateLibrary,0,candidate.wstring());
+    Require(state.total==total&&fs::equivalent(state.galleryDir,gallery),"validating an existing library changed the active gallery");
+    for(const auto& item:before)Require(Read(candidate/item.first)==item.second,"existing-library validation modified a target file");
+    Require(fs::is_regular_file(candidate/L"work"/L"validation-marker.tmp"),"existing-library validation removed a temporary directory");
+
+    state=Run(*backend,ProductAction::SwitchLibrary,0,candidate.wstring());
+    Require(fs::equivalent(state.galleryDir,candidate)&&fs::is_regular_file(gallery/L"Stout_WallGallery_Index.DDT"),
+            "switching to a validated library failed or removed the old library without consent");
+    Run(*backend,ProductAction::ValidateLibrary,0,gallery.wstring());
+    state=Run(*backend,ProductAction::SwitchLibrary,1,gallery.wstring());
+    Require(fs::equivalent(state.galleryDir,gallery)&&!fs::exists(candidate),
+            "switching back with old-library cleanup did not remove only the old library");
+
+    state=Run(*backend,ProductAction::ValidateRelocation,0,migrated.wstring());
+    Require(fs::equivalent(state.galleryDir,gallery)&&!fs::exists(migrated),
+            "relocation preflight created a destination or changed the active gallery");
+    state=Run(*backend,ProductAction::Relocate,0,migrated.wstring());
+    Require(fs::equivalent(state.galleryDir,migrated)&&!fs::exists(gallery)&&
+                fs::is_regular_file(migrated/L"Stout_WallGallery_Index.DDT"),
+            "confirmed migration did not activate the target and clean the old library");
+
+    fs::create_directories(migrated/L"work");{std::ofstream marker(migrated/L"work"/L"must-not-be-packed.tmp");marker<<"temporary";}
+    fs::create_directories(root/L"exports");
+    const fs::path archive=root/L"exports"/L"gallery.7z",unpacked=root/L"unpacked";
+    state=Run(*backend,ProductAction::PackLibrary,0,archive.wstring());
+    Require(fs::is_regular_file(archive)&&fs::file_size(archive)>0,"library archive was not created");
+    DWORD exitCode=0;const DWORD result=SWP_ExtractArchive((runtime/L"7za.exe").c_str(),archive.c_str(),unpacked.c_str(),nullptr,nullptr,&exitCode);
+    Require(result==ERROR_SUCCESS&&exitCode==0&&fs::is_regular_file(unpacked/L"Stout_WallGallery_Index.DDT"),
+            "created library archive could not be extracted or lacks its index");
+    Require(!fs::exists(unpacked/L"work")&&
+                std::none_of(fs::recursive_directory_iterator(unpacked),fs::recursive_directory_iterator(),
+                    [](const fs::directory_entry& entry){return entry.path().filename()==L"must-not-be-packed.tmp";}),
+            "library archive included a temporary subdirectory");
+    Require(state.total==total&&fs::equivalent(state.galleryDir,migrated),"packing changed the active gallery state");
+    // Packing restores the live gallery session, which exclusively holds its index.
+    // Close it before comparing every archived file with the flushed source bytes.
+    Run(*backend,ProductAction::Shutdown);
+    backend.reset();
+    for(const auto& entry:fs::directory_iterator(migrated))if(entry.is_regular_file())Require(Read(entry.path())==Read(unpacked/entry.path().filename()),"archived gallery file bytes differ after extraction");
+    std::wcout<<L"PASS: damaged-library rejection/rollback, existing-library validation/switch, optional old-library cleanup, migration, and byte-identical temporary-free 7z packing.\n";
 }
 
 void CheckMetadataDates() {
@@ -908,6 +969,7 @@ int wmain(int argc, wchar_t** argv) {
         CheckTick(runtime, fixture, root / L"tick");
         CheckSparseGallery(runtime, fixture, root / L"sparse");
         CheckRelocationFailure(runtime, fixture, root / L"relocation-failure");
+        CheckLibraryManagement(runtime,fixture,root/L"library-management");
         CheckRefinement(runtime,fixture,root/L"refinement");
         std::wcout << L"Retained test root: " << root.wstring() << L"\n";
         return 0;

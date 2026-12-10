@@ -1,0 +1,4 @@
+PASS quiet_argument_route
+PASS main_window_visibility
+PASS startup_toggle_state
+RESULT PASS

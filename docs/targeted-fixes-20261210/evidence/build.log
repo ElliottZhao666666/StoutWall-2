@@ -1,0 +1,30 @@
+[1/6] Building static network, platform and library modules
+Network.cpp
+尝试对“FileSystem”提供程序执行 InitializeDefaultDrives 操作失败。
+Platform.cpp
+Library.cpp
+[2/6] Building focused resource-only assets.dll
+StartupRegistration.cpp
+[3/6] Building decoupled UI and backend libraries
+ProductBackend.cpp
+ProductUi.cpp
+TaskRunner.cpp
+Assets.cpp
+UiTheme.cpp
+UiIcons.cpp
+UiPrimitives.cpp
+UiPopup.cpp
+UiWindowBase.cpp
+UiSupport.cpp
+ProductOptions.cpp
+UiApp.cpp
+MainWindow.cpp
+ModalDialogs.cpp
+WorkbenchWindow.cpp
+ViewerWindow.cpp
+UiTestDriver.cpp
+[4/6] Linking static-CRT Win7 x86 application
+[5/6] Staging gallery, original runtime data and static-CRT 7za.exe
+[6/6] Removing obsolete runtime modules
+Build succeeded: E:\BlahBlah\e\胖哥每日壁纸\1.1.0UNPACK\StoutWall_ReBuild_2\build\delivery-20261210\bin\StoutWall.exe
+C++ modules and CRT are static. gallery.dll preserves the legacy database format.

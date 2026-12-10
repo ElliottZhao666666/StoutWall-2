@@ -12,8 +12,9 @@ enum class ProductAction {
     Initialize, Refresh, Previous, Next, Favorite, ChangeMode, ChangeSize,
     ChangeFrequency, AutoSave, AutoRun, Random, Pause, Reshuffle, BrowseSelect,
     BrowseFilter, BrowseFavorite, BrowseDelete, BrowseApply, ClearFavorites,
-    Relocate, SaveCurrent, StoreLatest, ExportBrowse, ExportAllSizes, ExportTheme, Source,
-    Tick, Shutdown, BrowseSize, ReloadLibrary, RefreshAutoRun
+    ValidateLibrary, ValidateRelocation, SwitchLibrary, Relocate, PackLibrary,
+    SaveCurrent, StoreLatest, ExportBrowse, ExportAllSizes, ExportTheme, Source,
+    Tick, Shutdown, BrowseSize, ReloadLibrary, RefreshAutoRun, RecheckSchedule
 };
 
 // Integer conventions: mode=1 daily/2 gallery/3 favorites; size=0..4 in the
@@ -28,6 +29,7 @@ struct ProductRequest {
     int value = 0;
     std::wstring text;
     SWP_ThemeOptions theme{};
+    bool deleteDamaged = false;
 };
 
 struct ProductSnapshot {
@@ -41,11 +43,15 @@ struct ProductSnapshot {
     std::wstring status, galleryDir;
     int total = 0, favorites = 0;
     DWORD intervalMs = 0;
+    uint64_t dailyDueUnixSeconds = 0;
     bool hasCurrent = false, hasSelected = false;
     bool autoRunPreference = false;
     DWORD autoRunError = ERROR_SUCCESS;
     bool autoRunOtherCommand = false;
     bool currentInLibrary = false;
+    int targetLibraryTotal=0;
+    std::vector<SWL_DamagedRecord> damagedRecords;
+    uint64_t libraryRevision=0;
 };
 
 // Initialize requires an explicit isolated configPath; it never discovers a
@@ -73,6 +79,8 @@ public:
     void PrefetchNextOriginal(const std::wstring& expectedDate);
     std::vector<unsigned char> ReadPreview(const std::wstring& date,DWORD uiSize);
     bool CloseLibraryIfIdle(DWORD idleMs);
+    uint64_t LibraryRevision() const;
+    ProductSnapshot CurrentSnapshot();
 
 private:
     struct Impl;

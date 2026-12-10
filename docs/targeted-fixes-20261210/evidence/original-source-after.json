@@ -1,0 +1,3941 @@
+{
+  "source": "D:\\StoutWallGallery",
+  "files": [
+    {
+      "name": "desktop.ini",
+      "directory": false,
+      "bytes": 62,
+      "mtime_ns": 1731121719789111700,
+      "sha256": "c9cc222bea52db79e58175537404bd51b28a3b3dbc68c7fcfaeb6fa88ddab75b"
+    },
+    {
+      "name": "icon.ico",
+      "directory": false,
+      "bytes": 432254,
+      "mtime_ns": 1731121719804777900,
+      "sha256": "4ce6b67212675b781f4def850c069c71713ef89c2af50e6e646fb25707411471"
+    },
+    {
+      "name": "Image_20230801.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1796730988734566200,
+      "sha256": "223a53c704c065c6768142a676bc7b4dde17e7e25fa387dc68539f189e529978"
+    },
+    {
+      "name": "Image_20230801.EDT",
+      "directory": false,
+      "bytes": 4510720,
+      "mtime_ns": 1731121719989680000,
+      "sha256": "bf23688ba663a92177e883c7c71973e27c2b17cb073a410a2617004301c77cdd"
+    },
+    {
+      "name": "Image_20230802.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818703988644700,
+      "sha256": "223a53c704c065c6768142a676bc7b4dde17e7e25fa387dc68539f189e529978"
+    },
+    {
+      "name": "Image_20230802.EDT",
+      "directory": false,
+      "bytes": 4776960,
+      "mtime_ns": 1731121720059091100,
+      "sha256": "2335c32fd9e0fc1a3c6e029d7a318c57b705075eef5e125502a484f4212290b3"
+    },
+    {
+      "name": "Image_20230806.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772639949848225000,
+      "sha256": "fc4d8d9b547a51a15ddf79867b36e72405c53a421c819feed5aaf7f6379f4565"
+    },
+    {
+      "name": "Image_20230806.EDT",
+      "directory": false,
+      "bytes": 5333504,
+      "mtime_ns": 1731121720122708000,
+      "sha256": "8355f0fa853beb11695c7a4687c5b62065d83a4527cf43ee114403af3843d090"
+    },
+    {
+      "name": "Image_20230807.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772639950401978800,
+      "sha256": "fe4ae56942f359013e0b0c0c0415e180dc9d8cd680533069ce25caee56167c11"
+    },
+    {
+      "name": "Image_20230807.EDT",
+      "directory": false,
+      "bytes": 5230592,
+      "mtime_ns": 1731121720189786800,
+      "sha256": "513d56fe44ee5455a41a9be93e5537d9739013456557ecc2f69fdf4f5302bb13"
+    },
+    {
+      "name": "Image_20230808.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772639950760811900,
+      "sha256": "308e8acdcbb40991b9db0e9ce657d82e83158e7266bb3df8286652e89d135bb0"
+    },
+    {
+      "name": "Image_20230808.EDT",
+      "directory": false,
+      "bytes": 4253696,
+      "mtime_ns": 1731121720233000000,
+      "sha256": "970b62159c8e97c970dd6eafcddaaa9c6f65ea95f2d5a59036cd0a85d4575860"
+    },
+    {
+      "name": "Image_20230809.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772639951165939700,
+      "sha256": "c58b5e4179aa56a18205fded8bfe30ec04ea19bc89662c6c8904c7faeb3a7f75"
+    },
+    {
+      "name": "Image_20230809.EDT",
+      "directory": false,
+      "bytes": 4761088,
+      "mtime_ns": 1731121720307834100,
+      "sha256": "31e97694450a77d31e2213884a7e1a2f7d5eddb7ad072ad730757d97739e0567"
+    },
+    {
+      "name": "Image_20230811.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818707541741800,
+      "sha256": "ae1c97897352037d37ec1f4525ac909835b4bcf6684cbc09a41436d5af593511"
+    },
+    {
+      "name": "Image_20230811.EDT",
+      "directory": false,
+      "bytes": 5663232,
+      "mtime_ns": 1731121720385658200,
+      "sha256": "1789561273604734296e5f4749849c58f42e9a781b936a00e88a005ea696d97d"
+    },
+    {
+      "name": "Image_20230812.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772639951599175100,
+      "sha256": "a87663c937b04ff4ff512483ab9f95500f7d855b56e42a9fca87f72404eb845e"
+    },
+    {
+      "name": "Image_20230812.EDT",
+      "directory": false,
+      "bytes": 4078080,
+      "mtime_ns": 1731121720437302000,
+      "sha256": "013d479656065da4a44cf97ae335babcf180f515e0363e47c42820e8ab130dc8"
+    },
+    {
+      "name": "Image_20230813.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818709050580300,
+      "sha256": "120e213083d7ce2973c0e81a6a402b312a2b3e9a480511b7dfbecbb08b03b098"
+    },
+    {
+      "name": "Image_20230813.EDT",
+      "directory": false,
+      "bytes": 3615744,
+      "mtime_ns": 1731121720490151100,
+      "sha256": "af87eeb3644f3fb1a57a7044f4951308ca4813c1cc7ea869334b8c820d585c29"
+    },
+    {
+      "name": "Image_20230814.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818709459831900,
+      "sha256": "02485942440bb08663a448be2bd88757d20970d6ab00714807e548ebb5927e27"
+    },
+    {
+      "name": "Image_20230814.EDT",
+      "directory": false,
+      "bytes": 4121600,
+      "mtime_ns": 1731121720543645000,
+      "sha256": "ae3d926563c6aa9b16fedfafaf7096be86297ed008c3d875bef58406fbc50f43"
+    },
+    {
+      "name": "Image_20230816.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772639952349509300,
+      "sha256": "f58c252a8dc6a83b5a932905a1888fc7d50c04417dfd245d635b9438f747e4b7"
+    },
+    {
+      "name": "Image_20230816.EDT",
+      "directory": false,
+      "bytes": 3476480,
+      "mtime_ns": 1731121720590178300,
+      "sha256": "d7866c52b21b3edeb4feae860373bcb1f2a0f41db07f6cc6aaa0294a6c007875"
+    },
+    {
+      "name": "Image_20230817.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818710489186900,
+      "sha256": "0021d23b8629f919af9ef1b2273af5f5ff78a65c776dd8ce257df6d00df2ef2d"
+    },
+    {
+      "name": "Image_20230817.EDT",
+      "directory": false,
+      "bytes": 5366272,
+      "mtime_ns": 1731121720657082600,
+      "sha256": "31216cf7ef2c738aa34f3d46896bccc63acfe0dfd0314cf7e08b228c6a13ee59"
+    },
+    {
+      "name": "Image_20230818.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818711299282000,
+      "sha256": "cff05e1171ca93cd305150bb02216574928c8b31c72ad46e44addc9460b6cf2d"
+    },
+    {
+      "name": "Image_20230818.EDT",
+      "directory": false,
+      "bytes": 4709376,
+      "mtime_ns": 1731121720704306200,
+      "sha256": "ed6677c08e5699211eea8e58dcd5d3a72bb2a2a649b9e717743f421eea1695a0"
+    },
+    {
+      "name": "Image_20230819.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818711971722500,
+      "sha256": "b8a853067bbcbe4136972d24b19d4c2f6919b6ae319dddc7d62713603ff1d96a"
+    },
+    {
+      "name": "Image_20230819.EDT",
+      "directory": false,
+      "bytes": 4588032,
+      "mtime_ns": 1731121720777400300,
+      "sha256": "6ed04ebe625fc2da60cd171430ce783369026c4c32edc6563f38fdb49a8455fa"
+    },
+    {
+      "name": "Image_20230820.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818712642039000,
+      "sha256": "89d058d76e38cb03eb3c610e515e4817d7c492ecc18457b7d9ed2d308cc37c77"
+    },
+    {
+      "name": "Image_20230820.EDT",
+      "directory": false,
+      "bytes": 3919872,
+      "mtime_ns": 1731121720830554900,
+      "sha256": "ad2984589b5add7c5861cb091f574b00a74438f563e85d9c5ac37e14b3db8c60"
+    },
+    {
+      "name": "Image_20230821.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818713149557400,
+      "sha256": "db48ec8e010fe0af2da123d5250b4a9831a4d6ecec86e796d29c6ded0bd14f14"
+    },
+    {
+      "name": "Image_20230821.EDT",
+      "directory": false,
+      "bytes": 3071488,
+      "mtime_ns": 1731121720893890300,
+      "sha256": "b25f7ed222431f7c8cbd860fb477fbe59fb8f1595a4c1034fa6cfa4d196ae379"
+    },
+    {
+      "name": "Image_20230822.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818713427854800,
+      "sha256": "d02aff05e488b7e21165dfdabf32a758af579aeddbf37f6336ecd57f698b0153"
+    },
+    {
+      "name": "Image_20230822.EDT",
+      "directory": false,
+      "bytes": 4295168,
+      "mtime_ns": 1731121720957052900,
+      "sha256": "247b2376892f29c927f68f9ca828323e3b41717ad06a116a25aa0dad46ab7edf"
+    },
+    {
+      "name": "Image_20230823.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818713971008700,
+      "sha256": "a80c455ff10a47d24636740d878b9591c1bde5214906e69eaa186a3fa8ed8480"
+    },
+    {
+      "name": "Image_20230823.EDT",
+      "directory": false,
+      "bytes": 5319680,
+      "mtime_ns": 1731121721020163400,
+      "sha256": "d4d4332027366727eec7b0815e5ed2aed83c035f9257d2844123187cd06443f8"
+    },
+    {
+      "name": "Image_20230824.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818714787948200,
+      "sha256": "2d06a3d2b83bffb9501214c9a22346c15ee66893010862a8d71d177c96225787"
+    },
+    {
+      "name": "Image_20230824.EDT",
+      "directory": false,
+      "bytes": 3476992,
+      "mtime_ns": 1731121721067392000,
+      "sha256": "9eacaa698c87d596104bd33d50cec9680df7ee454605227939938b1b11575841"
+    },
+    {
+      "name": "Image_20230825.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818715172749700,
+      "sha256": "cbb788cfd6044493699be0540fb7dbde96d73ccf3d3fa34297923e3b967162ec"
+    },
+    {
+      "name": "Image_20230825.EDT",
+      "directory": false,
+      "bytes": 5597696,
+      "mtime_ns": 1731121721130290300,
+      "sha256": "d51f947a2bc85549a83e23e121ec04304c1b578034ee3597e14d71f444bc11ea"
+    },
+    {
+      "name": "Image_20230826.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818716104661600,
+      "sha256": "adc2f25b66af1308f072eb5675f35ff657b1ec0dd73d9a989acba08921bc48b2"
+    },
+    {
+      "name": "Image_20230826.EDT",
+      "directory": false,
+      "bytes": 5097984,
+      "mtime_ns": 1731121721193488800,
+      "sha256": "50262446a10bfdf098e68922c00d90683b2b165ba512cab387e3f1d8717fb809"
+    },
+    {
+      "name": "Image_20230827.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818716894669600,
+      "sha256": "c3d70b18d0f7287fddfbe9fe6541a51f4ef67870664fafa0effaf6a3baec9e23"
+    },
+    {
+      "name": "Image_20230827.EDT",
+      "directory": false,
+      "bytes": 5588992,
+      "mtime_ns": 1731121721272289400,
+      "sha256": "7ab4c8f23a9006230cc83a281970bc0a7d3ec78a44ade7cb617fa419a52439ab"
+    },
+    {
+      "name": "Image_20230828.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818717822959700,
+      "sha256": "916782c735bd9a45153afcb61401597a3942b9f81c8078fc3011fb1ecf81f4ac"
+    },
+    {
+      "name": "Image_20230828.EDT",
+      "directory": false,
+      "bytes": 5827072,
+      "mtime_ns": 1731121721335852100,
+      "sha256": "ea6e501358028b169e6a13482675da527b0dc936e5221d22499a4dad637316a5"
+    },
+    {
+      "name": "Image_20230830.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818718791861700,
+      "sha256": "f99c509de7ecb8bf4a6b39979324074ebb1c0b7914dff3916ff8d90ea6441667"
+    },
+    {
+      "name": "Image_20230830.EDT",
+      "directory": false,
+      "bytes": 4741632,
+      "mtime_ns": 1731121721399480900,
+      "sha256": "3ab88762730dbfbe8fef0dc493e65c215e50d3d27755e34e48a32eb8e4fe5b8e"
+    },
+    {
+      "name": "Image_20230831.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818719517852200,
+      "sha256": "5fdb61e971d66238dbbc7f100c8d61160cf54392a086f9d69d9ab6d8e977ce66"
+    },
+    {
+      "name": "Image_20230831.EDT",
+      "directory": false,
+      "bytes": 4151808,
+      "mtime_ns": 1731121721462511500,
+      "sha256": "f9e6f2ee9dacc306022b611fc084087ebad6d4116072ac6212f3bea286fd4f98"
+    },
+    {
+      "name": "Image_20230903.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818720146851600,
+      "sha256": "a7d5d797ef4b567f2ca7dce064c0bb9e2a51d296bba66c24f1c877b45a1a5d22"
+    },
+    {
+      "name": "Image_20230903.EDT",
+      "directory": false,
+      "bytes": 5071872,
+      "mtime_ns": 1731121721509944500,
+      "sha256": "31c6c72b163e634d7a62cde478b5a56eddb60b41ebe5dea14a3b6297d66c921b"
+    },
+    {
+      "name": "Image_20230904.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818720903340000,
+      "sha256": "8b88d057735b29e6763b38bed7f53f576caa2f3d85cbd33e44abf46f301da528"
+    },
+    {
+      "name": "Image_20230904.EDT",
+      "directory": false,
+      "bytes": 5206528,
+      "mtime_ns": 1731121721573171300,
+      "sha256": "e20da4e2e95efb819c805b010fe6c0feabd0ca04ed1ee454e1e7800109de6d3a"
+    },
+    {
+      "name": "Image_20230905.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818721620100000,
+      "sha256": "b2274aa9692d9469aff9c953780e805a0c35534dc2c58d70894e3111066b2c69"
+    },
+    {
+      "name": "Image_20230905.EDT",
+      "directory": false,
+      "bytes": 5413888,
+      "mtime_ns": 1731121721636465300,
+      "sha256": "5bd39de75f986c2246221ab66190c36ef0eff6f224a9580417095d390120762d"
+    },
+    {
+      "name": "Image_20230906.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818722564826500,
+      "sha256": "5d9cad4fbc8893c1e2687db40c80c3b4055b20c409a204e801f0cab360f3f410"
+    },
+    {
+      "name": "Image_20230906.EDT",
+      "directory": false,
+      "bytes": 3893760,
+      "mtime_ns": 1731121721691513700,
+      "sha256": "6d317622fe85a7f840e635962983395a7b22379441370b9c619bc1f8b9e46468"
+    },
+    {
+      "name": "Image_20230907.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818723033849800,
+      "sha256": "7ec470472ddb63c708b2b1716a8fab2b27550f22946f0fe5c56358b41f9dca9c"
+    },
+    {
+      "name": "Image_20230907.EDT",
+      "directory": false,
+      "bytes": 5121024,
+      "mtime_ns": 1731121721746767900,
+      "sha256": "15140760c9cc13209b76f7db292752b2ab10315eb068b0af6c70a54154532300"
+    },
+    {
+      "name": "Image_20230908.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818723885146300,
+      "sha256": "a08127441caf2f615b4cdd96c1fb51a26be9970d6ff2b1e33b7bc24d298ad640"
+    },
+    {
+      "name": "Image_20230908.EDT",
+      "directory": false,
+      "bytes": 5587968,
+      "mtime_ns": 1731121721810468100,
+      "sha256": "8ea6c61127a6a286400ba24bef3c47f6654458f67c03fd4dc0886da314eb9bef"
+    },
+    {
+      "name": "Image_20230909.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818724744959000,
+      "sha256": "684037ea25e8cf48ad833a15cfab8982b76b328d5d9b4119e5e9ed3ee26339cd"
+    },
+    {
+      "name": "Image_20230909.EDT",
+      "directory": false,
+      "bytes": 5055488,
+      "mtime_ns": 1731121721873977200,
+      "sha256": "a72d9096b190dd6d2dea82e4b7898803f5543fa990e9c8c506d24f7e0af9bc68"
+    },
+    {
+      "name": "Image_20230912.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818725567483600,
+      "sha256": "bc0564a66fe88492092ffc318dff02781a3d74a88d7ade4acef3205b076b06f2"
+    },
+    {
+      "name": "Image_20230912.EDT",
+      "directory": false,
+      "bytes": 4774400,
+      "mtime_ns": 1731121721953560900,
+      "sha256": "01b4b668d3a0a324509e717d9e7d689601ae92ea26b4c0d36a59c7e9963537ca"
+    },
+    {
+      "name": "Image_20230915.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818726303801700,
+      "sha256": "16e1bc36a84b47229f75cd1d38c2f9bb573d384e3d4d102c2ba8949f27f5028c"
+    },
+    {
+      "name": "Image_20230915.EDT",
+      "directory": false,
+      "bytes": 5939712,
+      "mtime_ns": 1731121722032414400,
+      "sha256": "450bd045d4a342c19922c8115c6080a1a4ae49a1460aaf94f8572b903d163c03"
+    },
+    {
+      "name": "Image_20230916.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768823775836225900,
+      "sha256": "7e53cec0b3c73d7dfe9aa81db57e19b3a1085af21c2410e96561d1924e2ec757"
+    },
+    {
+      "name": "Image_20230916.EDT",
+      "directory": false,
+      "bytes": 5307904,
+      "mtime_ns": 1731121722095522900,
+      "sha256": "4506f6ca9997a3fcbb469780c5feed46560df5e83a9a6fe43454138805f16546"
+    },
+    {
+      "name": "Image_20230918.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818728146090100,
+      "sha256": "ae905441ecb023feca699635cc7fae36d16ab05bf0ea7756c01aec2a11da3ba5"
+    },
+    {
+      "name": "Image_20230918.EDT",
+      "directory": false,
+      "bytes": 4456960,
+      "mtime_ns": 1731121722159293900,
+      "sha256": "4398353e631bacb4a0838726a56c0c43dfdb21d3a102d80e438f46438b3ef5c0"
+    },
+    {
+      "name": "Image_20230919.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818728800282100,
+      "sha256": "1aefa77ee6158ba3a6e7b29fc7a700d1bde98f7d19deb6b16a56a1808b8e3d7d"
+    },
+    {
+      "name": "Image_20230919.EDT",
+      "directory": false,
+      "bytes": 5724160,
+      "mtime_ns": 1731121722221262100,
+      "sha256": "6098f8ce077347de011b57e0439e12fe504a85a2d33033f7c69611f424ae6b41"
+    },
+    {
+      "name": "Image_20230920.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818729777159700,
+      "sha256": "ecb0087e3ea39fd86853731353ca88df79a1ab7e92d63f3621543205f97b2c27"
+    },
+    {
+      "name": "Image_20230920.EDT",
+      "directory": false,
+      "bytes": 6033408,
+      "mtime_ns": 1731121722299912400,
+      "sha256": "c529e226889194035020945224c34cca3389c95a0a8f2a9248d0298868e2505f"
+    },
+    {
+      "name": "Image_20230921.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818730799559600,
+      "sha256": "b0a69ed0ed756e2da9fa31f31ae97d7206f13cd89030da41d7a1452bcabff479"
+    },
+    {
+      "name": "Image_20230921.EDT",
+      "directory": false,
+      "bytes": 4412416,
+      "mtime_ns": 1731121722356652100,
+      "sha256": "d6ed58564cd6414ee32fd562ccadacaafbd76cf933961fa18cce9b8836a5586c"
+    },
+    {
+      "name": "Image_20230924.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818731437576900,
+      "sha256": "97c94f254851d6c8ba3d5861ac929c6c07d4bd2c756951cc6b71270f9f024681"
+    },
+    {
+      "name": "Image_20230924.EDT",
+      "directory": false,
+      "bytes": 5423104,
+      "mtime_ns": 1731121722409980400,
+      "sha256": "3ab6ce2c17da2c5f7b3a7b046d92f7dffb8f06d4ea6acf641081c093b3404543"
+    },
+    {
+      "name": "Image_20230926.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1783473503474440300,
+      "sha256": "fab1743b378447eecab63c50420dc7c778435cc5241f159677b0bfdeb1f2f86d"
+    },
+    {
+      "name": "Image_20230926.EDT",
+      "directory": false,
+      "bytes": 5279744,
+      "mtime_ns": 1731121722492637800,
+      "sha256": "c8290423a5f93d8a48e93b3c41d62d606004687e6dc01c3ff32da13c0e3f98ff"
+    },
+    {
+      "name": "Image_20230927.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818733183953900,
+      "sha256": "2ad449822fcd65d53df7a9ddd885a3b47748909565bf3ac886c773832c980ab3"
+    },
+    {
+      "name": "Image_20230927.EDT",
+      "directory": false,
+      "bytes": 5715968,
+      "mtime_ns": 1731121722568060000,
+      "sha256": "41662eefa897eb097f67942e592ea36ceea24cd698111e12a08aab8e40b7f0ad"
+    },
+    {
+      "name": "Image_20230928.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768823923583984200,
+      "sha256": "6b19ab00ae9ad4eca444ccabeea7a65619e63264fd11ef749847f7688a6cd971"
+    },
+    {
+      "name": "Image_20230928.EDT",
+      "directory": false,
+      "bytes": 5186048,
+      "mtime_ns": 1731121722631528900,
+      "sha256": "fd85c80068c9ed0396e9498a0b6d2513bf528dc391b4bc8db3776cec789f1658"
+    },
+    {
+      "name": "Image_20230929.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818734980622100,
+      "sha256": "46b2218a6bae43e020712e25fddca7a5ef7dca811e8a826aff191533039fe81a"
+    },
+    {
+      "name": "Image_20230929.EDT",
+      "directory": false,
+      "bytes": 5204992,
+      "mtime_ns": 1731121722695466400,
+      "sha256": "8116801668aebe8d355dfa85a6ebb66893816bf4d08e8b905b108f020bbbcab1"
+    },
+    {
+      "name": "Image_20230930.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818735849848400,
+      "sha256": "4e5e5e8f91ce19d249d629e16781b4572f4cae3bf463ae86f00e3a4bc04b6167"
+    },
+    {
+      "name": "Image_20230930.EDT",
+      "directory": false,
+      "bytes": 5633024,
+      "mtime_ns": 1731121722758262000,
+      "sha256": "463bab08cb4f3526151adb3d32eadc914f1d216d79620ba778f3bfa66b4c00c9"
+    },
+    {
+      "name": "Image_20231001.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159006943858900,
+      "sha256": "917a1a5a9344785816ab323a355e4456d027519e6d126f811602ea68cd306588"
+    },
+    {
+      "name": "Image_20231001.EDT",
+      "directory": false,
+      "bytes": 3546112,
+      "mtime_ns": 1731121722805567500,
+      "sha256": "4f31b1ca49b077d71ec0740117e45207739a21e1bb74ce2b9893f2da5e882afa"
+    },
+    {
+      "name": "Image_20231002.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818737287419700,
+      "sha256": "32f337d02f85b6343656eadde77002044d9e700c36b023f815314efbad923c1d"
+    },
+    {
+      "name": "Image_20231002.EDT",
+      "directory": false,
+      "bytes": 4813824,
+      "mtime_ns": 1731121722868512400,
+      "sha256": "1008658e0a45739fa1768042944b09ac4c4743b3d60db0b8eec11163b877cef0"
+    },
+    {
+      "name": "Image_20231003.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818738115730100,
+      "sha256": "7fe1976895b8f96ffbbe2d9f8360681c370b25add8d2af28f2c37818d07d180a"
+    },
+    {
+      "name": "Image_20231003.EDT",
+      "directory": false,
+      "bytes": 4861440,
+      "mtime_ns": 1731121722947757400,
+      "sha256": "e83ac361ba0c3ab7f63738160ba30a8c0d4e592d5ea6f612905d40e7b3f4164a"
+    },
+    {
+      "name": "Image_20231016.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818739179633700,
+      "sha256": "c5bf646624bc0cac26102f04f487ee390c5bef0e1d97c20b057e32f8312bb03e"
+    },
+    {
+      "name": "Image_20231016.EDT",
+      "directory": false,
+      "bytes": 5326848,
+      "mtime_ns": 1731121723010906600,
+      "sha256": "b1a2d7cbf7df832c1ea4f065cf693e69412d6176f148a8d0cda0d52c166d5fba"
+    },
+    {
+      "name": "Image_20231018.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818740206543100,
+      "sha256": "49d85c93bca3fa51e4e6f7afc89f48ad81ac100f7ac68a536b75ff535dde24c4"
+    },
+    {
+      "name": "Image_20231018.EDT",
+      "directory": false,
+      "bytes": 5105664,
+      "mtime_ns": 1731121723074344300,
+      "sha256": "f659014044889e2a8e6f6d8c725c824631e1f214879ae22a4aca74ec5b14b519"
+    },
+    {
+      "name": "Image_20231019.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768823996424194000,
+      "sha256": "abfb767a7c58ccc9b5a2e23935c26675aadf4fdef2d72638da7590e7b7dd93b2"
+    },
+    {
+      "name": "Image_20231019.EDT",
+      "directory": false,
+      "bytes": 4695552,
+      "mtime_ns": 1731121723137466500,
+      "sha256": "fa9920e45402de1177b34b644687d9500bb7300b2611310cef330d0c8da5750c"
+    },
+    {
+      "name": "Image_20231021.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818742052516500,
+      "sha256": "358a2ae4b52c4b1de93c82ff3dd65bc8e3714d21d2d00920936d78cce607e338"
+    },
+    {
+      "name": "Image_20231021.EDT",
+      "directory": false,
+      "bytes": 5161984,
+      "mtime_ns": 1731121723205836400,
+      "sha256": "e98e80281ec37b7b006e0a1a6a83aad21250f4c466d6e0c7b6a74443f3a674f5"
+    },
+    {
+      "name": "Image_20231022.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1731121723207845100,
+      "sha256": "ee9fe508a0bb2f6b20c39cb981e6d0a9b43d72c44cec4a95a38cf2ced296494b"
+    },
+    {
+      "name": "Image_20231022.EDT",
+      "directory": false,
+      "bytes": 5162496,
+      "mtime_ns": 1731121723263235500,
+      "sha256": "e3d35d8fcd292189caf4b1efd8f1f2e9c78ea458e7480e73625372007a0a7f48"
+    },
+    {
+      "name": "Image_20231023.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818742966180600,
+      "sha256": "de5ca97983890989c3a66166410232390e1644eb67bf5f36a756323f7bb5ef0e"
+    },
+    {
+      "name": "Image_20231023.EDT",
+      "directory": false,
+      "bytes": 5652480,
+      "mtime_ns": 1731121723326653400,
+      "sha256": "7ed8f1237b0bf6071d398e77a01d255b00df4508055086747b4b1f921622b848"
+    },
+    {
+      "name": "Image_20231028.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818744002642900,
+      "sha256": "22c4acd319981bc0411271768247705565c4eeea2916d7dcf987634e056d3362"
+    },
+    {
+      "name": "Image_20231028.EDT",
+      "directory": false,
+      "bytes": 4724224,
+      "mtime_ns": 1731121723390017100,
+      "sha256": "9277775caf3f61d48722057efb90845da14a2e61443284f35b1c209133b7b635"
+    },
+    {
+      "name": "Image_20231101.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818744858754200,
+      "sha256": "e617013b3f5167b08110a1b339e2955a62faf97d30468f0601b8193da90f99db"
+    },
+    {
+      "name": "Image_20231101.EDT",
+      "directory": false,
+      "bytes": 5453824,
+      "mtime_ns": 1731121723452857400,
+      "sha256": "1731d78c9a3e75a3f408be3ddadce895b24b5df6afc68b618a887919cd6a7c00"
+    },
+    {
+      "name": "Image_20231108.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818746034416700,
+      "sha256": "2581a4c52de186539f7bed2e35e9ecf7e769dad55bbe5db3b975940343f32a83"
+    },
+    {
+      "name": "Image_20231108.EDT",
+      "directory": false,
+      "bytes": 4353536,
+      "mtime_ns": 1731121723506739700,
+      "sha256": "87b27a3d5afd5c84833ba8788e9f37e38b270b41f23c68d8116499c88d5e5821"
+    },
+    {
+      "name": "Image_20231114.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159007454553300,
+      "sha256": "a7553222ad89639d5c9eb57952b1246bd9089923d4ba56d116c31a9a036ca5ab"
+    },
+    {
+      "name": "Image_20231114.EDT",
+      "directory": false,
+      "bytes": 5166080,
+      "mtime_ns": 1731121723563770100,
+      "sha256": "11ddfbf472079d6b45ca354783712a417cbb00d8f9489ab4b58f107dfe53015a"
+    },
+    {
+      "name": "Image_20231115.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818747647631700,
+      "sha256": "34629ba51df9b96b81f1b330f1767f594e7386aee1039740b67e3e98709a742a"
+    },
+    {
+      "name": "Image_20231115.EDT",
+      "directory": false,
+      "bytes": 5203456,
+      "mtime_ns": 1731121723625759200,
+      "sha256": "dd6b9e767ae1e14ccaf0923a6338cac5d2964a44d2071fa27666ad4f6b206489"
+    },
+    {
+      "name": "Image_20231116.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818748623548400,
+      "sha256": "ecb8a36e536e54d1fe29ae9d3b032fce006b875628208d477975d166884b4b3d"
+    },
+    {
+      "name": "Image_20231116.EDT",
+      "directory": false,
+      "bytes": 5231104,
+      "mtime_ns": 1731121723694389000,
+      "sha256": "4d0ccb89270e3430832b8b8faf0521532a0d58c3c27fe07bb06538d857a34573"
+    },
+    {
+      "name": "Image_20231117.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818749650352200,
+      "sha256": "7bc414a0d44cd877bd0d507d9b30f95abbde9e7f856a8fdf07d307a6dd7e1575"
+    },
+    {
+      "name": "Image_20231117.EDT",
+      "directory": false,
+      "bytes": 5146624,
+      "mtime_ns": 1731121723767185500,
+      "sha256": "d93b6d7949c7b6ea945958a396345c687c6bd4a76794a6527be686d6c5a8ba71"
+    },
+    {
+      "name": "Image_20231118.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818750577587000,
+      "sha256": "1a367c089cbad829940a5d8073072801a468a224fa02e64dee4b8726d852ee0e"
+    },
+    {
+      "name": "Image_20231118.EDT",
+      "directory": false,
+      "bytes": 4654592,
+      "mtime_ns": 1731121723814277900,
+      "sha256": "a073d765300f57d1dd71b205d7e71580b7e7bc3c6c925c3634e37c5b6f794f25"
+    },
+    {
+      "name": "Image_20231120.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1731121723830081000,
+      "sha256": "c70ac91a9ebad72307b51b1ec816147a6d298951d713d2793dd55f633de6d93d"
+    },
+    {
+      "name": "Image_20231120.EDT",
+      "directory": false,
+      "bytes": 4878336,
+      "mtime_ns": 1731121723877135100,
+      "sha256": "391208212d2584e58281ccf29a72b7ec8443d056add9858a39a2c23975032d7a"
+    },
+    {
+      "name": "Image_20231122.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818751357651000,
+      "sha256": "16b09656c0ac2cc860d89be79d4840e0a4bb739efe95032aa3886d5f1ae8f279"
+    },
+    {
+      "name": "Image_20231122.EDT",
+      "directory": false,
+      "bytes": 4583936,
+      "mtime_ns": 1731121723939802300,
+      "sha256": "646a4a7e7cd61ec1d9a3f7efdeff83301a9d7ed504dc5ddad91a42cfe513cf12"
+    },
+    {
+      "name": "Image_20231123.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159008485541800,
+      "sha256": "e3d1bafcb2dec5a21e0dbca045b586a74bcb2c0e36fc98f04c3a8bfb37e4a16a"
+    },
+    {
+      "name": "Image_20231123.EDT",
+      "directory": false,
+      "bytes": 5519872,
+      "mtime_ns": 1731121724002467000,
+      "sha256": "4358b43fab2af88013bb2a7d9271c21e52316bc871997fa017ba03a36eae56e8"
+    },
+    {
+      "name": "Image_20231124.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818753482543900,
+      "sha256": "a5a89949cb4bf8cb6b942fe77227c0263181dbaf05f9ef5c228fa8b9bbdd53e5"
+    },
+    {
+      "name": "Image_20231124.EDT",
+      "directory": false,
+      "bytes": 5334528,
+      "mtime_ns": 1731121724080788900,
+      "sha256": "f6e836929fdcae9d900ab14626205de20f6d920e33bdb38d6e44298eab046b9c"
+    },
+    {
+      "name": "Image_20231125.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818754804670200,
+      "sha256": "eec3c76df084ee39bb335daa1c5ad7f21995afb0daa3458fa665b3f8574b803b"
+    },
+    {
+      "name": "Image_20231125.EDT",
+      "directory": false,
+      "bytes": 5075456,
+      "mtime_ns": 1731121724143799100,
+      "sha256": "6bc9758821c78d23bf77f09765be6b449f94f6502b903e3f32eb31fce5f1e2fb"
+    },
+    {
+      "name": "Image_20231127.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818755840655100,
+      "sha256": "d700cf48876950dc5d6236ff26a7639978693a4742185615848ea7416d49c61f"
+    },
+    {
+      "name": "Image_20231127.EDT",
+      "directory": false,
+      "bytes": 4533760,
+      "mtime_ns": 1731121724206599900,
+      "sha256": "ff00649e3837fb5ac96fc15b4ccf080d689fa9ddc98d88bdd936d83299689416"
+    },
+    {
+      "name": "Image_20231128.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818756689179300,
+      "sha256": "c50342ea98efd567c2a2297ed9c6f4b3dbffb56885c34d1e17331fded2690217"
+    },
+    {
+      "name": "Image_20231128.EDT",
+      "directory": false,
+      "bytes": 5466624,
+      "mtime_ns": 1731121724285429300,
+      "sha256": "6c46f99ea774112cac03e982516bbb6ac44f804f78815d908caa8db15635ff82"
+    },
+    {
+      "name": "Image_20231129.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818757850323000,
+      "sha256": "cbefe7eb6dad06a6f177eda2746fe117002801226b2a415bd4db5f0ee8f44023"
+    },
+    {
+      "name": "Image_20231129.EDT",
+      "directory": false,
+      "bytes": 5618176,
+      "mtime_ns": 1731121724348244400,
+      "sha256": "356e0f5d3cc61a47bc700254d7fb7bc3d874223c17b81ff25ed0c726c74a88e6"
+    },
+    {
+      "name": "Image_20231130.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159009875834100,
+      "sha256": "1c446dfd7185226053b554f9f97d419aacebc0eaed02d2844d2cf1c336b933a9"
+    },
+    {
+      "name": "Image_20231130.EDT",
+      "directory": false,
+      "bytes": 4849152,
+      "mtime_ns": 1731121724410599700,
+      "sha256": "4e09521e82623fffb714d783dd5554cd08a080be454766d76801123a7e1f82d6"
+    },
+    {
+      "name": "Image_20231201.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159010985268200,
+      "sha256": "5fda0361e2e06ae45ae36cf9883f2856212fafde3154403cae97c104bc146924"
+    },
+    {
+      "name": "Image_20231201.EDT",
+      "directory": false,
+      "bytes": 4582400,
+      "mtime_ns": 1731121724474041000,
+      "sha256": "8b82e6c5110222d07b9fababe63346ae319d72c9ec027fdb707ec6f16eb99725"
+    },
+    {
+      "name": "Image_20231202.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818761103961200,
+      "sha256": "df068666a4d299f1af20d8b87def805f1e945de97c61910f6a4b6e9eeb78e19a"
+    },
+    {
+      "name": "Image_20231202.EDT",
+      "directory": false,
+      "bytes": 5377024,
+      "mtime_ns": 1731121724537022400,
+      "sha256": "2ec509c6acbcea6c1224c2e4d353aa848fe52e6c96c1e86e05047dee19690d17"
+    },
+    {
+      "name": "Image_20231223.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159012267004200,
+      "sha256": "b9118fb5cbad1b7db843cdafdbac9d54e7cf8c79795722216089e88eada27883"
+    },
+    {
+      "name": "Image_20231223.EDT",
+      "directory": false,
+      "bytes": 4571136,
+      "mtime_ns": 1731121724600452100,
+      "sha256": "ea864d50968c47e59b90eafb082675a7cd5ec3f769f9acdec87da4b9ed59e6d2"
+    },
+    {
+      "name": "Image_20231227.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159013392003200,
+      "sha256": "f8456f61a3e5782e8c203b0db095b755f405eb056bac2bcfffb62571ec5c4156"
+    },
+    {
+      "name": "Image_20231227.EDT",
+      "directory": false,
+      "bytes": 4911616,
+      "mtime_ns": 1731121724663063400,
+      "sha256": "62007ae79b023f15d92b9d994f4739db3fe76284bca7acff4e4a07ebd2833d3c"
+    },
+    {
+      "name": "Image_20231231.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818763950595500,
+      "sha256": "11e678f85d422301f9c8d9a3d74d479e4d7fcc99b2d0660ae3d2c8e4692b4089"
+    },
+    {
+      "name": "Image_20231231.EDT",
+      "directory": false,
+      "bytes": 4638720,
+      "mtime_ns": 1731121724741692600,
+      "sha256": "9b2fce7236d50251eb896c9b3ef8ffa7d701e1d93dfd800c9dada634a78d6bdb"
+    },
+    {
+      "name": "Image_20240130.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159014563421000,
+      "sha256": "0ed6bea650e8188496187f38acfff713491396c548b82474352d17f906c0553b"
+    },
+    {
+      "name": "Image_20240130.EDT",
+      "directory": false,
+      "bytes": 5369856,
+      "mtime_ns": 1731121724820425600,
+      "sha256": "81676f2f98bd3cc5616e2b7423fdbc4e1862646624dabc928736c63e797b004f"
+    },
+    {
+      "name": "Image_20240201.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818766049063200,
+      "sha256": "3f67920906aee5e73a4cf4c191cd081034769e9a69d05218f3d259047e19d0e0"
+    },
+    {
+      "name": "Image_20240201.EDT",
+      "directory": false,
+      "bytes": 3665408,
+      "mtime_ns": 1731121724869544100,
+      "sha256": "ec46228c0a6ea836928c2472c4fd449e9dcacf9b2933475ef6b38332079b0ec8"
+    },
+    {
+      "name": "Image_20240202.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818766796297000,
+      "sha256": "f830ad7721a2fd6038c4ecd31a47ac81f22d6447abc1247beac24787e5a1a862"
+    },
+    {
+      "name": "Image_20240202.EDT",
+      "directory": false,
+      "bytes": 4728320,
+      "mtime_ns": 1731121724915081800,
+      "sha256": "75c50137d103eca93b37bba41b8d276f3d0e5dbf7c6e03b05f73dcb86b7c5dc2"
+    },
+    {
+      "name": "Image_20240205.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818767681249800,
+      "sha256": "61ab3d9090bc2fa710511746bedd1e16d7c345b894b2c5bf47c10ef6d6613ffb"
+    },
+    {
+      "name": "Image_20240205.EDT",
+      "directory": false,
+      "bytes": 5123072,
+      "mtime_ns": 1731121724978400400,
+      "sha256": "375248b84b93ae8856e9b8a41a1731f9c1192441a6e2c9db62060ad3dedfb537"
+    },
+    {
+      "name": "Image_20240206.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159015860648000,
+      "sha256": "2f6d96b913dacfcc42dd2c7a73e3cf3887f57ff40f22637eb79cceff524c2aa7"
+    },
+    {
+      "name": "Image_20240206.EDT",
+      "directory": false,
+      "bytes": 4477952,
+      "mtime_ns": 1731121725041548600,
+      "sha256": "992b2cd438166271459e7807b193de0faa25162b54980de547e5a88ba53cdfc5"
+    },
+    {
+      "name": "Image_20240210.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159016970051600,
+      "sha256": "089cb8de8a0040ba28e012985719e36ccc375322227d9c6fbdf6ff26c726e30a"
+    },
+    {
+      "name": "Image_20240210.EDT",
+      "directory": false,
+      "bytes": 14637056,
+      "mtime_ns": 1731121725183332100,
+      "sha256": "eb62b51daf0622fdfe1a723279702a8ad4d22043dab9a48a98839b86b10af23c"
+    },
+    {
+      "name": "Image_20240211.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818779707806800,
+      "sha256": "60fe5407bea27a7ecd9a177908394498b9c00469e2585075ffebbc88e395c08e"
+    },
+    {
+      "name": "Image_20240211.EDT",
+      "directory": false,
+      "bytes": 5088256,
+      "mtime_ns": 1731121725246842700,
+      "sha256": "c2cad49f02b4edd2009c9634a8bfc5fdb9358b9c5527444711e29e96bfa32f3d"
+    },
+    {
+      "name": "Image_20240217.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159027391303800,
+      "sha256": "6e29aa9c59bdb97dc8b9de9a9bc727f29068e770c497475a3c9a2ecc5f73128a"
+    },
+    {
+      "name": "Image_20240217.EDT",
+      "directory": false,
+      "bytes": 5790720,
+      "mtime_ns": 1731121725373420500,
+      "sha256": "9d63a9ff4c1a45b900a1c500df223ead85075a5e50c5e1ba9e6e3991349ec8e3"
+    },
+    {
+      "name": "Image_20240219.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159028751546700,
+      "sha256": "3e41ae921f35cf36adedac6cb818890bfb2c013ed4218444b93a3d951fc53fa5"
+    },
+    {
+      "name": "Image_20240219.EDT",
+      "directory": false,
+      "bytes": 5735424,
+      "mtime_ns": 1731121725452590600,
+      "sha256": "623c367f184875067bffbc0748854a26a1304e84c9622c81952a84faa9145d96"
+    },
+    {
+      "name": "Image_20240222.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159030172578500,
+      "sha256": "f1ec0e8e53d0c0cd2778e1ac04a2e7a2f82f7207ab40926d7a7305ee16fdc824"
+    },
+    {
+      "name": "Image_20240222.EDT",
+      "directory": false,
+      "bytes": 4770816,
+      "mtime_ns": 1731121725515659500,
+      "sha256": "7537cbdea7a0ca219b8848b7415c04b9a3f82908351886efc3b90a7d8eeddd53"
+    },
+    {
+      "name": "Image_20240224.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772639955050060400,
+      "sha256": "4b1273c4c45ea34a35349751c1f9f453930cf95a940eaf257255c69c64399be9"
+    },
+    {
+      "name": "Image_20240224.EDT",
+      "directory": false,
+      "bytes": 4560384,
+      "mtime_ns": 1731121725578907100,
+      "sha256": "c2549a9ab8ec4a7accd3932526e67dc03593eb7caa6609b61fe15075e16c5968"
+    },
+    {
+      "name": "Image_20240304.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772639954620824100,
+      "sha256": "c34b40a1b3991f796d155cf6bf7cd354fccdb050b4f6a8cfc9a9ec282baee8f8"
+    },
+    {
+      "name": "Image_20240304.EDT",
+      "directory": false,
+      "bytes": 4893696,
+      "mtime_ns": 1731121725642119300,
+      "sha256": "0341f49e8f33f8e044403e40d76bd1a4d8ae099cddf173fae095c86eb649275d"
+    },
+    {
+      "name": "Image_20240320.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772639957066774400,
+      "sha256": "7721781795bc449f3fb5d337ab130d5e2867c5f6a5291237280177da5a761d03"
+    },
+    {
+      "name": "Image_20240320.EDT",
+      "directory": false,
+      "bytes": 5879808,
+      "mtime_ns": 1731121725704981300,
+      "sha256": "4730010449951742ed27893ed090767ffa69490b0c4bc3827663d25590e318b4"
+    },
+    {
+      "name": "Image_20240325.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640008318357700,
+      "sha256": "723e3fb71a6c43f493b8505551017fbd9b1e8b8c2e6cfc19140403712c52f79b"
+    },
+    {
+      "name": "Image_20240325.EDT",
+      "directory": false,
+      "bytes": 5165056,
+      "mtime_ns": 1731121725783769500,
+      "sha256": "b0dd8a7d1cbe31bf6b34d999101fbccb2c43080ba51b1aad78824238679b6e2a"
+    },
+    {
+      "name": "Image_20240524.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640007386708700,
+      "sha256": "709acd21a07f2ba549d74a832984e4d7b399d25b34e87f884af8a8c58bfa0826"
+    },
+    {
+      "name": "Image_20240524.EDT",
+      "directory": false,
+      "bytes": 5164544,
+      "mtime_ns": 1731121725846738200,
+      "sha256": "6c61ca7eba21fbe5bf3a6585a4614427cf4a1fd056b1c8322e6a98622f6556f9"
+    },
+    {
+      "name": "Image_20240527.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640008674197100,
+      "sha256": "491375e073221cbad92cb8a921b542d96fd7138eea4b8c45f0161db7227e73b7"
+    },
+    {
+      "name": "Image_20240527.EDT",
+      "directory": false,
+      "bytes": 4993536,
+      "mtime_ns": 1731121725909670300,
+      "sha256": "9fa0466e35cc8f68da325e4e8351e95726aaabc8931317628f9b871bab402004"
+    },
+    {
+      "name": "Image_20240716.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640009889546600,
+      "sha256": "2e8c260d8dea6c665de01b07ea4f8429f3d197f33242f09fe5287d8d9f3ce413"
+    },
+    {
+      "name": "Image_20240716.EDT",
+      "directory": false,
+      "bytes": 5550080,
+      "mtime_ns": 1731121725972996000,
+      "sha256": "207106736c52b8ad7983b9e15e2393a6fe413eca0d4751e0dc374be7b4d46c45"
+    },
+    {
+      "name": "Image_20241010.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640010458898800,
+      "sha256": "d2a698fe755b04ff71322797988298cb5f4829cd7879a4d1c7222662abae791f"
+    },
+    {
+      "name": "Image_20241010.EDT",
+      "directory": false,
+      "bytes": 5213184,
+      "mtime_ns": 1731121726051875000,
+      "sha256": "339c9d7c92d337104f16959718d1b98f182684449fc7be4a108578d4e2061272"
+    },
+    {
+      "name": "Image_20241101.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640011827499600,
+      "sha256": "f8aa74120326c2580f18ec8c5fd3be08b98e1d76a2f193832913b0b854372d39"
+    },
+    {
+      "name": "Image_20241101.EDT",
+      "directory": false,
+      "bytes": 5934592,
+      "mtime_ns": 1731121726130574900,
+      "sha256": "4bc88307bb9df2086bcc28fee2124d4b9213db68cfaf0600b722402bf3af7b18"
+    },
+    {
+      "name": "Image_20241124.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640011492572300,
+      "sha256": "a6987a353234f57ac221b124f37067791eea6728336cd297f2df0b414b19c654"
+    },
+    {
+      "name": "Image_20241124.EDT",
+      "directory": false,
+      "bytes": 4609536,
+      "mtime_ns": 1732436101097333200,
+      "sha256": "3a96cadec21cdc44fb57370d0dfb6c0c55b2ef94d3adb85e0d14b0479c081cc2"
+    },
+    {
+      "name": "Image_20241126.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640012209896700,
+      "sha256": "c3e7b80c56d5d027c24fba89bdb0dd0143d6426f5ff993fe22a39861c1e5c63a"
+    },
+    {
+      "name": "Image_20241126.EDT",
+      "directory": false,
+      "bytes": 5521408,
+      "mtime_ns": 1732608472698056000,
+      "sha256": "849465cda60e34ce079e6834627a767da910e41a79b955d3dd7f01d1eeec5138"
+    },
+    {
+      "name": "Image_20241127.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640013424839800,
+      "sha256": "f168100138d2ffe8806622c95d5c3df946100c7e1ce7132790da742ced2faff5"
+    },
+    {
+      "name": "Image_20241127.EDT",
+      "directory": false,
+      "bytes": 5240832,
+      "mtime_ns": 1732676312369708800,
+      "sha256": "a15a292c5c13fba8acc1096f1a44641f563e3a067f71a22202d10261592aad11"
+    },
+    {
+      "name": "Image_20241128.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640013960975100,
+      "sha256": "c3b2810985cd8965bb9b51806b1ae7ac5d2aba30528fa30b205eaeeb9c8f72b5"
+    },
+    {
+      "name": "Image_20241128.EDT",
+      "directory": false,
+      "bytes": 4790784,
+      "mtime_ns": 1732768343062848400,
+      "sha256": "ed0ace656e333375f0ce446a3c6610297c6f11f2bed0c2714d92aee2ea0ccb7c"
+    },
+    {
+      "name": "Image_20241129.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818798563432100,
+      "sha256": "42339b6912ece1cf70cb7a335d0ae3d14a5da101c0e1fc2d6ab3a8b41cc3e6f4"
+    },
+    {
+      "name": "Image_20241129.EDT",
+      "directory": false,
+      "bytes": 4769280,
+      "mtime_ns": 1732846749303544700,
+      "sha256": "57a2f32dfc1dcebc1c11a1e3cc613ee096d1e497eaeb4a3dbea0202de4f37d5a"
+    },
+    {
+      "name": "Image_20241130.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818799527551200,
+      "sha256": "bb969fffd0f8620452a506d724d930da94fa19fbc3a0f78dbee6d75426b55ca0"
+    },
+    {
+      "name": "Image_20241130.EDT",
+      "directory": false,
+      "bytes": 5382656,
+      "mtime_ns": 1732932189948145300,
+      "sha256": "1698c7483c2df63ed62dadd52b66e159e44b6e2086b45c96192915fc197dd665"
+    },
+    {
+      "name": "Image_20241201.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818800596075100,
+      "sha256": "a580cc004fffcf62b7e55b0709e0eb24321d56c05b355f58a6c19af15b18567a"
+    },
+    {
+      "name": "Image_20241201.EDT",
+      "directory": false,
+      "bytes": 4827136,
+      "mtime_ns": 1733015230813200300,
+      "sha256": "d14c047b562085deda321f222a52d75f7cdcbb95d22b0ad096790320559a5d1e"
+    },
+    {
+      "name": "Image_20241202.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640014729223700,
+      "sha256": "3848d9e0a9124f163505820d755fec70c89ececdb7dfc7eeaf15713a4852ed7c"
+    },
+    {
+      "name": "Image_20241202.EDT",
+      "directory": false,
+      "bytes": 5100032,
+      "mtime_ns": 1733113242574168900,
+      "sha256": "45439bc9cbcc99904cac5b9f5bf8fd16169f9f7a3f5e802067d5e718be6aab12"
+    },
+    {
+      "name": "Image_20241203.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818802590923100,
+      "sha256": "c2ee11976d6f987c54bb9e6cb283c9556d909292b526d40d292c3852f6428be3"
+    },
+    {
+      "name": "Image_20241203.EDT",
+      "directory": false,
+      "bytes": 5074944,
+      "mtime_ns": 1733200404874162700,
+      "sha256": "c7af06a214bb0663659c579365ccc6dcd754de43a7f84ce64490d8e138a8ac34"
+    },
+    {
+      "name": "Image_20241204.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818803597601800,
+      "sha256": "0bdad89380a0c5215db793804e240e865b5b617523bb1533aa9a68b5e94c0000"
+    },
+    {
+      "name": "Image_20241204.EDT",
+      "directory": false,
+      "bytes": 5074432,
+      "mtime_ns": 1733316645857332100,
+      "sha256": "1e7fa7c267a460f664bbd0a96ab59b55372b75aa6f79e7e5c44918503a65ecfd"
+    },
+    {
+      "name": "Image_20241205.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818804561398900,
+      "sha256": "62ebbaf3c05edba2b2277a7451ddc65340afe73abc86fe460dfb188edc87dacc"
+    },
+    {
+      "name": "Image_20241205.EDT",
+      "directory": false,
+      "bytes": 4888064,
+      "mtime_ns": 1733383099462843900,
+      "sha256": "607723263bcab67a0b1b832929f66d49d6bbe4147211246c82dd3ce4da3ba619"
+    },
+    {
+      "name": "Image_20241206.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159034813825300,
+      "sha256": "4ae917ec65c1be851999d29bed83d13b35be12e7a39e8e51999de9e2048974fd"
+    },
+    {
+      "name": "Image_20241206.EDT",
+      "directory": false,
+      "bytes": 5255168,
+      "mtime_ns": 1733469372568372200,
+      "sha256": "6a9076988836743eed7d0ad4e3b2986893bceca6752497a72516b615312a5b94"
+    },
+    {
+      "name": "Image_20241207.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818806718937600,
+      "sha256": "3925d7a7560d2298de90ede1923578849b343dcdb5bf8d5f205eb6d9cef27f76"
+    },
+    {
+      "name": "Image_20241207.EDT",
+      "directory": false,
+      "bytes": 5490688,
+      "mtime_ns": 1733559837845739800,
+      "sha256": "9dfd2ea436b293243ea75c3a9184eba88fcac19284a57a422c77f5090f3d5493"
+    },
+    {
+      "name": "Image_20241208.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818807954554600,
+      "sha256": "3e4ae1d71684430a4a9f6524cd9c6020900fa6b9745fe8a722524733a1aaf8a5"
+    },
+    {
+      "name": "Image_20241208.EDT",
+      "directory": false,
+      "bytes": 4754432,
+      "mtime_ns": 1733627064242790800,
+      "sha256": "d1cf2478afb21e777a996aaf2b41c5c7f86f1f1b8c2b9faf06551e49904efed6"
+    },
+    {
+      "name": "Image_20241209.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818808973954100,
+      "sha256": "8c2fb411e08c8eb2d54b68f625c495758e77c6bba579cb0af5e822d04b9d65ea"
+    },
+    {
+      "name": "Image_20241209.EDT",
+      "directory": false,
+      "bytes": 5058560,
+      "mtime_ns": 1733718727024660300,
+      "sha256": "e247abaa1726ceccffb7f3df5b3fce0316ae1d24921359ee0c91596a4f0c23c6"
+    },
+    {
+      "name": "Image_20241210.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818810085493100,
+      "sha256": "7850d84d59e1d30cccc9d3a9ac720a01f5f64f1ea3095f75fe00dd1cc107ff9a"
+    },
+    {
+      "name": "Image_20241210.EDT",
+      "directory": false,
+      "bytes": 5073920,
+      "mtime_ns": 1733796750277258500,
+      "sha256": "b4d7b0005245246655c15fed83df5882a06f33311d6190a364ed05fac1fe35f4"
+    },
+    {
+      "name": "Image_20241211.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818811141787300,
+      "sha256": "07de772be3b2749c2f1d5123b888503b6fd3179c39a7533b8d76292df27c9342"
+    },
+    {
+      "name": "Image_20241211.EDT",
+      "directory": false,
+      "bytes": 5106688,
+      "mtime_ns": 1733885047753562900,
+      "sha256": "3cb6eeee9d8f749de49c94813290d2f379dd64bab2d13755365424953b917cfc"
+    },
+    {
+      "name": "Image_20241212.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818812050151400,
+      "sha256": "74f9d862d8ff07ee432ff84b56186ae4ad7590a50799f2380bc131b11788574e"
+    },
+    {
+      "name": "Image_20241212.EDT",
+      "directory": false,
+      "bytes": 4729344,
+      "mtime_ns": 1733970940307185000,
+      "sha256": "960b2ff16b1bec311f3822a1e809767ab231988dfe2d9017ab533353ee32473a"
+    },
+    {
+      "name": "Image_20241213.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818812984586000,
+      "sha256": "ab8619253ddbd6d095de085391ea5e00fe50be2db71fc882a26ea081c254f108"
+    },
+    {
+      "name": "Image_20241213.EDT",
+      "directory": false,
+      "bytes": 4921344,
+      "mtime_ns": 1734074246989314600,
+      "sha256": "5606c638b74bfdb17ebc1169a0684bddfea6e488c7339c8db158b05b5f131364"
+    },
+    {
+      "name": "Image_20241214.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818813820476500,
+      "sha256": "3d98e4a9d0bbac80aa28e333c003e3525b3a9f202477421df7e1dd6b5bdc47c4"
+    },
+    {
+      "name": "Image_20241214.EDT",
+      "directory": false,
+      "bytes": 4696064,
+      "mtime_ns": 1734165236527404000,
+      "sha256": "9f456dcafd730bf2c5e74477978d358a02b56c0cf667b124a3a56812ca537781"
+    },
+    {
+      "name": "Image_20241215.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818814645520900,
+      "sha256": "da30e480597ea2bfe539911f60e171eeb779965fd8ee27cb5322bbe529a2081d"
+    },
+    {
+      "name": "Image_20241215.EDT",
+      "directory": false,
+      "bytes": 4898816,
+      "mtime_ns": 1734257801576543800,
+      "sha256": "212390f962b3db8961a68e3b7c1e38e4940db445effeff9b651bc644c8cb0f39"
+    },
+    {
+      "name": "Image_20241216.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818815710588800,
+      "sha256": "bcda43ca020528613f09a9c3f8a19b170e58aa7e6c4b3143802721a277a0f236"
+    },
+    {
+      "name": "Image_20241216.EDT",
+      "directory": false,
+      "bytes": 5261824,
+      "mtime_ns": 1734332480854711300,
+      "sha256": "59c5bf8543adf1a4f2c81d17cf04e59a382b263a1f1c91e509216fff7543e1f1"
+    },
+    {
+      "name": "Image_20241217.DDT",
+      "directory": false,
+      "bytes": 196,
+      "mtime_ns": 1734401563300109600,
+      "sha256": "6ec7908d20c9f909886075ecafbd3d2fc21f6998a8c1bf9ae7ffdc1b5e1a1a2c"
+    },
+    {
+      "name": "Image_20241217.EDT",
+      "directory": false,
+      "bytes": 3499008,
+      "mtime_ns": 1734401563300109600,
+      "sha256": "920b944afc0af492e533f99968a3afb67ec40906ab5b80a30a756598d129037d"
+    },
+    {
+      "name": "Image_20241218.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818816819582000,
+      "sha256": "9e91bc1b58f20b74d64d654a4abef11e02255e1c482f282b4a3f18c8cf8a266c"
+    },
+    {
+      "name": "Image_20241218.EDT",
+      "directory": false,
+      "bytes": 4957184,
+      "mtime_ns": 1734507892963852600,
+      "sha256": "51bd0c124b670e98bc413c86f575e05dc596e0724eb6b10e79d9db485cf11469"
+    },
+    {
+      "name": "Image_20241219.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640015563751000,
+      "sha256": "919c5a74eaed063fb57b68fcb7d1b855ae67de0c784eaaa73616a94bc3914bb7"
+    },
+    {
+      "name": "Image_20241219.EDT",
+      "directory": false,
+      "bytes": 5228544,
+      "mtime_ns": 1734587199680110400,
+      "sha256": "eb515d2950670664b4e32ff5091d1fe5b03cefde8bd8dfe9be4a4ea0f7b2d5b8"
+    },
+    {
+      "name": "Image_20241220.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159037111772400,
+      "sha256": "e8ce6793d94fcf1a2e96b0d8495416cff17e856db869438f68857b728ac89394"
+    },
+    {
+      "name": "Image_20241220.EDT",
+      "directory": false,
+      "bytes": 5070848,
+      "mtime_ns": 1734656915167371500,
+      "sha256": "fccd8bfe01b37d91aa0c5c024b88bb78a934fe03a1293f61ba0e826c8df109c3"
+    },
+    {
+      "name": "Image_20241221.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159038110418800,
+      "sha256": "f0fc81907b577eaf1643952a4cd039deefaeb28ca14a2607e43eb79ee07e8c2d"
+    },
+    {
+      "name": "Image_20241221.EDT",
+      "directory": false,
+      "bytes": 5535232,
+      "mtime_ns": 1734753965227957200,
+      "sha256": "61feb9c7bd17aeb6e0ae801928023727644bb08f1529f698574b3d5fe002ec21"
+    },
+    {
+      "name": "Image_20241223.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818822045482400,
+      "sha256": "4c0d8fe05fc47bb9f14014678d8a7adb1239b8b67ff5d21953be856d652c282c"
+    },
+    {
+      "name": "Image_20241223.EDT",
+      "directory": false,
+      "bytes": 4589056,
+      "mtime_ns": 1734918802992011200,
+      "sha256": "b0f7dd3305e9f09cfbe3658c167b30efdbd09bddd9fa0453931a8b075ed18464"
+    },
+    {
+      "name": "Image_20241224.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818822937651600,
+      "sha256": "bcdc5a7dc551bbaf9efd7757fb67de77f0a4c6cbc66fe9a89a979359a5889e14"
+    },
+    {
+      "name": "Image_20241224.EDT",
+      "directory": false,
+      "bytes": 5041664,
+      "mtime_ns": 1735038548364862300,
+      "sha256": "3ba39d8c32590a808e550d1c52503459dfde45ddd352a04acb55d00fa8e77dce"
+    },
+    {
+      "name": "Image_20241225.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818823843759600,
+      "sha256": "6c9a038db8e5b519dfcf3eb4bc03187fbf2fe5f57ab6acd8a6609c56f193e7db"
+    },
+    {
+      "name": "Image_20241225.EDT",
+      "directory": false,
+      "bytes": 5357568,
+      "mtime_ns": 1735100885479175500,
+      "sha256": "54ea870fa1b1ee9849007dfa7da6ee8285279fe5bd7e126e732e45ecf861bbb8"
+    },
+    {
+      "name": "Image_20241226.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159039438330100,
+      "sha256": "e87bbad991a7903562695d5b0a4b2aff848674cb4422e1c9a1383a257f4b8427"
+    },
+    {
+      "name": "Image_20241226.EDT",
+      "directory": false,
+      "bytes": 4844544,
+      "mtime_ns": 1735199064791168900,
+      "sha256": "0f3afedbd86fbe10a4d635ed1d95394cc822cd4922790bfb038b3ac4671e8ade"
+    },
+    {
+      "name": "Image_20241227.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818825976811800,
+      "sha256": "a61f382518ccf74c450a1c2b1e2f37103c9914dfdd32f884f720028173dc0949"
+    },
+    {
+      "name": "Image_20241227.EDT",
+      "directory": false,
+      "bytes": 4831232,
+      "mtime_ns": 1735260852472690000,
+      "sha256": "e912fde3b97c4e981be5635fbe8c95deded85b0301aa423fac1790f24ef81245"
+    },
+    {
+      "name": "Image_20241229.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818826931344600,
+      "sha256": "f527cc4e15490f160502f91d27d72e7d3d6f658670657ba244561975a80d2132"
+    },
+    {
+      "name": "Image_20241229.EDT",
+      "directory": false,
+      "bytes": 4935168,
+      "mtime_ns": 1735464910244827400,
+      "sha256": "0eafb0e25c70f1754c457744ab63d0dcb2afaa015c7416b7cb08ad118f98d931"
+    },
+    {
+      "name": "Image_20241230.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818827972650000,
+      "sha256": "710a28ffbd1e4715b21ef244eac53f3f4c24145feeb131f21e4b8a78d51fd4b5"
+    },
+    {
+      "name": "Image_20241230.EDT",
+      "directory": false,
+      "bytes": 5322240,
+      "mtime_ns": 1735531807741599400,
+      "sha256": "8f11472dfee5104fc1328224f0ff4f025c10f9eb04b152f8a21cf554e946c387"
+    },
+    {
+      "name": "Image_20241231.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818829083269200,
+      "sha256": "c04c1d06f5d251231652d94dae63508f0adf21613e8bc619eda202c0e6101ec6"
+    },
+    {
+      "name": "Image_20241231.EDT",
+      "directory": false,
+      "bytes": 4896768,
+      "mtime_ns": 1735619633943748200,
+      "sha256": "2e894db45196d9b577ee8a666c1f0ff263cbb3e64bb50bf68f4e3ffdfc080d2f"
+    },
+    {
+      "name": "Image_20250101.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818830157166000,
+      "sha256": "590a0475a80f6b2ff8bb86caf00defd1303887146eb7b193ecf8351a46b13397"
+    },
+    {
+      "name": "Image_20250101.EDT",
+      "directory": false,
+      "bytes": 4516352,
+      "mtime_ns": 1735704872376432900,
+      "sha256": "47c751111da95ceee1f7635edc6f9d01563b307f80e79e7564347e8e508dd0d5"
+    },
+    {
+      "name": "Image_20250102.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159040518208000,
+      "sha256": "e49c6d816f11ec7fb10df1ef8209e705cdd83adcfe344ff35dcc272fd69db6cf"
+    },
+    {
+      "name": "Image_20250102.EDT",
+      "directory": false,
+      "bytes": 5001728,
+      "mtime_ns": 1735795264805478100,
+      "sha256": "12cf84f13024b100f5d04201c2f68a864fa52be003e0eed54c8682d4e9c45013"
+    },
+    {
+      "name": "Image_20250103.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818832064465400,
+      "sha256": "4bdf9c1dabe532639ca380a851aecc5c04fc95bb0912de516763f5218d436668"
+    },
+    {
+      "name": "Image_20250103.EDT",
+      "directory": false,
+      "bytes": 5039104,
+      "mtime_ns": 1735866694695780200,
+      "sha256": "f716cd06ada25ffcde2022aa187b1cc7c83dd714f107996a3c288db52c1e8c72"
+    },
+    {
+      "name": "Image_20250104.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818833128786900,
+      "sha256": "5959e34aae0be8b2bbc732ac947ca07757e76a0e4da4dfdee824873029ffb9c6"
+    },
+    {
+      "name": "Image_20250104.EDT",
+      "directory": false,
+      "bytes": 5462016,
+      "mtime_ns": 1735954443364378500,
+      "sha256": "8feb2dc98b10d6fa5091e13855ba04cfeb71046d07eccc85d73cd755262795db"
+    },
+    {
+      "name": "Image_20250105.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159041579607100,
+      "sha256": "0bc597f76b15d65a82a284f4d1b1a9690299833641d50a99b3c4d2526feb4d64"
+    },
+    {
+      "name": "Image_20250105.EDT",
+      "directory": false,
+      "bytes": 4722176,
+      "mtime_ns": 1736006608722480800,
+      "sha256": "7b78f4e25c72a3f3fa7c41607d0b6f7a2f559846040c63b6094e616004d7f76d"
+    },
+    {
+      "name": "Image_20250106.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818835209187400,
+      "sha256": "b17d5d9cb48f36f4ea7ba54bd00c4dff293e694df773fcf7ff343abadb9e0b86"
+    },
+    {
+      "name": "Image_20250106.EDT",
+      "directory": false,
+      "bytes": 5274624,
+      "mtime_ns": 1736171371708130100,
+      "sha256": "0970f3417e6f6b4edf7848e049f2d2527a44beb05e3733c0ffefd5ff226632d6"
+    },
+    {
+      "name": "Image_20250107.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818836160082800,
+      "sha256": "bf0ec72e0b524083c9a055c9f9f9cb17e6a7a8a094ea44732ec4f8ea172e2caf"
+    },
+    {
+      "name": "Image_20250107.EDT",
+      "directory": false,
+      "bytes": 4549632,
+      "mtime_ns": 1736216441085932500,
+      "sha256": "85786d9d41463086e1ca9ed786dfc2e9aaf64f170bba8ae227ce8b4e20b047c0"
+    },
+    {
+      "name": "Image_20250108.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159042641253300,
+      "sha256": "0afe29fb3f3cd4043c188da9dbce5dbe134dc50acdefe6978b9fe3b2c7ba7d77"
+    },
+    {
+      "name": "Image_20250108.EDT",
+      "directory": false,
+      "bytes": 5346304,
+      "mtime_ns": 1736262607683961100,
+      "sha256": "b8b1fdb6003ccb382cd6150ce9787757fe4295840d7c9939c471078e9886b8bd"
+    },
+    {
+      "name": "Image_20250109.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818838125043800,
+      "sha256": "9dbccfe2ecf698ca87d6206eca3c27070b97a0ff6dfab25e91a687503907381d"
+    },
+    {
+      "name": "Image_20250109.EDT",
+      "directory": false,
+      "bytes": 4728320,
+      "mtime_ns": 1736388425901324700,
+      "sha256": "f5c473b17858595364993ce9ba777588ab6bfc175a34a09b13e783783343333b"
+    },
+    {
+      "name": "Image_20250110.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818839095420700,
+      "sha256": "afa7afb37afeb6cf618024c55c9d37698bd37ee9ddafe8f143f62d319d8d0f85"
+    },
+    {
+      "name": "Image_20250110.EDT",
+      "directory": false,
+      "bytes": 5079040,
+      "mtime_ns": 1736438823375086500,
+      "sha256": "54981ccf37e5d2afee0dfcbc34c4b5b1c95fb2f4cb60f6c495a88300f2908003"
+    },
+    {
+      "name": "Image_20250111.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818840149579600,
+      "sha256": "d5b0d80253c3d1ae06c000d4f3f5f01b03d969a3df5f9e23e3757dda62eb1aea"
+    },
+    {
+      "name": "Image_20250111.EDT",
+      "directory": false,
+      "bytes": 5249024,
+      "mtime_ns": 1736524974617911900,
+      "sha256": "66112d6a0dd96ef2f439aa8b05c2a9b2f7757a86516f20ea058516b56dc85483"
+    },
+    {
+      "name": "Image_20250112.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818841494665800,
+      "sha256": "6958bd84d3d310fdb9b7ed45f90a397a1d2216c340108b9400cd50ada4372fd7"
+    },
+    {
+      "name": "Image_20250112.EDT",
+      "directory": false,
+      "bytes": 5026304,
+      "mtime_ns": 1736612231664054800,
+      "sha256": "3bfffa178c89434553488aa540228bbbda596cfcbe77aa75d4131a684366e881"
+    },
+    {
+      "name": "Image_20250113.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818842558802000,
+      "sha256": "b1fd7db6c85f12107a36c16f01550447a8707975650295d1dbfc1a7ea9383c79"
+    },
+    {
+      "name": "Image_20250113.EDT",
+      "directory": false,
+      "bytes": 5007872,
+      "mtime_ns": 1736737431541073300,
+      "sha256": "0357369698013aca008dfabba46a2d83ffee3afa6c4066c5dc8bf0e23e9027aa"
+    },
+    {
+      "name": "Image_20250114.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818843522088800,
+      "sha256": "91a2cc17161724f9273c75452e6f13c48c9851f7503430b3ec941861e503c8f0"
+    },
+    {
+      "name": "Image_20250114.EDT",
+      "directory": false,
+      "bytes": 4811776,
+      "mtime_ns": 1736784212436622600,
+      "sha256": "da4b5ccb335f8297ac54cf02afc0341636d2b6e49ebae5c609ebb2820df1ad18"
+    },
+    {
+      "name": "Image_20250115.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818844415319700,
+      "sha256": "7e06cb3abb396f7098e14fe886cd929241b3464871e74f30a4fa2a0deaf1ef4e"
+    },
+    {
+      "name": "Image_20250115.EDT",
+      "directory": false,
+      "bytes": 5391360,
+      "mtime_ns": 1736871445070174200,
+      "sha256": "578437a818cf800575de7b4831a2aaa38e7e0a3bfaf7e3e22c9d7e1c0a6e54c1"
+    },
+    {
+      "name": "Image_20250116.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818845508846800,
+      "sha256": "5fbe3910c213b953a15a0361e4cd2433afb3fd0aacf833baa92b1c7577629240"
+    },
+    {
+      "name": "Image_20250116.EDT",
+      "directory": false,
+      "bytes": 5400576,
+      "mtime_ns": 1736994099536117800,
+      "sha256": "f0547d93d5c9cbac39c4cb122e6bce3e44f0e82387d5868b3e293fc42514f9c6"
+    },
+    {
+      "name": "Image_20250117.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818846488029900,
+      "sha256": "dc90d223a8506391dcf6ade0112dfdce80b4818bf17608e20c029afd1c349739"
+    },
+    {
+      "name": "Image_20250117.EDT",
+      "directory": false,
+      "bytes": 4790784,
+      "mtime_ns": 1737040744874995900,
+      "sha256": "4030d3010fbf5e61ace467c2d4cf3d76b835996c9b00f04be43c528659893fd1"
+    },
+    {
+      "name": "Image_20250118.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159043782551300,
+      "sha256": "a9af340d868e742856b65ad68e74a5841405cc71ea472af6b40478d3266eb5e2"
+    },
+    {
+      "name": "Image_20250118.EDT",
+      "directory": false,
+      "bytes": 4876288,
+      "mtime_ns": 1737164830434028000,
+      "sha256": "841ea1a6e80d410340f519e37c7833fa122a8516698a67aa661c1d51905c5af3"
+    },
+    {
+      "name": "Image_20250119.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818848513002800,
+      "sha256": "0347b081ca7ecebff67f07d995d0a781de21600279ccec728169a5a65f9ea4d3"
+    },
+    {
+      "name": "Image_20250119.EDT",
+      "directory": false,
+      "bytes": 5300224,
+      "mtime_ns": 1737254749918929300,
+      "sha256": "39ea6e5b4ad67c87362476448438f5754a8b0e0a5c6ce99c6c132077ba86ad47"
+    },
+    {
+      "name": "Image_20250120.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818849551702100,
+      "sha256": "36ba6d773f978475c73bf7f1896898aada2fd1ab5153f91b1fd91c6f185cacaf"
+    },
+    {
+      "name": "Image_20250120.EDT",
+      "directory": false,
+      "bytes": 4751872,
+      "mtime_ns": 1737339471439053500,
+      "sha256": "b333d8c4b024165b22caf5eeb89cfefaa6c781181ab3abd31c25c679cd75de43"
+    },
+    {
+      "name": "Image_20250121.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818850746186300,
+      "sha256": "af73376202134f136d85f4dadd05ba7aed8f0c7f610020d7ed0872b31769da15"
+    },
+    {
+      "name": "Image_20250121.EDT",
+      "directory": false,
+      "bytes": 5360128,
+      "mtime_ns": 1737389661623460200,
+      "sha256": "fc8eef4e7772b97e9166928b4c5f12b3d05d635a6b43d0cb4a5192eb5e9ed669"
+    },
+    {
+      "name": "Image_20250122.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818852515949100,
+      "sha256": "326b946dde4fb402eeaa553720a9aeff199be375df7771325231590728a81443"
+    },
+    {
+      "name": "Image_20250122.EDT",
+      "directory": false,
+      "bytes": 5012992,
+      "mtime_ns": 1737512549045854800,
+      "sha256": "f48e0a3258d2d460eba279a96f74455d0d81e6acd074aee4701ade772d0096cb"
+    },
+    {
+      "name": "Image_20250123.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818854178153200,
+      "sha256": "fa31797d65c909c1ebbcbec9f320febb9e05d538274a5530245a3e0d0f7fed9b"
+    },
+    {
+      "name": "Image_20250123.EDT",
+      "directory": false,
+      "bytes": 5309440,
+      "mtime_ns": 1737562273725331600,
+      "sha256": "503a101a76d314ee91c8af44a6bc192c020ff3b8aea9eee39dedef303ce37be9"
+    },
+    {
+      "name": "Image_20250124.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818855547481800,
+      "sha256": "a3cd6e4a1a82188acdf193f4d9e52ba0c69fa133e9df847fe9b8f6e35fe129fc"
+    },
+    {
+      "name": "Image_20250124.EDT",
+      "directory": false,
+      "bytes": 5014528,
+      "mtime_ns": 1737679814248566800,
+      "sha256": "c9e3f57abd75c82ad2218f8e205f348ff9eb237d8955526f3a32f997a35f6d30"
+    },
+    {
+      "name": "Image_20250125.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818856773403100,
+      "sha256": "615c1e399f7462d1ef892d7d3f361676d92151c01390353a441f476db66b7495"
+    },
+    {
+      "name": "Image_20250125.EDT",
+      "directory": false,
+      "bytes": 5371904,
+      "mtime_ns": 1737770395328841700,
+      "sha256": "3cd507633ad8ef4486563801ca73e9a5242252e27115e571abe953d8da505447"
+    },
+    {
+      "name": "Image_20250126.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818858205930900,
+      "sha256": "7f98445743e4b17f2643271874105978e2100b9ea0b8841a905f095caefb991a"
+    },
+    {
+      "name": "Image_20250126.EDT",
+      "directory": false,
+      "bytes": 5386240,
+      "mtime_ns": 1737818498838507900,
+      "sha256": "4757ca16a64aa5b6e3c3a3eb6d79d9e03644b177920a9995cb6a65727cce654a"
+    },
+    {
+      "name": "Image_20250127.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640016552921400,
+      "sha256": "ba09eef772e11a98b51f9213677f558e68f2a608a3eb93d0bee82743759aa64f"
+    },
+    {
+      "name": "Image_20250127.EDT",
+      "directory": false,
+      "bytes": 5292032,
+      "mtime_ns": 1737944628197206500,
+      "sha256": "ca4465e2a40e1940c89378475f0451586032ebd1892e1da052e2a5559f993fbc"
+    },
+    {
+      "name": "Image_20250128.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818860872982100,
+      "sha256": "37393eb8607319df0f1982980bffb87caf3f7108e74c66b99394cdebbf1a1490"
+    },
+    {
+      "name": "Image_20250128.EDT",
+      "directory": false,
+      "bytes": 5796864,
+      "mtime_ns": 1737993602748257600,
+      "sha256": "ee3ba8f81a635fae68e3dbfe472453bb1bd29d54aaef493f3ebd7c3e5a72171c"
+    },
+    {
+      "name": "Image_20250129.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640016961453800,
+      "sha256": "e5e20ef2b6be47a71d0ccee13c80af8321098f2bad13eb5760163a4cf370f4c9"
+    },
+    {
+      "name": "Image_20250129.EDT",
+      "directory": false,
+      "bytes": 5289472,
+      "mtime_ns": 1738080170012818600,
+      "sha256": "5b7eb12acccaad87e4173f232295ece5a596b328da227527c68adf5e79139ecc"
+    },
+    {
+      "name": "Image_20250130.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640017449131200,
+      "sha256": "eea3fe23d98c68c6e361d9140e27f6f17cae44c2a69038868eb48bfd284822e1"
+    },
+    {
+      "name": "Image_20250130.EDT",
+      "directory": false,
+      "bytes": 5206528,
+      "mtime_ns": 1738200288118367800,
+      "sha256": "71a87d5cb08f966faca5c588cf5950fe306a15460a0ad2a7e406a409868644c4"
+    },
+    {
+      "name": "Image_20250131.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640018570660400,
+      "sha256": "2a5822e41ef537f38b621584cc74914cfe8946e71520edb0c23e654b92ae4424"
+    },
+    {
+      "name": "Image_20250131.EDT",
+      "directory": false,
+      "bytes": 4924928,
+      "mtime_ns": 1738253082899285600,
+      "sha256": "0d979213ff7dd647ca0dc269613464629b85b25a2df9dee8b5b0b52a77c380c9"
+    },
+    {
+      "name": "Image_20250201.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640019028918500,
+      "sha256": "d6eb3e1ffd3305266fe82c530c0043dc0f10fc9a49950df939ab80329b420f5b"
+    },
+    {
+      "name": "Image_20250201.EDT",
+      "directory": false,
+      "bytes": 5505024,
+      "mtime_ns": 1738371488424203500,
+      "sha256": "0fa363b3db75a167046d0f43d3d7220fb7fe25c279680dbb0876494fa6817fdb"
+    },
+    {
+      "name": "Image_20250202.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640022156199300,
+      "sha256": "0ea47d109b9176f9569e1a077cb5aa5d985ae7a90267ac95cb72d026eaa01b56"
+    },
+    {
+      "name": "Image_20250202.EDT",
+      "directory": false,
+      "bytes": 4861952,
+      "mtime_ns": 1738423600477395900,
+      "sha256": "a11269522a052d70908a70c60e667eb26d889f98e788572113c28f35ab9e6a83"
+    },
+    {
+      "name": "Image_20250203.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640023710434300,
+      "sha256": "81ef149e0af2204d7cc6ae02a1373259ca9f9ee2ccda65426715e94d551bbde4"
+    },
+    {
+      "name": "Image_20250203.EDT",
+      "directory": false,
+      "bytes": 5416960,
+      "mtime_ns": 1738549621639164800,
+      "sha256": "5ffcd9fd08ff9868359dec4b10d508ea547cf5102d0456580d2bcc24c9770ccb"
+    },
+    {
+      "name": "Image_20250204.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640042756222600,
+      "sha256": "84eea2b3035ab2b188edb07872c735c13d03184f0ff571f30e5a292c2adfba94"
+    },
+    {
+      "name": "Image_20250204.EDT",
+      "directory": false,
+      "bytes": 5189632,
+      "mtime_ns": 1738598811251729000,
+      "sha256": "a344df8a727c841fc6514a4a9f574a669d71a06fe87e9c5bdf88bbb0927735d6"
+    },
+    {
+      "name": "Image_20250205.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640043261775200,
+      "sha256": "5b86f4dd5770e92fb0066efdb256caabf7f4dd8d195eb8af4e1e4336e54f8971"
+    },
+    {
+      "name": "Image_20250205.EDT",
+      "directory": false,
+      "bytes": 5196288,
+      "mtime_ns": 1738685689556278500,
+      "sha256": "96243206d1ce58cdf4168d6957028edc8bae2a09f714b7d16b2581747529f8cf"
+    },
+    {
+      "name": "Image_20250206.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640043657635400,
+      "sha256": "25724db801a919784f8ec1bdfe09fb240d43eb3537f4b94fa67ba92cc870592f"
+    },
+    {
+      "name": "Image_20250206.EDT",
+      "directory": false,
+      "bytes": 4759552,
+      "mtime_ns": 1738771685562610000,
+      "sha256": "62b9fd3745905bad5f7b426838fe6ba26d571c90f3f48fa3b9ed910bf3945b07"
+    },
+    {
+      "name": "Image_20250207.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640044733618800,
+      "sha256": "775f7d91bc37782c18ba64ae03cf04764c7d22e24fe3b499457ada4a8c0cf6f2"
+    },
+    {
+      "name": "Image_20250207.EDT",
+      "directory": false,
+      "bytes": 4772352,
+      "mtime_ns": 1738857640848817200,
+      "sha256": "af22d905edfbb02bfa927efbb9c3885e8955441a685930dc00af0c1074d1913d"
+    },
+    {
+      "name": "Image_20250208.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818874341371600,
+      "sha256": "0bfa048148cba717072b8dfb4fc9ab3df2015394bc9715fdb1864f5c35181c88"
+    },
+    {
+      "name": "Image_20250208.EDT",
+      "directory": false,
+      "bytes": 5346304,
+      "mtime_ns": 1738940698405026800,
+      "sha256": "6b5a7e657495878477f98af1a1ffc330035fd4630cbacbdcb82a9ea01fe93ed9"
+    },
+    {
+      "name": "Image_20250209.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640045686638300,
+      "sha256": "fa89520385f69377b18a4cdfd3d8fb3ce0c88d3ac3f9fa1b8fb1d29f8c47609b"
+    },
+    {
+      "name": "Image_20250209.EDT",
+      "directory": false,
+      "bytes": 4773376,
+      "mtime_ns": 1739030929055397700,
+      "sha256": "22ce41a97332f049dc0845e8527512526c102cf00404c6e4ce76d3c26929f99d"
+    },
+    {
+      "name": "Image_20250210.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640046231601800,
+      "sha256": "abfe21e490a08f348ff54cd2077cf7c9f153944f50375a0b8ce3a58f1c01c9c9"
+    },
+    {
+      "name": "Image_20250210.EDT",
+      "directory": false,
+      "bytes": 5011456,
+      "mtime_ns": 1739117617081894600,
+      "sha256": "19edfdbc3d4b7e4b07a52bfe4e6f5691ab888953c50e95d1d00c629b87235d53"
+    },
+    {
+      "name": "Image_20250211.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640047658192400,
+      "sha256": "637efcd99df338400c8c41b2382524d5af60d6f5ae1a854b5b4e0939356a423d"
+    },
+    {
+      "name": "Image_20250211.EDT",
+      "directory": false,
+      "bytes": 5227008,
+      "mtime_ns": 1739238101254441000,
+      "sha256": "c6b9a0f104e0e656f9f92c3b80f9e7b85c119a8a47a2b65fd9cfea418d8da3a1"
+    },
+    {
+      "name": "Image_20250212.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640047992552200,
+      "sha256": "f7883014235848b8c1969ff96d0f7d42bbe9be45e3684d48a7afed3970d09ce6"
+    },
+    {
+      "name": "Image_20250212.EDT",
+      "directory": false,
+      "bytes": 5494784,
+      "mtime_ns": 1739290318573801700,
+      "sha256": "24636a36b0b539101acf0da7c4fbe9fd1b4be3c2baaccb06766f226a8b5bad06"
+    },
+    {
+      "name": "Image_20250213.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818880425639800,
+      "sha256": "21400dfab67bd023b8d5d7f0a81ee4cd10e23eebd82327b6223802d7df371e9c"
+    },
+    {
+      "name": "Image_20250213.EDT",
+      "directory": false,
+      "bytes": 5127680,
+      "mtime_ns": 1739413118954756600,
+      "sha256": "040851b39ccfe189b1e75761577cab7f34c33b12c5c733c03275bba4eec7140d"
+    },
+    {
+      "name": "Image_20250214.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640048410986100,
+      "sha256": "e206d059c84eb318b2375b06cc4aaba8c4c8233df189773d05db1c4c8007bbab"
+    },
+    {
+      "name": "Image_20250214.EDT",
+      "directory": false,
+      "bytes": 4717056,
+      "mtime_ns": 1739462721331444200,
+      "sha256": "cc8e498f0b8d4fc6df5392158960abeb93751a346bf944bd4e169c042d4a71d3"
+    },
+    {
+      "name": "Image_20250215.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640048830111100,
+      "sha256": "255bb9d5a809c18faa3c1d50606ce3c8ca73139cb4e6d533bda7bbbc1042bd52"
+    },
+    {
+      "name": "Image_20250215.EDT",
+      "directory": false,
+      "bytes": 5086720,
+      "mtime_ns": 1739549050253725600,
+      "sha256": "109c006b2a01f043fa3d21aacca9f34fc9664dc4b1115b8698853ea9ae8e1aac"
+    },
+    {
+      "name": "Image_20250216.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640050383189100,
+      "sha256": "ecc57df4d57ca2dbe8df7e5814b77749c202fcf7e15b06ddfcfe115fd7a4bbd5"
+    },
+    {
+      "name": "Image_20250216.EDT",
+      "directory": false,
+      "bytes": 4788224,
+      "mtime_ns": 1739671584271306800,
+      "sha256": "d77206dc5bd180b780d4873bff425b98aee4b7ce9be1bc3d6bcbfce537457cf3"
+    },
+    {
+      "name": "Image_20250217.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640050889185200,
+      "sha256": "299b426c397c3d9a17799e69766b0ae84e10f3eed9ea30dbad8aa38ba3d418a2"
+    },
+    {
+      "name": "Image_20250217.EDT",
+      "directory": false,
+      "bytes": 5644288,
+      "mtime_ns": 1739756589914383100,
+      "sha256": "62a83a4f9e7347cf70fcd2fddd134a1b3675d713a0673bda84d6c3623f55db83"
+    },
+    {
+      "name": "Image_20250218.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640051201141600,
+      "sha256": "89b6adc8b3953611bade83c4338c67da4766adc8cd10c63927163fe4dad766cd"
+    },
+    {
+      "name": "Image_20250218.EDT",
+      "directory": false,
+      "bytes": 5176832,
+      "mtime_ns": 1739808918879885900,
+      "sha256": "3768e444c7e0822561bf7ecf463a199f836760f1d201b58440f654d42cd9847b"
+    },
+    {
+      "name": "Image_20250219.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818885839060700,
+      "sha256": "7b4af9fd3d9a41d988bdcf74934aef760fef3ea295a15ab896b88463e4daee5a"
+    },
+    {
+      "name": "Image_20250219.EDT",
+      "directory": false,
+      "bytes": 4854784,
+      "mtime_ns": 1739894439008814000,
+      "sha256": "be78201cc4df43a7ad0b8c7537291e3922fe621775d4ffcfcc30db7383d30053"
+    },
+    {
+      "name": "Image_20250220.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640051974876700,
+      "sha256": "1d7488eb9be1a7e16fe43d614579c19dbcfe37da9bd6fb52bc6b6e78c2328d06"
+    },
+    {
+      "name": "Image_20250220.EDT",
+      "directory": false,
+      "bytes": 4709888,
+      "mtime_ns": 1739981135538455200,
+      "sha256": "21ba0ded98652da6d6c8f7742a1be67fd46808191caf311c1d321245789a786a"
+    },
+    {
+      "name": "Image_20250221.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818887526148300,
+      "sha256": "01ab5302faa366c60d6cc2a8b7e33cb5c64be573a4e769755ed342f8653f2d06"
+    },
+    {
+      "name": "Image_20250221.EDT",
+      "directory": false,
+      "bytes": 5292032,
+      "mtime_ns": 1740067205057660600,
+      "sha256": "7bba952696cff0efd306793719a8d981561b1afa6e727a3c3581ad4ef2e7146f"
+    },
+    {
+      "name": "Image_20250222.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818888324689800,
+      "sha256": "95199a2abe392862f8fbdc9bdc6f1beeed93ccac1cabc75342b7fc454e1ba653"
+    },
+    {
+      "name": "Image_20250222.EDT",
+      "directory": false,
+      "bytes": 4667392,
+      "mtime_ns": 1740154532252571500,
+      "sha256": "657491ffefc1cec784379777add81ded4a1cac5a5bdff1da1718b34057022c39"
+    },
+    {
+      "name": "Image_20250224.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556261454971800,
+      "sha256": "69e8ea191231c0c8c37a93100afdd59bc6a3992708f25a3028b77b406e506186"
+    },
+    {
+      "name": "Image_20250224.EDT",
+      "directory": false,
+      "bytes": 5144576,
+      "mtime_ns": 1740359824671866000,
+      "sha256": "9bcc9e8255b53c77e70bdc1cda38d72239deacb44d903645e3d23a752bc0adae"
+    },
+    {
+      "name": "Image_20250225.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556251290705000,
+      "sha256": "79753d5e1e5a20dea3d64d0b257aed7f5f0567c57934d572a0f059e9634a04c9"
+    },
+    {
+      "name": "Image_20250225.EDT",
+      "directory": false,
+      "bytes": 5358080,
+      "mtime_ns": 1740450191592268800,
+      "sha256": "33261e5ab067ddd5d6067e493bd3f88bf3a6e7d30de2579b49c69100d83c43aa"
+    },
+    {
+      "name": "Image_20250226.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818890989133600,
+      "sha256": "c982a92c133e5b25cc312d334bbe6a1fc2ff5d631fdde15cce5b819a4369368c"
+    },
+    {
+      "name": "Image_20250226.EDT",
+      "directory": false,
+      "bytes": 4880384,
+      "mtime_ns": 1740530825347875700,
+      "sha256": "99b4ce1288a958b90fca26d008e44dabe6a6b63691acbaa29b1dbcf0549be828"
+    },
+    {
+      "name": "Image_20250227.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640053275288100,
+      "sha256": "d0fcb9343bb889b8294f6a33543baabc4d7e65127d9f4e3438a2d2c60fd0e2a1"
+    },
+    {
+      "name": "Image_20250227.EDT",
+      "directory": false,
+      "bytes": 4510208,
+      "mtime_ns": 1740619599796848600,
+      "sha256": "6dc77fdce8f3413cde1ad3b7532470eb94b9bde6e76718d3bf8baf3abe18b6a2"
+    },
+    {
+      "name": "Image_20250228.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818892814128800,
+      "sha256": "d3bc48b9ff3e0437b040da6d1c5763789d36a257a86cfe5b342138502feb5927"
+    },
+    {
+      "name": "Image_20250228.EDT",
+      "directory": false,
+      "bytes": 5260288,
+      "mtime_ns": 1740703768867934800,
+      "sha256": "cde0f724f08671e800d213a36ead601dcd638e3e693953dc392d0f43290f713f"
+    },
+    {
+      "name": "Image_20250301.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640053787188700,
+      "sha256": "7a553f98eaab191b32fb8cd6a72009d89b041a234a98cc41081bfce15a8617d9"
+    },
+    {
+      "name": "Image_20250301.EDT",
+      "directory": false,
+      "bytes": 5421568,
+      "mtime_ns": 1740814731241757900,
+      "sha256": "3abb1ddca9c567943e29aea69d121d02ae007c7e3d24442a585f443ece9313fd"
+    },
+    {
+      "name": "Image_20250302.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640054925489900,
+      "sha256": "5c6d8081ec8bd03a636e8f7ff997261fa1c98e8caa7b0772473bc52ab59b311b"
+    },
+    {
+      "name": "Image_20250302.EDT",
+      "directory": false,
+      "bytes": 5030912,
+      "mtime_ns": 1740891518879000800,
+      "sha256": "b35becf135c64fefc93cd96f6b56f1c1c28f9475f118757a96c1191c253a832b"
+    },
+    {
+      "name": "Image_20250303.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640055985745900,
+      "sha256": "983bf3c99c2dc3964176574251c3fa3df5b854bcab7231847d4dd5bfb4520400"
+    },
+    {
+      "name": "Image_20250303.EDT",
+      "directory": false,
+      "bytes": 4836864,
+      "mtime_ns": 1740964454544399500,
+      "sha256": "965b5af090eb9716fdc4810b75404d6760c4cd1e08be3cca5406be77146ab752"
+    },
+    {
+      "name": "Image_20250304.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640056392666900,
+      "sha256": "bb5b7fc2a4cc9096034590c882b6d9f0a4c0cfa9034c6f334a10bd873618888f"
+    },
+    {
+      "name": "Image_20250304.EDT",
+      "directory": false,
+      "bytes": 5052416,
+      "mtime_ns": 1741047562645238800,
+      "sha256": "7f3b01415c50e86166c9466f386403905099e6c0180ba34f86c70285e647b544"
+    },
+    {
+      "name": "Image_20250305.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640057010188200,
+      "sha256": "335dd4e689624b854aa5fede235c4e1235c88f745d094c0ca66f28f4fc389269"
+    },
+    {
+      "name": "Image_20250305.EDT",
+      "directory": false,
+      "bytes": 5318144,
+      "mtime_ns": 1741137373638998400,
+      "sha256": "c459e36200d6cf1b2c40033c3d532af61fe4da0842e57fe546f3ed52621a0df2"
+    },
+    {
+      "name": "Image_20250306.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640057490316300,
+      "sha256": "04d4522c94a1efeaedafad9c5a0bde4f563580db66f2839a3a5a85233df1e55e"
+    },
+    {
+      "name": "Image_20250306.EDT",
+      "directory": false,
+      "bytes": 5266944,
+      "mtime_ns": 1741229438944116600,
+      "sha256": "41df4dbf7e20d62d698af1c5543a639d60b85894ffa33887884f0008bf5437d5"
+    },
+    {
+      "name": "Image_20250307.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640058000490000,
+      "sha256": "2893af572f50c3fcc48ac7948e2dd5f3e75c2fe2979bb73622a26501bb46c620"
+    },
+    {
+      "name": "Image_20250307.EDT",
+      "directory": false,
+      "bytes": 4667904,
+      "mtime_ns": 1741341093060828200,
+      "sha256": "ac82ac9c5929b8f0a919b83a8677f4145a7f99078fe0afc22446e1622be51aae"
+    },
+    {
+      "name": "Image_20250309.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640059872062700,
+      "sha256": "fcfe0d17bd51797d2ba713fc4f2e8b8b4bb40da6b62591872d4329756f806323"
+    },
+    {
+      "name": "Image_20250309.EDT",
+      "directory": false,
+      "bytes": 5421568,
+      "mtime_ns": 1741494005356948400,
+      "sha256": "43cb4993db17cd8df800f2ce4cd52b4560f034cac26433b5ad9fc12f3e489256"
+    },
+    {
+      "name": "Image_20250310.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640060483738600,
+      "sha256": "8e04b7659bc067045f5aaa09f49e8afd07ce9f41a293d4a2c15bba0c7a74ae4e"
+    },
+    {
+      "name": "Image_20250310.EDT",
+      "directory": false,
+      "bytes": 5224960,
+      "mtime_ns": 1741590993443844300,
+      "sha256": "114a84bffd8b748dd53309112b94f5249ec3b4d4646210dca59f71a944febd2e"
+    },
+    {
+      "name": "Image_20250311.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818904333288500,
+      "sha256": "1a38c4dfa894591afe94921916452b292bcb2881c7d81495e400153f9ee98cdb"
+    },
+    {
+      "name": "Image_20250311.EDT",
+      "directory": false,
+      "bytes": 5281792,
+      "mtime_ns": 1741657279238821100,
+      "sha256": "babecd60d02c6bdb4849664ab88590bb0bcb99effdf53681dbe2f34e975336bf"
+    },
+    {
+      "name": "Image_20250312.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640060942915300,
+      "sha256": "5f03a9c752706547958467f6b0bde1d77ed541ff96906e8a418b20c00c035028"
+    },
+    {
+      "name": "Image_20250312.EDT",
+      "directory": false,
+      "bytes": 5035008,
+      "mtime_ns": 1741751670259971600,
+      "sha256": "eb1a7fd9881687ab1e02f7ad5455ec8dd3001573f7887626976a3bf23fc91ac5"
+    },
+    {
+      "name": "Image_20250313.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640061888568000,
+      "sha256": "ea47dde40b89d91697d1d6268732254393b3f12b71832d09efb26512ef72ac9a"
+    },
+    {
+      "name": "Image_20250313.EDT",
+      "directory": false,
+      "bytes": 5170688,
+      "mtime_ns": 1741858325004162900,
+      "sha256": "f864ca7e27d7dbd97d8a24578c85691f528aaaec3a519b104fcc8fd898327342"
+    },
+    {
+      "name": "Image_20250314.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640062637117200,
+      "sha256": "8795dd0634942401ef1596218e52f585b2bfc44f46791543fca57649cb86db89"
+    },
+    {
+      "name": "Image_20250314.EDT",
+      "directory": false,
+      "bytes": 4964352,
+      "mtime_ns": 1741930615794026900,
+      "sha256": "64271ea4bbeacd4c22986eab622347f7752a60c55b6bb171991237677a971d15"
+    },
+    {
+      "name": "Image_20250315.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640063694327000,
+      "sha256": "0e63fb1064cf16cb409d93ff594d71f846c7f7754ece690bb1a0160768803df4"
+    },
+    {
+      "name": "Image_20250315.EDT",
+      "directory": false,
+      "bytes": 5074432,
+      "mtime_ns": 1742044410946557200,
+      "sha256": "ad4f329a12f4c156471037e55db3a586b9927ad18fb7e03c92f0cfb610274c0f"
+    },
+    {
+      "name": "Image_20250316.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640064132998200,
+      "sha256": "88112e84a4baa99e301d0f1adde51c4d8321fbfe003305d0d296797783a222d7"
+    },
+    {
+      "name": "Image_20250316.EDT",
+      "directory": false,
+      "bytes": 4705280,
+      "mtime_ns": 1742096992372655500,
+      "sha256": "4c84b6c72f29df22085c958a533db8ade0676083fc1ede3ec2c45845eec2ba80"
+    },
+    {
+      "name": "Image_20250317.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640064591637300,
+      "sha256": "6921c14ab55321b1faec1b316f6616cf62d2d8e7cb99adca51e553485559d63d"
+    },
+    {
+      "name": "Image_20250317.EDT",
+      "directory": false,
+      "bytes": 4903424,
+      "mtime_ns": 1742175499817015100,
+      "sha256": "20327a90b7ee780ac7504b243b8f91eab0ed230a9bbe3632bf71eea74618012c"
+    },
+    {
+      "name": "Image_20250318.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640065095724400,
+      "sha256": "91a9fe284d39eab96b13426345d0908a39f78b9ae83b779d4519b878e390acee"
+    },
+    {
+      "name": "Image_20250318.EDT",
+      "directory": false,
+      "bytes": 5168128,
+      "mtime_ns": 1742264985256011900,
+      "sha256": "aa83dfb484d799c882a0aa299775bb73a7b39f1eac38c3d432edcc3ff1341416"
+    },
+    {
+      "name": "Image_20250319.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640065994566700,
+      "sha256": "4f02697ec433a3629df5433bb3c110410a0fb6c3623ac70df064f20d39b19074"
+    },
+    {
+      "name": "Image_20250319.EDT",
+      "directory": false,
+      "bytes": 5168640,
+      "mtime_ns": 1742342727971825900,
+      "sha256": "b90c07ce70ad03c253b7440657976a891dfd051b134eae1630234ea9703cdcb2"
+    },
+    {
+      "name": "Image_20250320.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640067115078400,
+      "sha256": "d8d6c2111eda9bcb10e3ce411cf1d9905f44828bc537022c66a4331f1fe9f0c4"
+    },
+    {
+      "name": "Image_20250320.EDT",
+      "directory": false,
+      "bytes": 5682176,
+      "mtime_ns": 1742432681600801100,
+      "sha256": "bb41b1248c480a29c52e14990cf051291bf694332dc9eedce2b96f9ec5671211"
+    },
+    {
+      "name": "Image_20250321.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556244334144900,
+      "sha256": "d1586e7de149918977f3cb99a03c2240ab50f1dd0aa9a6c142cdb0a160d8fd21"
+    },
+    {
+      "name": "Image_20250321.EDT",
+      "directory": false,
+      "bytes": 4895744,
+      "mtime_ns": 1742528029048001400,
+      "sha256": "a88f93c77d23c4559d4502f51fc54d6dbf6663310612dda4a82375576d762592"
+    },
+    {
+      "name": "Image_20250323.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640082936505000,
+      "sha256": "86e134345e4e5c37ebd61ffb2d7f178f0d37918d170bfe75d4b971654d132bf9"
+    },
+    {
+      "name": "Image_20250323.EDT",
+      "directory": false,
+      "bytes": 4719616,
+      "mtime_ns": 1742729771195024200,
+      "sha256": "2c7075b4ccadbfa0a1fa881cc804f6d418630fbb5822f42ea2088f58496b524b"
+    },
+    {
+      "name": "Image_20250324.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640083491773800,
+      "sha256": "a31c4cb2548fb4b2198a2211e229c0185f03c846509b2de77f657ab4b0c8827b"
+    },
+    {
+      "name": "Image_20250324.EDT",
+      "directory": false,
+      "bytes": 5296640,
+      "mtime_ns": 1742779742409800600,
+      "sha256": "6f0e62a6b813e0a3e232b8f37f241badf54a7b5889bbed037636f97bf55c1d66"
+    },
+    {
+      "name": "Image_20250325.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640084130381500,
+      "sha256": "7434f9989e855b123cc62bbaecd1c54ee57cc69d2b712118ed99a1ce858e94bb"
+    },
+    {
+      "name": "Image_20250325.EDT",
+      "directory": false,
+      "bytes": 5331456,
+      "mtime_ns": 1742858660596842100,
+      "sha256": "d68ec0e2d781f36387e82facd3e797661fe76913151f08a3c40f234361528150"
+    },
+    {
+      "name": "Image_20250326.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640084626481700,
+      "sha256": "379130b2a1bfa5f13e78781f6bfabbeeaf54356ac0ecbfa0bc1d380fd57d3934"
+    },
+    {
+      "name": "Image_20250326.EDT",
+      "directory": false,
+      "bytes": 5224960,
+      "mtime_ns": 1742950547638880100,
+      "sha256": "f93a3b44f71585f88c3393b47a1c486fb55aca0eb0446da7a6d6b2f75db96345"
+    },
+    {
+      "name": "Image_20250327.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772640085508203800,
+      "sha256": "9eb7ba1cc1c370b46d987633b1d25c32fdebe7168b51958effa550a1e3f7882f"
+    },
+    {
+      "name": "Image_20250327.EDT",
+      "directory": false,
+      "bytes": 5340672,
+      "mtime_ns": 1743038914177091300,
+      "sha256": "a59786c371dc4955bff60036ca28b67b701b554498b21befc2251db5821ec423"
+    },
+    {
+      "name": "Image_20250328.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818920897509200,
+      "sha256": "ce278294897eb15f4ae7d6b1ec4397fede3b6b691a5e8fba15abe77bf32d4261"
+    },
+    {
+      "name": "Image_20250328.EDT",
+      "directory": false,
+      "bytes": 4597760,
+      "mtime_ns": 1743123289604863900,
+      "sha256": "1457384ed7f302bf083302a14dda3f65733841af58df3c7910c2cc52cfa78531"
+    },
+    {
+      "name": "Image_20251126.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818921637603000,
+      "sha256": "c26e678fa260a3027a438209d33e2c2af9fec1db4313a6a79254990f846ce74e"
+    },
+    {
+      "name": "Image_20251126.EDT",
+      "directory": false,
+      "bytes": 5726720,
+      "mtime_ns": 1764087954990315200,
+      "sha256": "1489e0d2489897a9bd0b29e6858ead345648878c485c1e0196bef291534479c1"
+    },
+    {
+      "name": "Image_20251127.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818922676268300,
+      "sha256": "be73d671633695f025b006dbdd6521a1a5faec839286b73e2ca5d9b3853cb734"
+    },
+    {
+      "name": "Image_20251127.EDT",
+      "directory": false,
+      "bytes": 4952576,
+      "mtime_ns": 1764173203538612600,
+      "sha256": "ae6134cc1535b0a37c17b8fb9d976e904a76b2766f13460f74543af72e5aacbc"
+    },
+    {
+      "name": "Image_20251128.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818923460423500,
+      "sha256": "0a8c36ad59c0e7d7157b18f4a48b88fd8fb56be8027468c61e70a8dde05f5774"
+    },
+    {
+      "name": "Image_20251128.EDT",
+      "directory": false,
+      "bytes": 5348352,
+      "mtime_ns": 1764259606460242900,
+      "sha256": "1f35b99fb89a0b8574747a803fd06c69af94c3ba11162213d11db87df0db2d3c"
+    },
+    {
+      "name": "Image_20251129.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818924291474500,
+      "sha256": "151043e2c082ad87db51da2b4b319d0d3663c05a7c6ebcc923cf412f33ae09f1"
+    },
+    {
+      "name": "Image_20251129.EDT",
+      "directory": false,
+      "bytes": 4573184,
+      "mtime_ns": 1764346536515602400,
+      "sha256": "afb9214e848d8f09b7ecbc1f2cce78139d14a7a30d74b906810b0b20d099f364"
+    },
+    {
+      "name": "Image_20251130.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818925259575500,
+      "sha256": "801002ef806a098fdd3b5e2b840a8a1d8b9d1f23e917f8c9a866f7c2dd6cdc8b"
+    },
+    {
+      "name": "Image_20251130.EDT",
+      "directory": false,
+      "bytes": 5499392,
+      "mtime_ns": 1764432085858334500,
+      "sha256": "bcd779f2bda9a29bf8466807b6800814e757497e086e7531d7911c818368b002"
+    },
+    {
+      "name": "Image_20251201.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159049516891200,
+      "sha256": "9f4b2a3c9099bdf9bcf134de9b9534e6282963aac9b48be3b1ce7a83b099be54"
+    },
+    {
+      "name": "Image_20251201.EDT",
+      "directory": false,
+      "bytes": 4973056,
+      "mtime_ns": 1764519436341050200,
+      "sha256": "caae87e6b90a1cb3f27d0c87f8e6017e57ea71e161437f347771d5f380586f5e"
+    },
+    {
+      "name": "Image_20251202.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818927641263300,
+      "sha256": "ef7dffc06bafe3367f84fe2285907dec6878935fc0c73b5fba4b4bc57b28c115"
+    },
+    {
+      "name": "Image_20251202.EDT",
+      "directory": false,
+      "bytes": 4794880,
+      "mtime_ns": 1764653872932105400,
+      "sha256": "240678c37bf7ad46a1f5a140ee281e27d78a9e36a03edda8a4d3eb344265a181"
+    },
+    {
+      "name": "Image_20251203.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818928888281800,
+      "sha256": "313b7c2c7220030f833a5010594e03324744f9e2dcbc70636191e1a05aab8d17"
+    },
+    {
+      "name": "Image_20251203.EDT",
+      "directory": false,
+      "bytes": 5000704,
+      "mtime_ns": 1764692268022755400,
+      "sha256": "0aa12b60c66feff98318014e8701f6bb7f454a66e638c6a0bb8b584df228670b"
+    },
+    {
+      "name": "Image_20251204.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818929816524000,
+      "sha256": "f3dd311ef20a09750f39abf0c5d9700dc6a92c269d556dd82a07f7e4d4c086c2"
+    },
+    {
+      "name": "Image_20251204.EDT",
+      "directory": false,
+      "bytes": 4664832,
+      "mtime_ns": 1764814328348990000,
+      "sha256": "ac35a0e9624955e24935a327fa457328ba9b73ef353937f07a605737406cd60b"
+    },
+    {
+      "name": "Image_20251205.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818930889237300,
+      "sha256": "27612868bbeaaaa83048192a629478b41baa45b9dd144662a776134bcc672fe4"
+    },
+    {
+      "name": "Image_20251205.EDT",
+      "directory": false,
+      "bytes": 5830656,
+      "mtime_ns": 1764865120172932100,
+      "sha256": "2a47ce5e863f060cc82f4785ba8bbeea07cf0f5b91933a7eecabfe88e6ef8f78"
+    },
+    {
+      "name": "Image_20251206.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818932030630600,
+      "sha256": "69a1dcdef75358fee2342e9901196d613ac691947f21721f1d0531405649d350"
+    },
+    {
+      "name": "Image_20251206.EDT",
+      "directory": false,
+      "bytes": 5127168,
+      "mtime_ns": 1764950625260055600,
+      "sha256": "022281754eb8c0415881e80b8f03168fde92e2b8fd1fa05e42d25b168323e2c2"
+    },
+    {
+      "name": "Image_20251207.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818932963705100,
+      "sha256": "8182fb9462faf641ad88679ffe90969c8abff1cf0f8df11febd7f4d62df3a1c5"
+    },
+    {
+      "name": "Image_20251207.EDT",
+      "directory": false,
+      "bytes": 5257216,
+      "mtime_ns": 1765037056802704000,
+      "sha256": "95b2d0d58700d15b2284f3a3fa8c042c7200066045eefd41ad1b36d8361a7d96"
+    },
+    {
+      "name": "Image_20251208.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818933950434800,
+      "sha256": "939c5733a2d411b23cfb997f1fe0efc6a77b248be03dcee8e73cffabe2f8e3f4"
+    },
+    {
+      "name": "Image_20251208.EDT",
+      "directory": false,
+      "bytes": 5180928,
+      "mtime_ns": 1765123405134943600,
+      "sha256": "ea0cfc4ad970c95607b83bedb08ac16a885fb822696aec4df3acc2f2ff257315"
+    },
+    {
+      "name": "Image_20251209.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818934895805000,
+      "sha256": "38dec77ad1917e255c2dfbad71bd651fe5fb43c5e32ed4a0db3b9b3c80661a64"
+    },
+    {
+      "name": "Image_20251209.EDT",
+      "directory": false,
+      "bytes": 4790784,
+      "mtime_ns": 1765210297302909300,
+      "sha256": "b2cdfd97bc8d6dc9f09a5192777fcda30b551509516e8b404e03a769d7b3bf8e"
+    },
+    {
+      "name": "Image_20251210.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556242663361400,
+      "sha256": "2c6cb4c2c7e34e8e15a19cf38973d314b693e26b168669793e5ea66e12e84565"
+    },
+    {
+      "name": "Image_20251210.EDT",
+      "directory": false,
+      "bytes": 5201408,
+      "mtime_ns": 1765327433891029100,
+      "sha256": "d02ff3e4424f3536b41c78f2d8ed6d5f527367ebd0d6fda2f711cced22a9a882"
+    },
+    {
+      "name": "Image_20251211.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159050657328000,
+      "sha256": "6596ad97fcfae5ab2f1fd0dfa54ffc2d7418c562714d30c9fac11a4ebe83838d"
+    },
+    {
+      "name": "Image_20251211.EDT",
+      "directory": false,
+      "bytes": 5483008,
+      "mtime_ns": 1765382761332751100,
+      "sha256": "b4f31cde6da31875897d935e9b9f0a1809022757ae758cea55bdc3e27916a412"
+    },
+    {
+      "name": "Image_20251212.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159051860484400,
+      "sha256": "1e4cf67e0b899f5b5a42b57a19cbfbf0bce9a632755049c29a46b625df0bb672"
+    },
+    {
+      "name": "Image_20251212.EDT",
+      "directory": false,
+      "bytes": 4752384,
+      "mtime_ns": 1765468886680014800,
+      "sha256": "7fe023b57f5130b554e7812ed88feaf3d70abbb00a860103220f6f3913385855"
+    },
+    {
+      "name": "Image_20251213.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818938820253400,
+      "sha256": "ef3d45e45974a67d11f10affdd368f4591910d7d66d8a44dc4f23e2d26e5f925"
+    },
+    {
+      "name": "Image_20251213.EDT",
+      "directory": false,
+      "bytes": 5438464,
+      "mtime_ns": 1765556386745790600,
+      "sha256": "307e5ca832b49f294778304da2dce763a4352c6fd65cfb3ddd50fbc63c2088b1"
+    },
+    {
+      "name": "Image_20251214.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818939953618300,
+      "sha256": "ba03c81b9978e38f56c72b7d0942fe81d56ad0307dd57ef7913d344826ec6b9d"
+    },
+    {
+      "name": "Image_20251214.EDT",
+      "directory": false,
+      "bytes": 5252096,
+      "mtime_ns": 1765642699698181900,
+      "sha256": "f92e88d57676234da0d06f27e24a68331462860f38cbba6d61d02a652395d84e"
+    },
+    {
+      "name": "Image_20251215.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818941007869200,
+      "sha256": "ac70824d7af3c5ebaab9fa7d091267f4016403d82277d0cc157dbb06c1f8bf48"
+    },
+    {
+      "name": "Image_20251215.EDT",
+      "directory": false,
+      "bytes": 5393408,
+      "mtime_ns": 1765729087501041900,
+      "sha256": "107853100cfd184bcae4821122f8dd181881f232cf79389c7877d177c3e626e4"
+    },
+    {
+      "name": "Image_20251216.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818942201806300,
+      "sha256": "402aaea5c78587092da88351583727211076c7db31040d9e32b4ae1e6f358fb8"
+    },
+    {
+      "name": "Image_20251216.EDT",
+      "directory": false,
+      "bytes": 4821504,
+      "mtime_ns": 1765815522434900400,
+      "sha256": "b442dc58e44a13301bb7677b34872ac21fff6fa61c5ce6c8e253f8cfd0fec5a2"
+    },
+    {
+      "name": "Image_20251217.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818943267111900,
+      "sha256": "bc6755fe43854acb7867b73b12b2d37f2b885e654e62bd9931cbbb647101a35a"
+    },
+    {
+      "name": "Image_20251217.EDT",
+      "directory": false,
+      "bytes": 4748800,
+      "mtime_ns": 1765901865401114100,
+      "sha256": "890759d663171bb52d8dd3794792cea869f6cb8a6f68ccfe3e36e48e3e043306"
+    },
+    {
+      "name": "Image_20251218.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818944139256600,
+      "sha256": "30fd2ee474fac1d397e442c641cb149658aee31aaae8627bd141f3bd522c515f"
+    },
+    {
+      "name": "Image_20251218.EDT",
+      "directory": false,
+      "bytes": 4888064,
+      "mtime_ns": 1765987921005400300,
+      "sha256": "6186b744f377d31e59fa481dd72a861993caf07cc5d4cc298ddfcc06324c6c2a"
+    },
+    {
+      "name": "Image_20251219.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818945091266900,
+      "sha256": "46a5d478546dd05d20671c0cf1c237332914e35b25dbaa225dce69046a85d13d"
+    },
+    {
+      "name": "Image_20251219.EDT",
+      "directory": false,
+      "bytes": 5254144,
+      "mtime_ns": 1766135838339481300,
+      "sha256": "011deb9b8b65a1f2e0c96783fc48f7d13750cb63ea1f840044ab77173924a677"
+    },
+    {
+      "name": "Image_20251220.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159053047660500,
+      "sha256": "95e63d752d3a50d07718a50f0985367d32be84452027753afcccc3772bda6b7b"
+    },
+    {
+      "name": "Image_20251220.EDT",
+      "directory": false,
+      "bytes": 4819968,
+      "mtime_ns": 1766199168821017900,
+      "sha256": "1b7d65824740e3cd061a279d4da429ef31cf341d0a2054675c8ee7f91bcdf091"
+    },
+    {
+      "name": "Image_20251221.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818946959431100,
+      "sha256": "a051571d9e703cffaa724e7c6312a25e4bda2481062f56f5e9df8c149493b770"
+    },
+    {
+      "name": "Image_20251221.EDT",
+      "directory": false,
+      "bytes": 5939712,
+      "mtime_ns": 1766247168977229900,
+      "sha256": "92f6c2735153871bca477bee951aaf18ed8f5ba42c7540890d1f402e2df2ec7c"
+    },
+    {
+      "name": "Image_20251222.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818948174254900,
+      "sha256": "add40a2fa62f9952c477208af38c145fb5db048a32ec2dec435bc249211c12c5"
+    },
+    {
+      "name": "Image_20251222.EDT",
+      "directory": false,
+      "bytes": 5186560,
+      "mtime_ns": 1766333568294721900,
+      "sha256": "e458d21eb7a65a0a9898e82c391a3437b228f82a242b438e47a30efa3929b100"
+    },
+    {
+      "name": "Image_20251223.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818949294475900,
+      "sha256": "442715a171e0928544fad138fc461ecf2febe16992555f770c551d3e838f5a1c"
+    },
+    {
+      "name": "Image_20251223.EDT",
+      "directory": false,
+      "bytes": 5072384,
+      "mtime_ns": 1766419942824490800,
+      "sha256": "0815d0e4be749d97f48712eb5ac1491991a6f03090b95556c8915f3625ed7958"
+    },
+    {
+      "name": "Image_20251224.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818950323805500,
+      "sha256": "c84715ed459d82dc41f719261bbbccab7dc1f2654b8beb3cee2b69f4469acc73"
+    },
+    {
+      "name": "Image_20251224.EDT",
+      "directory": false,
+      "bytes": 5114880,
+      "mtime_ns": 1766506340727900600,
+      "sha256": "741f4fed24348ca3628ec87d1ead4c89243afb248e5271de0e6a9966cfd31cd5"
+    },
+    {
+      "name": "Image_20251225.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818951221319500,
+      "sha256": "0a1241b0354e02e723029810dc403373dcea4761543e0b586b31b9e6795b0637"
+    },
+    {
+      "name": "Image_20251225.EDT",
+      "directory": false,
+      "bytes": 4673024,
+      "mtime_ns": 1766592737289545000,
+      "sha256": "38748552061b0907e5d13259052bff53fee5127a89685ca1b5e3f28fd4241f6d"
+    },
+    {
+      "name": "Image_20251226.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818952143850100,
+      "sha256": "a53dd1de21bf31900d152456897a45284e733ecc932583ed00cf4a5fb9c710a3"
+    },
+    {
+      "name": "Image_20251226.EDT",
+      "directory": false,
+      "bytes": 5024256,
+      "mtime_ns": 1766679137576835900,
+      "sha256": "44a0ea46d3781e77ed4f16719e694b641fc784615c549ecc9e4ccbe9af79afba"
+    },
+    {
+      "name": "Image_20251227.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818953089950400,
+      "sha256": "77643ad0535f48a6bd1b5cf6e5e22ed34c36d57bc2f8e9b82d27719c5457ea58"
+    },
+    {
+      "name": "Image_20251227.EDT",
+      "directory": false,
+      "bytes": 4840448,
+      "mtime_ns": 1766765531483175900,
+      "sha256": "21ed42d4a94f532464d097dd166384c4e78b87cee3aa7b1ae3193b95c416c3a3"
+    },
+    {
+      "name": "Image_20251228.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818954007373900,
+      "sha256": "93a96b5ad926312a3c77db760e1f3b6334ae0249c6d9bce72b31460a4468856e"
+    },
+    {
+      "name": "Image_20251228.EDT",
+      "directory": false,
+      "bytes": 4684800,
+      "mtime_ns": 1766851929211915800,
+      "sha256": "59457a891b1fcd2ef07fb4711d1e98def26011e2d86435b4207f128572589857"
+    },
+    {
+      "name": "Image_20251229.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556240874687600,
+      "sha256": "a27c570f57c0bfdc83cac57c7d30ec97d1e176eadcc4b49c5f3e2700e2acccfa"
+    },
+    {
+      "name": "Image_20251229.EDT",
+      "directory": false,
+      "bytes": 4918784,
+      "mtime_ns": 1766938326523588700,
+      "sha256": "9982937fe55ad01588257421996eebf30b968f3eb86c76dfb00435cf3f0d4039"
+    },
+    {
+      "name": "Image_20251230.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818955857161300,
+      "sha256": "977cebe88bda57d7514cb7fac7420c80ebd41b6fa6858c05d087bac68efc71ce"
+    },
+    {
+      "name": "Image_20251230.EDT",
+      "directory": false,
+      "bytes": 5316096,
+      "mtime_ns": 1767025110751888400,
+      "sha256": "98a715da43b4f785f7417203b8b05ce93ee7c7a40b384e729a418e6572fb4b48"
+    },
+    {
+      "name": "Image_20251231.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818956829419000,
+      "sha256": "746683b99b9b7e094d6b269ec180af7ac1315c44ffe8eeb28f9b7eba747bc23c"
+    },
+    {
+      "name": "Image_20251231.EDT",
+      "directory": false,
+      "bytes": 5270016,
+      "mtime_ns": 1767111506615019600,
+      "sha256": "692cfc83b9585e58e56da13a87ad8ae930b771f3cd6de32d58d65e6c6052019f"
+    },
+    {
+      "name": "Image_20260105.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818957991696700,
+      "sha256": "1b1ed55a862b5c9205384f6b9a822bd4083d1178fa0d1f02aa130b9b542ee77f"
+    },
+    {
+      "name": "Image_20260105.EDT",
+      "directory": false,
+      "bytes": 4727296,
+      "mtime_ns": 1767584237630690600,
+      "sha256": "c1d3a9e8d8577bed04d00b2692e8e9e0315465536eb0d24df6e7b5549b3da734"
+    },
+    {
+      "name": "Image_20260106.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159054094763400,
+      "sha256": "563af7d58fed6dbf7aabd634749a6282273a21db1ba3cd6f1f756bf4fdc2ebad"
+    },
+    {
+      "name": "Image_20260106.EDT",
+      "directory": false,
+      "bytes": 5044736,
+      "mtime_ns": 1767629829188392300,
+      "sha256": "dd5e5d2891c024ce0af6ad2f4a1d2af4f310c407e4a87d081b8ebb164488ab97"
+    },
+    {
+      "name": "Image_20260107.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159055312119400,
+      "sha256": "b8d15ad436ad1dd10a12901fdd3981f7c9996af87df74b73ed8a3faebbbf6112"
+    },
+    {
+      "name": "Image_20260107.EDT",
+      "directory": false,
+      "bytes": 5032448,
+      "mtime_ns": 1767716228695864800,
+      "sha256": "e4c8ecfce49c47aad4065a0c528ff2c0c2165fcf9ba5be898b1e0b4163d22b36"
+    },
+    {
+      "name": "Image_20260108.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818961345677000,
+      "sha256": "bf6a6da74135f998a447c8ad40af32bf4a6750c71415525564b6c21a74ff2e45"
+    },
+    {
+      "name": "Image_20260108.EDT",
+      "directory": false,
+      "bytes": 4972544,
+      "mtime_ns": 1767802626580509000,
+      "sha256": "63b2232cb1c0f9592a56212ad7214453d992e9055eea51796625728c5518a62b"
+    },
+    {
+      "name": "Image_20260109.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1768818962422249800,
+      "sha256": "bb08e255f60ad888875db7ecbd0dc37d01ad05816230b594fd34869a63e9eca6"
+    },
+    {
+      "name": "Image_20260109.EDT",
+      "directory": false,
+      "bytes": 5187584,
+      "mtime_ns": 1767889023318786300,
+      "sha256": "f0ecde821c0ec486e48531f9d38b02a8ad9e79d5683b90b5e6eacb074cb2e4ce"
+    },
+    {
+      "name": "Image_20260110.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556239666099100,
+      "sha256": "69ef15cf8bc1afe222bd3c7ed27322d1364b4387f7f885d1e1efc8497bea6939"
+    },
+    {
+      "name": "Image_20260110.EDT",
+      "directory": false,
+      "bytes": 4870144,
+      "mtime_ns": 1768017703752913200,
+      "sha256": "8fa48ff31d1c26b779f20441e8ed67759ee048b72d816e6762363efe59b4fb87"
+    },
+    {
+      "name": "Image_20260111.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1769159056626055900,
+      "sha256": "97954ac5d093173855bb09375bccfc5a063db5db95fc1884688a3b2bddd3371e"
+    },
+    {
+      "name": "Image_20260111.EDT",
+      "directory": false,
+      "bytes": 5335040,
+      "mtime_ns": 1768060884745275800,
+      "sha256": "2bb53637429f8fe8d4d8f3200b6e35d040fd5be43e29b39c364cb2787333b6c8"
+    },
+    {
+      "name": "Image_20260112.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772639947617088900,
+      "sha256": "b7cb11978ab6de6ef86fb85484293acd85de0aeb63430f0c2fe2f1a67e9d6df8"
+    },
+    {
+      "name": "Image_20260112.EDT",
+      "directory": false,
+      "bytes": 4688384,
+      "mtime_ns": 1768147590668361400,
+      "sha256": "eedcaf9a149d87e7d231372c09949b070de666c34d0306c1a505e5a586da7bf0"
+    },
+    {
+      "name": "Image_20260113.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772639946495512600,
+      "sha256": "6e6b60b51019d5277d9ff9e53891a7f2f09724c85b9a6773ec80c044ed382801"
+    },
+    {
+      "name": "Image_20260113.EDT",
+      "directory": false,
+      "bytes": 5087232,
+      "mtime_ns": 1768233989099523900,
+      "sha256": "3ec5c953585ff19941b41f3d7ad152830b777728dda2ff108c4b78c091fcfc88"
+    },
+    {
+      "name": "Image_20260114.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1772639945794876200,
+      "sha256": "92fc684135f98d6443090b6293710cc8172ba4294f485516a084e7d0c459d82b"
+    },
+    {
+      "name": "Image_20260114.EDT",
+      "directory": false,
+      "bytes": 5395456,
+      "mtime_ns": 1768320385585179300,
+      "sha256": "adb740ef77bf9ec147a4ccd0aaff6afe5ee04237eadcd59fdee99f990830f524"
+    },
+    {
+      "name": "Image_20260115.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1783473647644656500,
+      "sha256": "b0395a628a2a211374eac068261299c9efd89d949cf53fc8f07112005ae4f7fa"
+    },
+    {
+      "name": "Image_20260115.EDT",
+      "directory": false,
+      "bytes": 4975616,
+      "mtime_ns": 1768406426518582000,
+      "sha256": "120e6d775c1b6b17f94d55176a2e9d005274dd22a7a3572e5d9dad8fbc1e710e"
+    },
+    {
+      "name": "Image_20260116.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556235816502700,
+      "sha256": "9a90e6501869fde766fa620f1381999cbcb4bcf1a31a5ed423c7cb1e613378c8"
+    },
+    {
+      "name": "Image_20260116.EDT",
+      "directory": false,
+      "bytes": 4823040,
+      "mtime_ns": 1768492822844243500,
+      "sha256": "5b42ae7185e1e661b0606763fe3be521fdd24d1ec934f206cd06e20db827961b"
+    },
+    {
+      "name": "Image_20260117.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1794277334739269400,
+      "sha256": "4a6b077d1569cc5b4fb5b3d02bde418a21c26c2abb741c560808f3e96631699a"
+    },
+    {
+      "name": "Image_20260117.EDT",
+      "directory": false,
+      "bytes": 5351936,
+      "mtime_ns": 1768579220110315400,
+      "sha256": "a61d33c707900c9568e434d1086e30ebf1deee35ee813d11ba1398902dd6ce65"
+    },
+    {
+      "name": "Image_20260118.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556237121583400,
+      "sha256": "8258be89593877534e182f606123ebb76b02ff28f18c5d43777109f2f3abecd2"
+    },
+    {
+      "name": "Image_20260118.EDT",
+      "directory": false,
+      "bytes": 4939776,
+      "mtime_ns": 1768665616729851000,
+      "sha256": "54ee9fdfa54396042088a7d585afc42142fab5862fa509b1988e76871a413f75"
+    },
+    {
+      "name": "Image_20260119.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556234410437100,
+      "sha256": "f92877861d152b3a9058cba3fc736b5ea74945a550e03144a5f71a32cd4b99fa"
+    },
+    {
+      "name": "Image_20260119.EDT",
+      "directory": false,
+      "bytes": 4968448,
+      "mtime_ns": 1768752017943196900,
+      "sha256": "2f13051a1ed127bc827601a48fde81b1e951d536698a8bb71f2c417f93c4f4f6"
+    },
+    {
+      "name": "Image_20260506.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556232360697800,
+      "sha256": "6119e273f86127981ce58e040f81ff4d996e5c6878dec9fd0fed28b43b5dfddb"
+    },
+    {
+      "name": "Image_20260506.EDT",
+      "directory": false,
+      "bytes": 5484544,
+      "mtime_ns": 1778080469059886900,
+      "sha256": "051352ae19d7ab18f9f5d3397fc6d9da53743a25f67b4fd2b326299c257d10b8"
+    },
+    {
+      "name": "Image_20260701.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556231207061000,
+      "sha256": "c0345f7c4f2ae9c22f0d9c92b8d76328cc186270bbac2a5c965208e7e94fa257"
+    },
+    {
+      "name": "Image_20260701.EDT",
+      "directory": false,
+      "bytes": 5661184,
+      "mtime_ns": 1782893851902396200,
+      "sha256": "027952635014872b6fd57a436f20539e0cfbcca6a11572c6247b5c0058d48ec5"
+    },
+    {
+      "name": "Image_20260708.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556229116284100,
+      "sha256": "a0a3d2397e4502a22736ddb3e5f6d5ecb81be2dfa06b8bd0c0cf5faa8ecab9b5"
+    },
+    {
+      "name": "Image_20260708.EDT",
+      "directory": false,
+      "bytes": 5261312,
+      "mtime_ns": 1783473497611423300,
+      "sha256": "56cff17482d1cda80c9a65ae78983c3cc729a4665746c2c5cbf38a392d333bd1"
+    },
+    {
+      "name": "Image_20260729.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556227859391700,
+      "sha256": "83e88d58435298f1d6c0575af6b84de50f692a63054b3476a76a0987c06c086b"
+    },
+    {
+      "name": "Image_20260729.EDT",
+      "directory": false,
+      "bytes": 5586432,
+      "mtime_ns": 1785328110316980100,
+      "sha256": "b6ed2640219747d56d54dcf8b9831c94d8cc773115de72da2a98385d1fd96542"
+    },
+    {
+      "name": "Image_20260731.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556219824237700,
+      "sha256": "68a4889b577885ad28a5d1040d80eaa44c792591e6b16c26d4ef10c673362dc4"
+    },
+    {
+      "name": "Image_20260731.EDT",
+      "directory": false,
+      "bytes": 5698560,
+      "mtime_ns": 1785460953188129000,
+      "sha256": "f4488495bd23e063238f57cd4d771b19e1ddaff8d11310158a539c53d8c48b2a"
+    },
+    {
+      "name": "Image_20260826.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556225274355500,
+      "sha256": "2a2254dcee9c2b446521d397c04e7ece6bb6df6c039af88401dd89e25ad20d48"
+    },
+    {
+      "name": "Image_20260826.EDT",
+      "directory": false,
+      "bytes": 2560,
+      "mtime_ns": 1787747562848939400,
+      "sha256": "329cb296ed806f2c516c4b8c09ecedc2fb6ea7e83672430458e65adc2e5f76b9"
+    },
+    {
+      "name": "Image_20260902.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556216339249200,
+      "sha256": "351b30302395af2c8c1c4e0bb61b350f846ac7fa74d4481a5507855e8bc4bcd1"
+    },
+    {
+      "name": "Image_20260902.EDT",
+      "directory": false,
+      "bytes": 5637120,
+      "mtime_ns": 1788314004011810400,
+      "sha256": "3209c363814218860fa387edbb35f66f4ba0664e68638762ae99a4cc42184ef2"
+    },
+    {
+      "name": "Image_20260918.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1790556214823389700,
+      "sha256": "d5a6823c6d5a5e4a17e35e617759a7c00b947a22f73a4ab7fb7034ba6941e108"
+    },
+    {
+      "name": "Image_20260918.EDT",
+      "directory": false,
+      "bytes": 5611008,
+      "mtime_ns": 1789739125379395300,
+      "sha256": "28b4294cc2e10e7a80da00be2b8a951654171948c572610f3179f03d3dc51507"
+    },
+    {
+      "name": "Image_20261004.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1791043414894538400,
+      "sha256": "534fb356c707c08dd9ff51953f4ca051ee46ea40b76746a61949603982584956"
+    },
+    {
+      "name": "Image_20261004.EDT",
+      "directory": false,
+      "bytes": 4543488,
+      "mtime_ns": 1791043414894538400,
+      "sha256": "728f33efba06cda2cce03506505b956d9669bdddad15a77fbb8e08833a61ca18"
+    },
+    {
+      "name": "Image_20261110.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1794277336783542800,
+      "sha256": "6a993bba8799f8ce82f3061cdc2c6ac5075cb69a64f62bd00660aa580e7daf90"
+    },
+    {
+      "name": "Image_20261110.EDT",
+      "directory": false,
+      "bytes": 5462528,
+      "mtime_ns": 1794277310048922900,
+      "sha256": "a03818ff160ac58cccc15b8cda840cbf56994acdce8f0656ca285244dbe2d9ba"
+    },
+    {
+      "name": "Image_20261111.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1796730993913136000,
+      "sha256": "ff0d01ca3c35a628ad1b550b97216e04267fb87fc534660d98a2c97d195a2627"
+    },
+    {
+      "name": "Image_20261111.EDT",
+      "directory": false,
+      "bytes": 5343744,
+      "mtime_ns": 1794358422686077900,
+      "sha256": "bcadc861cce5905a6a5bfd5333bf6d9a9bc90956f23746e78ef157d51a93c24d"
+    },
+    {
+      "name": "Image_20261112.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1794468710706037500,
+      "sha256": "d05fc63f8ec05244c144b03ae2674c2600db9dbdbcea4087b77982b8df46f252"
+    },
+    {
+      "name": "Image_20261112.EDT",
+      "directory": false,
+      "bytes": 5638144,
+      "mtime_ns": 1794468710706037500,
+      "sha256": "7978752f6cf727c21b0dc16863f7af84589a146bae7b4c5f1e5d7a60e7b362c5"
+    },
+    {
+      "name": "Image_20261129.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1796730991847764200,
+      "sha256": "e7621cf8917a432f19c271a84942f5791eabd1b331cfa662f8d47fd2a4c335e0"
+    },
+    {
+      "name": "Image_20261129.EDT",
+      "directory": false,
+      "bytes": 5626368,
+      "mtime_ns": 1795918011303707400,
+      "sha256": "398f3e3dd28220e129c656f95742d9541254c471c9b367a853a61e8a1f637dfe"
+    },
+    {
+      "name": "Image_20261208.DDT",
+      "directory": false,
+      "bytes": 228,
+      "mtime_ns": 1796730986272494600,
+      "sha256": "4f6a2218f4761e8a11e5bd82557bef8cac6679ae56d01eb61a32a01ffe9c8451"
+    },
+    {
+      "name": "Image_20261208.EDT",
+      "directory": false,
+      "bytes": 5568512,
+      "mtime_ns": 1796730986272494600,
+      "sha256": "d0c97093b1ba13d1340970e87089c68ea929a18a34d974388d812fd351afc2df"
+    },
+    {
+      "name": "ReadMe.txt",
+      "directory": false,
+      "bytes": 554,
+      "mtime_ns": 1731121726130574900,
+      "sha256": "46b2057d3a6a2af7828e7e1347bbd5a1722116cdf5ee17c0af6ac37a5f156c7d"
+    },
+    {
+      "name": "Stout_WallGallery_Index.DDT",
+      "directory": false,
+      "bytes": 210524,
+      "mtime_ns": 1796778635708464700,
+      "sha256": "b4ea14230089bb85d554f0026106f5304f5163b72fdcd35840de5a2b04385982"
+    }
+  ],
+  "hash_ms": 3869.8175998870283,
+  "unchanged": true
+}

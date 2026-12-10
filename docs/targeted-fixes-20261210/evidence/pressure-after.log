@@ -1,0 +1,15 @@
+library_open_ms=57.189
+record_count=275
+record_metadata,n=275,p50_ms=59.166,p95_ms=106.023,max_ms=129.361
+extract_1080p,n=24,p50_ms=47.153,p95_ms=57.453,max_ms=61.077
+preview_failures=0
+backend_initialize_ms=20515.857
+cold_next_UHD_no_desktop,n=24,p50_ms=928.311,p95_ms=1209.115,max_ms=1220.536
+next_UHD_no_desktop,n=24,p50_ms=944.561,p95_ms=1066.379,max_ms=1105.380
+pause,n=12,p50_ms=8.366,p95_ms=9.660,max_ms=14.724
+prefetch_next_work,n=24,p50_ms=862.053,p95_ms=1045.682,max_ms=1058.187
+next_UHD_after_prefetch_no_desktop,n=24,p50_ms=21.530,p95_ms=23.431,max_ms=24.195
+backend_warm_initialize_ms=16447.599
+PASS damaged selection, rejected apply, bounded rotation skip
+peak_working_set_bytes=105406464,private_bytes=82300928
+RESULT PASS
