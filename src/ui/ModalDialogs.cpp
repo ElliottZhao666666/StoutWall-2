@@ -42,7 +42,8 @@ void ModalDialog::OnPaint(){auto& c=theme.colors;
 }
 void ModalDialog::ThemeForm(){auto& c=theme.colors;
     auto field=[&](int id,float x,float y,const wchar_t* label,const std::wstring& value){paint.Text(label,Box(x,y,230,20),12,c.secondary);paint.Combo(id,Box(x,y+24,230,32),value,!busy);};
-    field(10,24,48,L"壁纸范围",options.selection?L"仅收藏":L"整个壁纸库");
+    const bool sevenRange=options.selection==SWP_THEME_SEVEN_DAYS;
+    field(10,24,48,L"壁纸范围",options.selection==SWP_THEME_FAVORITES?L"仅收藏":sevenRange?L"当前七日壁纸":L"整个壁纸库");
     field(11,286,48,L"主题包格式",options.kind?L"Windows 8/10/11":L"Windows 7/Vista");
     field(12,24,116,L"导出尺寸",Sizes[std::min<DWORD>(options.sizeIndex,4)]);
     const std::vector<std::wstring> intervals={L"1 分钟",L"10 分钟",L"30 分钟",L"1 小时",L"6 小时",L"1 天"};
@@ -56,8 +57,10 @@ void ModalDialog::ThemeForm(){auto& c=theme.colors;
     if(options.kind)paint.Check(18,Box(24,298,492,28),L"深色模式",options.dark!=0,!busy);
     paint.HitArea(101,Box(24,369,492,36));paint.HitArea(102,Box(24,429,394,36));paint.Text(L"主题名称",Box(24,342,492,22),12,c.secondary);auto name=Box(24,369,492,36);paint.Fill(name,c.control,7);paint.Stroke(name,GetFocus()==edit1_?c.accent:c.border,7);
     paint.Text(L"保存位置",Box(24,406,492,20),12,c.secondary);auto path=Box(24,429,394,36);paint.Fill(path,c.control,7);paint.Stroke(path,GetFocus()==edit2_?c.accent:c.border,7);paint.Button(19,Box(428,429,88,36),L"浏览…",L"",ButtonStyle::Normal,!busy);
-    int count=options.selection?app.snapshot.favorites:app.snapshot.total;paint.Text(L"共 "+std::to_wstring(count)+L" 张壁纸；应用主题包后建议暂停本软件自动换图",Box(24,470,492,20),11,c.secondary);
-    if(busy)paint.Progress(Box(24,500,280,5),-1);paint.Button(1,Box(324,498,84,30),L"取消",L"",ButtonStyle::Normal,!busy);paint.Button(2,Box(420,498,96,30),busy?L"导出中…":L"导出主题包",L"",ButtonStyle::Primary,!busy&&app.ready&&count>0);
+    const int count=options.selection==SWP_THEME_FAVORITES?app.snapshot.favorites:sevenRange?app.snapshot.sevenDayCount:app.snapshot.total;
+    paint.Text(sevenRange?L"当前七日共 "+std::to_wstring(count)+L" 张；将包含今日及过去 7 日壁纸。":L"共 "+std::to_wstring(count)+L" 张壁纸；应用主题包后建议暂停本软件自动换图",Box(24,470,492,20),11,c.secondary);
+    const bool rangeReady=!sevenRange||(app.snapshot.config.source!=SWN_CUSTOM&&count==8);
+    if(busy)paint.Progress(Box(24,500,280,5),-1);paint.Button(1,Box(324,498,84,30),L"取消",L"",ButtonStyle::Normal,!busy);paint.Button(2,Box(420,498,96,30),busy?L"导出中…":L"导出主题包",L"",ButtonStyle::Primary,!busy&&app.ready&&count>0&&rangeReady,rangeReady?L"":L"请先更新完整的当前七日壁纸");
 }
 void ModalDialog::LocationForm(){auto& c=theme.colors;
     paint.Button(201,Box(24,48,204,34),L"选择新库",L"Folder",libraryMode_==0?ButtonStyle::Selected:ButtonStyle::Normal,!busy);paint.Button(202,Box(240,48,216,34),L"迁移现有库",L"ArrowSync",libraryMode_==1?ButtonStyle::Selected:ButtonStyle::Normal,!busy);
@@ -78,7 +81,7 @@ void ModalDialog::OnClick(int id){if(busy)return;if(id==1){result_=0;OnClose();r
     if(kind==DialogKind::Location&&(id==201||id==202)){libraryMode_=id==201?0:1;libraryValidated_=false;libraryStatus_.clear();SetWindowTextW(edit1_,L"");Invalidate();return;}
     if(kind==DialogKind::Location&&id==205){deleteOldLibrary_=!deleteOldLibrary_;Invalidate();return;}
     switch(id){case 101:focus=101;OnFocusChanged();Invalidate();break;case 102:focus=102;OnFocusChanged();Invalidate();break;
-    case 10:Combo(id,{L"整个壁纸库",L"仅收藏"},static_cast<int>(options.selection),[this](int i){options.selection=i;Invalidate();});break;
+    case 10:Combo(id,{L"整个壁纸库",L"仅收藏",L"当前七日壁纸"},options.selection==SWP_THEME_SEVEN_DAYS?2:static_cast<int>(options.selection),[this](int i){options.selection=i==2?SWP_THEME_SEVEN_DAYS:static_cast<DWORD>(i);Invalidate();});break;
     case 11:for(auto hit:paint.hits)if(hit.id==11){ShowMenu(*this,hit.rect,{{L"Windows 8/10/11",L"",L".deskthemepack",true,options.kind!=0},{L"Windows 7/Vista",L"",L".themepack",true,options.kind==0}},options.kind?0:1,[this](int i){options.kind=i?0:1;Invalidate();});break;}break;
     case 12:Combo(id,Sizes,static_cast<int>(options.sizeIndex),[this](int i){options.sizeIndex=i;Invalidate();});break;
     case 13:Combo(id,{L"1 分钟",L"10 分钟",L"30 分钟",L"1 小时",L"6 小时",L"1 天"},static_cast<int>(options.intervalIndex),[this](int i){options.intervalIndex=i;Invalidate();});break;

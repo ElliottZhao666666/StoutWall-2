@@ -20,7 +20,7 @@ enum SWP_Mode { SWP_DAILY = 1, SWP_GALLERY = 2, SWP_FAVORITES = 3, SWP_SEVEN_DAY
 enum SWP_ThemeKind { SWP_THEME_WIN7 = 0, SWP_THEME_MODERN = 1 };
 enum SWP_ThemeStyle { SWP_THEME_CENTER, SWP_THEME_STRETCH, SWP_THEME_FIT,
                       SWP_THEME_FILL, SWP_THEME_TILE };
-enum SWP_ThemeSelection { SWP_THEME_ALL, SWP_THEME_FAVORITES, SWP_THEME_CUSTOM };
+enum SWP_ThemeSelection { SWP_THEME_ALL, SWP_THEME_FAVORITES, SWP_THEME_CUSTOM, SWP_THEME_SEVEN_DAYS };
 enum SWP_ArchiveFormat { SWP_ARCHIVE_7Z, SWP_ARCHIVE_ZIP, SWP_ARCHIVE_CAB };
 
 #pragma pack(push, 4)
@@ -50,6 +50,7 @@ typedef struct SWP_Config {
     SWP_CurrentWall currentWall;
     wchar_t dailyLatestEnddate[9]; // [Daily]LatestEnddate; empty or YYYYMMDD.
     wchar_t sevenLatestEnddate[9]; // [SevenDays]LatestEnddate; complete eight-image set only.
+    DWORD nativeSevenDays; // Opt-in Win8+ eight-image system slideshow; default off.
 } SWP_Config;
 
 typedef struct SWP_Path { wchar_t path[SWP_PATH_CAP]; } SWP_Path;

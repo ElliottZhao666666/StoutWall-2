@@ -54,6 +54,8 @@ private:
     std::unique_ptr<UiTestDriver> testDriver_;
     std::unique_ptr<SingleInstance> instanceGuard_;
     bool startupRefreshPending_=false,scheduleRecheckPending_=false;
+    bool nativeSyncPending_=false,openTrayAfterNativeSync_=false,nativeTrayReady_=false;
+    void ScheduleNativeSync(UINT delay=200);void RequestNativeSync();
     void ArmSchedule(bool resetRotation=false);void DispatchScheduled();
     void AddTray();void RemoveTray();void Done(TaskResult&);
     void DrainThumbnails();

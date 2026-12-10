@@ -93,6 +93,20 @@ void Application::SubmitRequest(ProductRequest request,const std::wstring& toast
     if(!id){busy=false;RefreshAll();if(modal&&modal->busy)modal->Complete(false,L"内存不足，请稍后重试。");else main->Toast(L"内存不足，请稍后重试");return;}pending_[id]={action,toast,submittedAt,requestId};
 }
 void Application::Done(TaskResult& result){
+    if(result.operation==109){
+        nativeSyncPending_=false;
+        if(result.code){LogError(options.dataRoot,result);ScheduleNativeSync(2000);return;}
+        if(busy||libraryLoading){ScheduleNativeSync();return;}
+        auto value=std::static_pointer_cast<FrameResult>(result.payload);
+        if(value){
+            const bool changed=RecordDate(snapshot.current)!=RecordDate(value->snapshot.current)||snapshot.nativeSlideshowState!=value->snapshot.nativeSlideshowState;
+            snapshot=std::move(value->snapshot);currentImage=std::move(value->current);selectedImage=std::move(value->selected);inLibrary=value->inLibrary;
+            if(changed)RefreshAll();ArmSchedule();
+        }
+        ScheduleNativeSync(2000);
+        if(openTrayAfterNativeSync_){openTrayAfterNativeSync_=false;nativeTrayReady_=true;Tray();}
+        return;
+    }
     if(result.operation==108){if(result.code){LogError(options.dataRoot,result);return;}auto value=std::static_pointer_cast<FrameResult>(result.payload);if(value&&value->snapshot.libraryRevision!=snapshot.libraryRevision){snapshot=std::move(value->snapshot);currentImage=std::move(value->current);selectedImage=std::move(value->selected);inLibrary=value->inLibrary;CancelThumbnails();if(workbench)workbench->Refresh(true);RefreshAll();ArmSchedule();}return;}
     if(result.operation==102)return;
     if(result.operation==103){if(result.code==0&&!closing&&!busy&&!libraryLoading){auto state=std::static_pointer_cast<std::pair<uint64_t,std::wstring>>(result.payload);if(state&&state->first==prefetchGeneration.load()){const auto generation=state->first;runner.SubmitLowPriority(std::chrono::milliseconds(1),104,[this,generation,date=state->second]{TaskResult r;if(prefetchGeneration.load()!=generation||closing){r.code=1;return r;}backend->PrefetchNextOriginal(date);return r;});}}ScheduleIdleClose();return;}
@@ -129,13 +143,15 @@ void Application::Done(TaskResult& result){
     if(action==ProductAction::ExportTheme||action==ProductAction::Relocate||action==ProductAction::SwitchLibrary){if(modal)modal->Complete(true,snapshot.status.empty()?L"壁纸库位置已更新。":snapshot.status);}
     if((result.operation==1||result.operation==106)&&!options.quiet&&!options.uiTest)PostMessageW(main->hwnd,FirstMessage,0,0);
     if(snapshot.config.mode!=SWP_DAILY&&(result.operation==106||action==ProductAction::ChangeMode||action==ProductAction::Next||action==ProductAction::Previous||action==ProductAction::ChangeSize||action==ProductAction::BrowseApply))SchedulePrefetch();
+    ScheduleNativeSync();
     ScheduleIdleClose();
 }
 bool Application::Message(UINT m,WPARAM w,LPARAM l,LRESULT& result){
     if(instanceGuard_&&m==instanceGuard_->ActivationMessage()){if(modal){main->Show();modal->Show();}else main->Show();result=0;return true;}
-    if(m==WM_ACTIVATE&&LOWORD(w)!=WA_INACTIVE&&!options.testMode){startupRefreshPending_=true;ArmSchedule();}
+    if(m==WM_ACTIVATE&&LOWORD(w)!=WA_INACTIVE&&!options.testMode){startupRefreshPending_=true;ArmSchedule();ScheduleNativeSync();}
     if(m==WM_TIMECHANGE||(m==WM_POWERBROADCAST&&(w==PBT_APMRESUMEAUTOMATIC||w==PBT_APMRESUMESUSPEND))){scheduleRecheckPending_=true;ArmSchedule();result=m==WM_POWERBROADCAST?TRUE:0;return true;}
-    if(m==WM_SETTINGCHANGE||m==WM_THEMECHANGED||m==WM_DWMCOLORIZATIONCOLORCHANGED){if(m==WM_SETTINGCHANGE){scheduleRecheckPending_=true;ArmSchedule();}ClosePopups();theme.Refresh();RefreshAll();result=0;return true;}
+    if(m==WM_SETTINGCHANGE||m==WM_THEMECHANGED||m==WM_DWMCOLORIZATIONCOLORCHANGED){if(m==WM_SETTINGCHANGE){scheduleRecheckPending_=true;ArmSchedule();if(w==SPI_SETDESKWALLPAPER||!w)ScheduleNativeSync();}ClosePopups();theme.Refresh();RefreshAll();result=0;return true;}
+    if(m==WM_TIMER&&w==33){KillTimer(main->hwnd,33);RequestNativeSync();result=0;return true;}
     if(m==WM_TIMER&&w==32){if(testDriver_)testDriver_->Tick();result=0;return true;}
     if(m==WM_STOUTWALL_TASK_DONE){std::unique_ptr<TaskResult> task(reinterpret_cast<TaskResult*>(l));if(task)Done(*task);else if(w==ERROR_NOT_ENOUGH_MEMORY){busy=false;thumbnailPending=false;pending_.clear();RefreshAll();if(modal&&modal->busy)modal->Complete(false,L"内存不足，请关闭大图后重试。");else main->Toast(L"内存不足，请关闭大图后重试");}result=0;return true;}
     if(m==ThumbMessage){std::unique_ptr<ThumbnailResult> thumb(reinterpret_cast<ThumbnailResult*>(l));if(workbench&&thumb)workbench->Accept(*thumb);result=0;return true;}
@@ -152,14 +168,15 @@ void Application::ArmSchedule(bool resetRotation){
     KillTimer(main->hwnd,31);
     if (!ready || busy || closing || libraryLoading) return;
     if (scheduleRecheckPending_ || startupRefreshPending_) { PostMessageW(main->hwnd,ScheduleMessage,0,0); return; }
-    if (snapshot.config.paused) { nextTick_=0; return; }
+    if (snapshot.config.paused&&!snapshot.nativeSlideshowControls) { nextTick_=0; return; }
     const auto now=GetTickCount64();
     if (snapshot.config.mode==SWP_DAILY) {
         if (!snapshot.dailyDueUnixSeconds || options.testMode) { nextTick_=0; return; }
         const auto wallNow=static_cast<uint64_t>(std::time(nullptr));
         const auto delay=snapshot.dailyDueUnixSeconds>wallNow?(snapshot.dailyDueUnixSeconds-wallNow)*1000:1;
         nextTick_=now+delay;
-    } else if (resetRotation || !nextTick_) nextTick_=snapshot.intervalMs?now+snapshot.intervalMs:0;
+    } else if(snapshot.nativeSlideshowControls)nextTick_=0;
+    else if (resetRotation || !nextTick_) nextTick_=snapshot.intervalMs?now+snapshot.intervalMs:0;
     auto wake=nextTick_;
     if(snapshot.sevenDueUnixSeconds&&!options.testMode){const auto wallNow=static_cast<uint64_t>(std::time(nullptr));const auto sevenWake=now+(snapshot.sevenDueUnixSeconds>wallNow?(snapshot.sevenDueUnixSeconds-wallNow)*1000:1);if(!wake||sevenWake<wake)wake=sevenWake;}
     if (wake) SetTimer(main->hwnd,31,static_cast<UINT>((std::min)(wake>now?wake-now:1,ULONGLONG{0x7fffffff})),nullptr);
@@ -170,7 +187,7 @@ void Application::DispatchScheduled(){
     if (modal) { SetTimer(main->hwnd,31,1000,nullptr); return; }
     if (scheduleRecheckPending_) { scheduleRecheckPending_=false; Submit(ProductAction::RecheckSchedule); return; }
     if (startupRefreshPending_) { startupRefreshPending_=false; Submit(ProductAction::RefreshAutoRun); return; }
-    if(!snapshot.config.paused&&!options.testMode&&snapshot.sevenDueUnixSeconds&&static_cast<uint64_t>(std::time(nullptr))>=snapshot.sevenDueUnixSeconds){Submit(ProductAction::RefreshSevenDays);return;}
+    if((!snapshot.config.paused||snapshot.nativeSlideshowControls)&&!options.testMode&&snapshot.sevenDueUnixSeconds&&static_cast<uint64_t>(std::time(nullptr))>=snapshot.sevenDueUnixSeconds){Submit(ProductAction::RefreshSevenDays);return;}
     if (!snapshot.config.paused && nextTick_ && GetTickCount64()>=nextTick_) { nextTick_=0; Submit(ProductAction::Tick); return; }
     ArmSchedule();
 }
@@ -208,12 +225,24 @@ void Application::Thumbnails(const std::vector<std::wstring>& dates,UINT w,UINT 
 void Application::SchedulePrefetch(){const uint64_t generation=prefetchGeneration.load();runner.SubmitLowPriority(std::chrono::milliseconds(1100),103,[this,generation]{TaskResult r;if(prefetchGeneration.load()!=generation||closing){r.code=1;return r;}auto date=backend->PrefetchNextPreview();if(date.empty()){r.code=1;return r;}r.payload=std::make_shared<std::pair<uint64_t,std::wstring>>(generation,std::move(date));return r;});}
 void Application::ScheduleIdleClose(){const uint64_t generation=idleCloseGeneration.fetch_add(1)+1;runner.SubmitLowPriority(std::chrono::milliseconds(1800),105,[this,generation]{TaskResult r;if(idleCloseGeneration.load()!=generation||closing)return r;backend->CloseLibraryIfIdle(1800);return r;});}
 void Application::ScheduleLibrarySnapshot(){runner.SubmitLowPriority(std::chrono::milliseconds(0),108,[this]{TaskResult result;result.operation=108;if(!closing&&backend->LibraryRevision()!=workerLibraryRevision_)return Frame(108,backend->CurrentSnapshot());return result;});}
+void Application::ScheduleNativeSync(UINT delay){
+    if(!main||!main->hwnd)return;KillTimer(main->hwnd,33);
+    if(!options.testMode&&ready&&!closing&&snapshot.nativeSlideshowControls&&snapshot.nativeSlideshowState==NativeSevenState::Playing)SetTimer(main->hwnd,33,delay,nullptr);
+}
+void Application::RequestNativeSync(){
+    if(!ready||closing||nativeSyncPending_||!snapshot.nativeSlideshowControls)return;
+    if(busy||libraryLoading||modal){ScheduleNativeSync();return;}
+    nativeSyncPending_=true;
+    if(!runner.Submit(109,[this]{return Frame(109,backend->Execute(ProductRequest{ProductAction::SyncNativeDesktop}));})){nativeSyncPending_=false;ScheduleNativeSync(2000);}
+}
 void Application::OpenPage(const std::wstring& url){if(url.rfind(L"http://",0)!=0&&url.rfind(L"https://",0)!=0)return;if(options.uiTest){std::ofstream log(fs::path(options.dataRoot)/L"external-actions.log",std::ios::app);log<<"open_url_intercepted\n";}else OpenSystemPage(main->hwnd,url);}
 void Application::Copy(const std::wstring& text){bool copied=false;if(options.uiTest){std::ofstream log(fs::path(options.dataRoot)/L"external-actions.log",std::ios::app);log<<"copy_intercepted\n";copied=bool(log);}else copied=CopySystemText(main->hwnd,text.c_str());const auto message=copied?L"已复制":L"复制失败，请重试";if(modal)modal->Toast(message);else main->Toast(message);}
 void Application::PreferenceSaveFailed(DWORD error){TaskResult result;result.operation=107;result.code=static_cast<int32_t>(error);result.message=L"Interface.ini 保存失败，本次外观/界面偏好未能持久保存。";LogError(options.dataRoot,result);if(modal)modal->Toast(result.message);else if(main)main->Toast(result.message);}
 void Application::AddTray(){if(trayInstalled_||!main)return;NOTIFYICONDATAW n{};n.cbSize=sizeof(n);n.hWnd=main->hwnd;n.uID=1;n.uFlags=NIF_MESSAGE|NIF_ICON|NIF_TIP;n.uCallbackMessage=TrayMessage;n.hIcon=services.icon;wcscpy_s(n.szTip,L"胖哥每日壁纸");trayInstalled_=Shell_NotifyIconW(NIM_ADD,&n)!=FALSE;}
 void Application::RemoveTray(){if(!trayInstalled_||!main)return;NOTIFYICONDATAW n{};n.cbSize=sizeof(n);n.hWnd=main->hwnd;n.uID=1;Shell_NotifyIconW(NIM_DELETE,&n);trayInstalled_=false;}
 void Application::Tray(){
+    if(!options.testMode&&snapshot.nativeSlideshowControls&&snapshot.nativeSlideshowState==NativeSevenState::Playing&&!nativeTrayReady_&&!busy){openTrayAfterNativeSync_=true;RequestNativeSync();return;}
+    nativeTrayReady_=false;
     ClosePopups();SetForegroundWindow(main->hwnd);POINT p{};GetCursorPos(&p);ScreenToClient(main->hwnd,&p);
     bool active=ready&&!busy,step=active&&(snapshot.config.mode==4?snapshot.sevenDayCount:snapshot.config.mode==3?snapshot.favorites:snapshot.total)>1;
     std::vector<MenuItem> items;

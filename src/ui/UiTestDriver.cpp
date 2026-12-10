@@ -63,6 +63,47 @@ void UiTestDriver::Tick(){if(lines_.empty()||index_>=lines_.size())return;if(wai
     if(command==L"hover"||command==L"tap"){int id=0;line>>id;auto w=window(arg);bool found=false;if(w)for(auto hit:w->paint.hits)if(hit.id==id&&hit.enabled){found=true;auto pt=MAKELPARAM(static_cast<int>((hit.rect.left+hit.rect.right)*w->Scale()/2),static_cast<int>((hit.rect.top+hit.rect.bottom)*w->Scale()/2));SendMessageW(w->hwnd,WM_MOUSEMOVE,0,pt);if(command==L"tap"){SendMessageW(w->hwnd,WM_LBUTTONDOWN,MK_LBUTTON,pt);SendMessageW(w->hwnd,WM_LBUTTONUP,0,pt);}break;}Check(found,"native_pointer_hit");return;}
     if(command==L"mode"){app.SetMode(std::stoi(arg));return;}
     if(command==L"source"){app.Submit(ProductAction::Source,std::stoi(arg));return;}
+    if(command==L"nativefixture"){
+        static ProductSnapshot saved;static bool captured=false;
+        if(arg==L"restore"){if(captured)app.snapshot=saved;captured=false;app.RefreshAll();app.ArmSchedule(true);return;}
+        if(!captured){saved=app.snapshot;captured=true;}
+        app.snapshot.config.mode=SWP_SEVEN_DAYS;app.snapshot.config.nativeSevenDays=1;
+        app.snapshot.nativeSlideshowAvailable=arg!=L"unavailable";app.snapshot.nativeSlideshowControls=arg!=L"unavailable";
+        app.snapshot.config.paused=arg==L"playing"?0:1;app.snapshot.intervalMs=0;
+        app.snapshot.nativeSlideshowState=arg==L"playing"?NativeSevenState::Playing:arg==L"paused"?NativeSevenState::Paused:arg==L"external"?NativeSevenState::External:NativeSevenState::Off;
+        app.RefreshAll();app.ArmSchedule(true);return;
+    }
+    if(command==L"checknative"){
+        auto find=[&](int id)->const Hit*{for(const auto& hit:app.main->paint.hits)if(hit.id==id)return &hit;return nullptr;};
+        if(arg==L"controls"){
+            const auto frequency=find(114),random=find(115),reset=find(116);
+            Check(frequency&&random&&reset&&!frequency->enabled&&!random->enabled&&!reset->enabled,"native_windows_frequency_and_shuffle_disabled");
+            Check(app.nextTick_==0,"native_builtin_rotation_deadline_disabled");
+        }else if(arg==L"available"||arg==L"unavailable"){
+            const auto toggle=find(137);const bool available=arg==L"available";
+            Check(toggle&&toggle->enabled==available,"native_toggle_capability_gated");
+            Check(toggle&&toggle->rect.top>=75&&toggle->rect.bottom<=620,"native_toggle_visible_at_settings_bottom");
+        }else if(arg==L"restored"){
+            const auto frequency=find(114);Check(frequency&&frequency->enabled&&!app.snapshot.nativeSlideshowControls,"native_software_controls_restored");
+        }else Check(false,"unknown_native_check");return;
+    }
+    if(command==L"checkrandom"){
+        const bool enabled=arg==L"1";const Hit* button=nullptr;
+        for(const auto& hit:app.main->paint.hits)if(hit.id==26)button=&hit;
+        Check((app.snapshot.config.changeRandom!=0)==enabled,"home_random_toggle_matches_saved_preference");
+        Check(button&&button->enabled&&button->tooltip==(enabled?L"关闭乱序更换":L"开启乱序更换"),"home_random_toggle_explains_next_action");
+        const auto on=app.services.Resource(L"ICON/ArrowShuffle"),off=app.services.Resource(L"ICON/ArrowShuffleOff");
+        Check(on&&off&&on->pixels!=off->pixels,"shuffle_off_icon_is_distinct_and_loaded");return;
+    }
+    if(command==L"checkthemerange"){
+        if(arg==L"menu")Check(PopupLabels()==std::vector<std::wstring>{L"整个壁纸库",L"仅收藏",L"当前七日壁纸"},"theme_menu_includes_current_seven_days");
+        else if(arg==L"selected"){
+            Check(app.modal&&app.modal->options.selection==SWP_THEME_SEVEN_DAYS,"theme_current_seven_days_selection");
+            Check(app.snapshot.sevenDayCount==8,"theme_current_seven_days_has_eight_images");
+            bool enabled=false;if(app.modal)for(const auto& hit:app.modal->paint.hits)if(hit.id==2)enabled=hit.enabled;
+            Check(enabled,"complete_eight_image_theme_range_can_export");
+        }else Check(false,"unknown_theme_range_check");return;
+    }
     if(command==L"sevenretry"){
         const auto saved=app.snapshot;const auto savedTick=app.nextTick_;
         const auto deadline=GetTickCount64()+250000;app.snapshot.config.paused=0;app.nextTick_=deadline;
@@ -130,7 +171,7 @@ void UiTestDriver::Tick(){if(lines_.empty()||index_>=lines_.size())return;if(wai
     }
     if(command==L"close"){ClosePopups();auto w=window(arg);if(w)w->OnClose();return;}
     if(command==L"dismisspopups"){ClosePopups();return;}
-    if(command==L"scroll"){float delta=0,x=0;line>>delta>>x;auto w=window(arg);if(w)w->OnScroll(delta,x,300);return;}
+    if(command==L"scroll"){float delta=0,x=0;line>>delta>>x;auto w=window(arg);if(w){w->OnScroll(delta,x,300);SetTimer(w->hwnd,11,16,nullptr);}return;}
     if(command==L"capture"){
         std::wstring name;line>>name;auto w=window(arg);
         const auto path=(std::filesystem::path(app.options.dataRoot)/L"screenshots"/(name+L".png")).wstring();

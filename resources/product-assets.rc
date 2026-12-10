@@ -42,3 +42,4 @@
 "ICON/Window" RCDATA "icons/Window.png"
 "ICON/Copy" RCDATA "icons/Copy.png"
 "ICON/CalendarWeekStart" RCDATA "icons/CalendarWeekStart.png"
+"ICON/ArrowShuffleOff" RCDATA "icons/ArrowShuffleOff.png"

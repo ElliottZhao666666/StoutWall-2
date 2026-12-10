@@ -3,8 +3,12 @@
 #include "LibraryApi.h"
 #include "NetworkApi.h"
 #include "PlatformApi.h"
+#include "DesktopSlideshow.hpp"
+#include "ManagedSlideshow.hpp"
 #include <string>
 #include <vector>
+#include <functional>
+#include <ctime>
 
 namespace stoutwall {
 
@@ -15,7 +19,7 @@ enum class ProductAction {
     ValidateLibrary, ValidateRelocation, SwitchLibrary, Relocate, PackLibrary,
     SaveCurrent, StoreLatest, ExportBrowse, ExportAllSizes, ExportTheme, Source,
     Tick, Shutdown, BrowseSize, ReloadLibrary, RefreshAutoRun, RecheckSchedule,
-    RefreshSevenDays, StoreSelected
+    RefreshSevenDays, StoreSelected, NativeSevenDays, SyncNativeDesktop
 };
 
 // Integer conventions: mode=1 daily/2 gallery/3 favorites/4 seven days; size=0..4 in the
@@ -56,6 +60,8 @@ struct ProductSnapshot {
     int targetLibraryTotal=0;
     std::vector<SWL_DamagedRecord> damagedRecords;
     uint64_t libraryRevision=0;
+    bool nativeSlideshowAvailable=false,nativeSlideshowControls=false;
+    NativeSevenState nativeSlideshowState=NativeSevenState::Off;
 };
 
 // Initialize requires an explicit isolated configPath; it never discovers a
@@ -64,7 +70,7 @@ struct ProductSnapshot {
 // methods, and explicitly execute Shutdown on one persistent worker thread.
 class ProductBackend final {
 public:
-    ProductBackend();
+    explicit ProductBackend(std::shared_ptr<DesktopSlideshow> desktop={},std::function<std::time_t()> clock={});
     ~ProductBackend();
     ProductBackend(const ProductBackend&) = delete;
     ProductBackend& operator=(const ProductBackend&) = delete;

@@ -10,6 +10,7 @@ public:
     int page=0;float scroll=0,targetScroll=0;
 private:
     Application& app;
+    float settingsMaximumScroll_=278;
     void Home();void Settings();void About();
     void Select(int,const std::vector<std::wstring>&,int,std::function<void(int)>);
 };

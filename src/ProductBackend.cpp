@@ -217,6 +217,76 @@ struct ProductBackend::Impl {
     std::wstring status;
     size_t sequencePosition = 0;
     std::mt19937 random{std::random_device{}()};
+    std::shared_ptr<DesktopSlideshow> desktop;
+    std::function<std::time_t()> clock;
+    std::time_t Now() const {return clock?clock():std::time(nullptr);}
+    bool nativeAvailable=false;
+    NativeSevenState nativeState=NativeSevenState::Off;
+    std::wstring managedSignature;
+    ULONGLONG nativeGraceUntil=0;
+
+    fs::path NativeDirectory() const {return dataRoot/L"ImageCache"/L"slideshow_7day";}
+    bool NativeControls(const SWP_Config& c) const {return nativeAvailable&&c.nativeSevenDays&&c.mode==SWP_SEVEN_DAYS&&c.source!=SWN_CUSTOM;}
+    bool NativeControls() const {return NativeControls(config);}
+    void CheckDesktop(HRESULT result,const wchar_t* operation){if(FAILED(result))Fail(std::wstring(operation)+L" (HRESULT "+std::to_wstring(static_cast<unsigned long>(result))+L")");}
+    bool PrepareNativeSet() {
+        if(seven.items.size()!=8||seven.source!=config.source||seven.size!=config.currentWall.size)Fail(L"请先更新完整七日壁纸后再启用系统接管。");
+        if(config::PlainPath(NativeDirectory()/L"probe.jpg"))Fail(L"原生七日壁纸目录路径无效。");
+        std::wstring signature=std::to_wstring(seven.source)+L"/"+std::to_wstring(seven.size);
+        std::set<std::wstring> expected;bool complete=true;
+        for(size_t i=0;i<8;++i){signature+=L"/"+SevenDayCache::Filename(seven.items[i],seven.source,seven.size);const auto path=NativeDirectory()/ManagedSlideName(seven.items[i].enddate,seven.size);expected.insert(path.filename().wstring());complete&=config::PlainPath(path)==ERROR_SUCCESS&&fs::is_regular_file(path);}
+        size_t actual=0;
+        if(fs::exists(NativeDirectory()))for(const auto& entry:fs::directory_iterator(NativeDirectory())){++actual;const auto name=entry.path().filename().wstring();complete&=expected.count(name)!=0&&entry.is_regular_file()&&config::PlainPath(entry.path())==ERROR_SUCCESS;}
+        complete&=actual==expected.size();
+        if(signature==managedSignature&&complete)return false;
+        std::vector<ManagedSlide> slides;
+        for(size_t i=0;i<8;++i)slides.push_back({seven.items[i].enddate,seven.Image(seven.items[i].enddate,seven.size,NetworkOptions(),dataRoot)});
+        PublishManagedSlides(NativeDirectory(),slides,seven.size);managedSignature=std::move(signature);return true;
+    }
+    void ReadNative(bool allowExternal=true) {
+        if(!NativeControls()||nativeState!=NativeSevenState::Playing)return;
+        DesktopWallpaperState state;if(desktop->Read(state)!=S_OK)return;
+        const auto date=ManagedSlideDate(NativeDirectory(),fs::path(state.path),config.currentWall.size);
+        if(!DesktopSlideshowIsRunning(state.flags)||date.empty()||!seven.Find(date)) {
+            if(allowExternal&&GetTickCount64()>=nativeGraceUntil){nativeState=NativeSevenState::External;config.paused=1;SaveConfig();status=L"桌面已由外部设置更改；点击播放可重新接管。";}
+            return;
+        }
+        if(!hasCurrent||DateOf(current)!=date){
+            bool found=false;auto record=NetworkRecord(*seven.Find(date));const auto saved=FindRecord(date,found);if(found)record.favorite=saved.favorite;
+            ApplyCurrent(record,seven.Image(date,config.currentWall.size,NetworkOptions(),dataRoot),config,false,false);
+            for(size_t i=0;i<sequence.size();++i)if(DateOf(sequence[i])==date){sequencePosition=i;config.renderPoint=static_cast<DWORD>(i+1);break;}
+            SaveConfig();
+        }
+    }
+    void StartNative() {
+        PrepareNativeSet();CheckDesktop(desktop->Start(NativeDirectory()),L"启动 Windows 七日轮播");
+        nativeState=NativeSevenState::Playing;config.paused=0;nativeGraceUntil=GetTickCount64()+2000;desktopApplied=true;ReadNative(false);
+    }
+    void FreezeNative() {
+        fs::path image=currentImagePath;DesktopWallpaperState state;
+        if(desktop->Read(state)==S_OK&&!ManagedSlideDate(NativeDirectory(),fs::path(state.path),config.currentWall.size).empty())image=state.path;
+        // Freeze the stable compatibility copy. A managed date can expire
+        // during a paused cross-day refresh while the desktop still uses it.
+        if(image!=currentImagePath)WriteFile(currentImagePath,ReadFile(image));
+        CheckDesktop(desktop->Freeze(currentImagePath),L"暂停 Windows 七日轮播");nativeState=NativeSevenState::Paused;desktopApplied=true;
+    }
+    void LeaveNative() {
+        if(nativeState==NativeSevenState::Playing)FreezeNative();
+        nativeState=NativeSevenState::Off;nativeGraceUntil=0;
+    }
+    void RefreshNativeSet() {
+        if(!NativeControls()||nativeState==NativeSevenState::Off)return;
+        if(seven.items.size()!=8||seven.size!=config.currentWall.size||seven.source!=config.source)return;
+        if(nativeState==NativeSevenState::Playing&&GetTickCount64()>=nativeGraceUntil){
+            DesktopWallpaperState state;
+            if(desktop->Read(state)==S_OK&&(!DesktopSlideshowIsRunning(state.flags)||fs::path(state.path).lexically_normal().parent_path()!=NativeDirectory().lexically_normal())){
+                nativeState=NativeSevenState::External;config.paused=1;SaveConfig();
+            }
+        }
+        if(PrepareNativeSet()&&nativeState==NativeSevenState::Playing){
+            CheckDesktop(desktop->Start(NativeDirectory()),L"更新 Windows 七日轮播");nativeGraceUntil=GetTickCount64()+2000;ReadNative(false);
+        }
+    }
 
     void ReadAutoRun() {
         if (testMode) {
@@ -340,13 +410,13 @@ struct ProductBackend::Impl {
     }
     bool SevenCurrent() const {
         return seven.items.size()==8&&seven.source==config.source&&seven.size==config.currentWall.size&&
-            Get(config.sevenLatestEnddate)==DailySchedule::Date(std::time(nullptr))&&Get(seven.items.front().enddate)==Get(config.sevenLatestEnddate);
+            Get(config.sevenLatestEnddate)==DailySchedule::Date(Now())&&Get(seven.items.front().enddate)==Get(config.sevenLatestEnddate);
     }
-    void PlanSeven(){if(config.source!=SWN_CUSTOM)sevenSchedule.Plan(std::time(nullptr),config.source,SevenCurrent(),random);}
+    void PlanSeven(){if(config.source!=SWN_CUSTOM)sevenSchedule.Plan(Now(),config.source,SevenCurrent(),random);}
     void UpdateSeven(DWORD size,bool keepPrevious=false) {
         if(config.source==SWN_CUSTOM)Fail(L"七日壁纸仅必应官方源可用。");
-        try{seven.Update(dataRoot,config.source,size,NetworkOptions(),DailySchedule::Date(std::time(nullptr)),keepPrevious);}
-        catch(...){sevenSchedule.Retry(std::time(nullptr));throw;}
+        try{seven.Update(dataRoot,config.source,size,NetworkOptions(),DailySchedule::Date(Now()),keepPrevious);}
+        catch(...){sevenSchedule.Retry(Now());throw;}
         Put(config.sevenLatestEnddate,Get(seven.items.front().enddate),L"seven-day latest date");
         ++libraryRevision;selectedImageDate.clear();selectedImageSize=-1;PlanSeven();
     }
@@ -463,7 +533,7 @@ struct ProductBackend::Impl {
         else if (config.changeRandom && (rebuiltMode == SWP_GALLERY||rebuiltMode==SWP_SEVEN_DAYS))
             sequencePosition = ChooseRandomSequenceIndex(rebuilt.size(), random);
         else sequencePosition = SequenceStart(rebuilt, {});
-        if (hasCurrent && !keep.empty() && found == rebuilt.end())
+        if (hasCurrent && !keep.empty() && found == rebuilt.end() && !NativeControls())
             ApplySequenceRecord(rebuilt[sequencePosition], sequencePosition, rebuiltMode);
         else {
             config.mode = rebuiltMode;
@@ -478,18 +548,19 @@ struct ProductBackend::Impl {
     }
 
     bool DailyCurrent() const {
-        const auto today = DailySchedule::Date(std::time(nullptr));
+        const auto today = DailySchedule::Date(Now());
         return Get(config.dailyLatestEnddate) == today && hasCurrent && DateOf(current) == today;
     }
     void PlanDaily() {
-        dailySchedule.Plan(std::time(nullptr), config.source, DailyCurrent(), random);
+        dailySchedule.Plan(Now(), config.source, DailyCurrent(), random);
     }
     void DailyFailure() {
-        dailyFetchFailed = true; dailySchedule.Retry(std::time(nullptr));
+        dailyFetchFailed = true; dailySchedule.Retry(Now());
     }
     void UpdateInterval() {
+        if(NativeControls()){cachedInterval=0;return;}
         if (config.mode == SWP_DAILY) {
-            cachedInterval = config.paused || testMode ? 0 : dailySchedule.Remaining(std::time(nullptr));
+            cachedInterval = config.paused || testMode ? 0 : dailySchedule.Remaining(Now());
             return;
         }
         const DWORD count = static_cast<DWORD>(sequence.size());
@@ -552,7 +623,11 @@ struct ProductBackend::Impl {
         if (fromLibrary) Put(nextConfig.galleryCurrent, Get(record.date), L"gallery current date");
         const bool unchanged=hasCurrent&&DateOf(current)==DateOf(record)&&config.currentWall.size==nextConfig.currentWall.size&&bytes==currentImage;
         if(!unchanged){PerformanceTrace trace("current_jpeg_write");WriteFile(currentImagePath, bytes);}
-        if (doApply && !testMode && (!unchanged||!desktopApplied)) {
+        if(doApply&&NativeControls(nextConfig)) {
+            if(nextConfig.paused&&nativeState==NativeSevenState::Paused){
+                CheckDesktop(desktop->Freeze(currentImagePath),L"应用暂停中的七日壁纸");nativeState=NativeSevenState::Paused;desktopApplied=true;
+            }
+        } else if (doApply && !testMode && (!unchanged||!desktopApplied)) {
             PerformanceTrace trace("desktop_apply");
             // Distinct immutable paths prevent the Shell from reusing an image
             // cached under Current_Wall.jpg. Keep the compatibility save file.
@@ -686,6 +761,7 @@ struct ProductBackend::Impl {
         // Complete that lookup before copying metadata into the UI snapshot.
         auto preview=hasCurrent?PreviewImage(current,currentImage):std::vector<unsigned char>();
         ProductSnapshot snapshot{};
+        snapshot.nativeSlideshowAvailable=nativeAvailable;snapshot.nativeSlideshowControls=NativeControls();snapshot.nativeSlideshowState=nativeState;
         snapshot.targetLibraryTotal=targetLibraryTotal;snapshot.damagedRecords=damagedRecords;snapshot.libraryRevision=libraryRevision;
         snapshot.config = config; snapshot.current = current; snapshot.selected = selected;
         snapshot.records = FilteredRecords(); snapshot.image = currentImage;
@@ -699,7 +775,7 @@ struct ProductBackend::Impl {
         snapshot.intervalMs = cachedInterval;
         snapshot.browseCategory=browseSevenDays?2:browseFavoritesOnly?1:0;snapshot.sevenDayCount=static_cast<int>(SevenRecords().size());
         bool selectedStored=false;if(hasSelected)FindRecord(DateOf(selected),selectedStored);snapshot.selectedInLibrary=selectedStored;
-        snapshot.sevenDueUnixSeconds=config.source!=SWN_CUSTOM&&!config.paused&&!testMode&&(!seven.items.empty()||config.mode==SWP_SEVEN_DAYS)?static_cast<uint64_t>(sevenSchedule.Due()):0;
+        snapshot.sevenDueUnixSeconds=config.source!=SWN_CUSTOM&&(!config.paused||NativeControls())&&!testMode&&(!seven.items.empty()||config.mode==SWP_SEVEN_DAYS)?static_cast<uint64_t>(sevenSchedule.Due()):0;
         snapshot.dailyDueUnixSeconds = config.mode == SWP_DAILY && !config.paused && !testMode ? static_cast<uint64_t>(dailySchedule.Due()) : 0;
         snapshot.hasCurrent = hasCurrent;
         snapshot.autoRunPreference = autoRunPreference;
@@ -746,7 +822,7 @@ struct ProductBackend::Impl {
 
     void ApplyDaily(const SWN_Metadata& metadata, SWP_Config nextConfig) {
         const std::wstring date = Get(metadata.enddate);
-        if (date != DailySchedule::Date(std::time(nullptr)))
+        if (date != DailySchedule::Date(Now()))
             Fail(L"壁纸源尚未发布本地当日图片，当前壁纸已保留。");
         if (hasCurrent && config.mode == SWP_DAILY && date < Get(config.dailyLatestEnddate))
             Fail(L"壁纸源返回了更早的日期，当前壁纸已保留。");
@@ -766,7 +842,7 @@ struct ProductBackend::Impl {
                 // gallery sizes being available from the same origin.
                 ApplyDaily(metadata, config);
                 dailyFetchFailed = !DailyCurrent();
-                if (dailyFetchFailed) dailySchedule.Retry(std::time(nullptr));
+                if (dailyFetchFailed) dailySchedule.Retry(Now());
                 else PlanDaily();
                 SaveConfig();
                 message = dailyFetchFailed ? L"壁纸源尚未发布今日图片，已安排重试。" : L"今日壁纸已更新。";
@@ -790,6 +866,11 @@ struct ProductBackend::Impl {
     }
 
     bool Step(int direction) {
+        if(NativeControls()&&nativeState==NativeSevenState::External)return false;
+        if(NativeControls()&&nativeState==NativeSevenState::Playing){
+            ReadNative();if(nativeState!=NativeSevenState::Playing)return false;
+            CheckDesktop(desktop->Advance(direction),L"切换 Windows 七日轮播");nativeGraceUntil=GetTickCount64()+1000;ReadNative(false);return true;
+        }
         if (config.mode == SWP_DAILY) Fail(L"Previous/Next are available in gallery and favorites modes");
         if (sequence.size() < 2) return false;
         const bool atCurrent = hasCurrent && DateOf(sequence[sequencePosition]) == DateOf(current);
@@ -811,6 +892,7 @@ struct ProductBackend::Impl {
     }
 
     std::wstring Tick() {
+        if(NativeControls()){ReadNative();return L"Windows 系统控制七日轮播";}
         if (config.paused) return L"Automatic changes are paused";
         if (config.mode == SWP_DAILY) {
             if (testMode) return L"Test mode: automatic daily refresh skipped";
@@ -855,6 +937,8 @@ struct ProductBackend::Impl {
             Fail(L"ProductBackend must stay on its original worker thread");
         if (initialized || libraryOpen) Fail(L"ProductBackend is already initialized");
         ownerThread = GetCurrentThreadId(); testMode = testing; cancel = cancelEvent; proxy = proxyText;
+        if(!desktop)desktop=CreateDesktopSlideshow(testMode);
+        nativeAvailable=desktop->Available();
         if (runtimeText.empty()) Fail(L"Runtime directory is required");
         if (configText.empty()) Fail(L"A configPath is required; runtime/StoutWall.cfg is never discovered");
         runtime = fs::absolute(fs::path(runtimeText)).lexically_normal();
@@ -943,6 +1027,16 @@ struct ProductBackend::Impl {
             bool exists = false; FindRecord(initialSelection, exists);
             SelectBrowse(exists ? initialSelection : DateOf(allRecords.front()));
         }
+        if(NativeControls()){
+            if(config.paused){nativeState=NativeSevenState::Paused;PrepareNativeSet();}
+            else {
+                DesktopWallpaperState system;
+                const bool read=desktop->Read(system)==S_OK;
+                const bool managed=read&&!ManagedSlideDate(NativeDirectory(),fs::path(system.path),config.currentWall.size).empty()&&DesktopSlideshowIsRunning(system.flags);
+                if(managed){nativeState=NativeSevenState::Playing;RefreshNativeSet();ReadNative();}
+                else {nativeState=NativeSevenState::External;config.paused=1;message=L"桌面当前由系统或其他程序控制，点击播放可接管七日轮播。";}
+            }
+        }
         RefreshSelectedImage(); UpdateInterval(); SaveConfig();
         initialized = true;initializationPending=false;
         CloseLibraryAndSaveCache();
@@ -964,7 +1058,7 @@ struct ProductBackend::Impl {
             initialized = false;
             return MakeSnapshot(L"Gallery closed");
         }
-        if (request.action != ProductAction::RecheckSchedule && request.action != ProductAction::RefreshAutoRun) EnsureLibraryOpen();
+        if (request.action != ProductAction::RecheckSchedule && request.action != ProductAction::RefreshAutoRun && request.action != ProductAction::SyncNativeDesktop) EnsureLibraryOpen();
         std::wstring message;
         switch (request.action) {
         case ProductAction::Initialize:
@@ -1009,10 +1103,13 @@ struct ProductBackend::Impl {
         case ProductAction::ChangeMode: {
             if (request.value < SWP_DAILY || request.value > SWP_SEVEN_DAYS) Fail(L"Mode must be 1..4");
             const DWORD mode = static_cast<DWORD>(request.value);
+            if(mode!=SWP_DAILY&&mode!=SWP_SEVEN_DAYS&&BuildSequence(mode).empty()){message=EmptyModeMessage(mode);break;}
+            if(mode!=SWP_SEVEN_DAYS)LeaveNative();
             if(mode==SWP_SEVEN_DAYS){
                 if(config.source==SWN_CUSTOM)Fail(L"七日壁纸仅必应官方源可用。");
                 if(!SevenCurrent()){try{UpdateSeven(config.currentWall.size);}catch(...){if(seven.items.empty()||seven.source!=config.source||seven.size!=config.currentWall.size)throw;}}
                 if(!SelectGalleryMode(mode))Fail(L"暂无完整七日壁纸，请更新后重试。");
+                if(NativeControls()){if(config.paused){PrepareNativeSet();nativeState=NativeSevenState::Paused;}else StartNative();}
                 SaveConfig();message=L"已切换至七日壁纸模式";break;
             }
             if (mode == SWP_DAILY) {
@@ -1062,6 +1159,7 @@ struct ProductBackend::Impl {
             SaveConfig(); message = L"Wallpaper size changed"; break;
         }
         case ProductAction::ChangeFrequency:
+            if(NativeControls())Fail(L"轮播频率由 Windows 个性化设置控制。");
             if (request.value < 0 || request.value > 9) Fail(L"Frequency index must be 0..9");
             config.changeFreq = static_cast<DWORD>(request.value); UpdateInterval(); SaveConfig();
             message = L"Change frequency updated"; break;
@@ -1107,6 +1205,7 @@ struct ProductBackend::Impl {
             ReadAutoRun(); message = L"Startup registration refreshed";
             break;
         case ProductAction::Random:
+            if(NativeControls())Fail(L"轮播顺序由 Windows 个性化设置控制。");
             if (request.value != 0 && request.value != 1) Fail(L"Random value must be 0 or 1");
             config.changeRandom = static_cast<DWORD>(request.value);
             if (config.mode != SWP_DAILY) SelectGalleryMode(config.mode);
@@ -1114,13 +1213,18 @@ struct ProductBackend::Impl {
             SaveConfig(); message = config.changeRandom ? L"Random sequence enabled" : L"Original gallery order restored"; break;
         case ProductAction::Pause:
             if (request.value != 0 && request.value != 1) Fail(L"Pause value must be 0 or 1");
+            if(NativeControls()){
+                if(request.value){ReadNative(false);FreezeNative();config.paused=1;}else StartNative();
+                UpdateInterval();SaveConfig();message=request.value?L"系统七日轮播已暂停":L"Windows 已接管七日轮播";break;
+            }
             config.paused = static_cast<DWORD>(request.value);
             if (!config.paused && config.mode == SWP_DAILY)
-                dailySchedule.Recheck(std::time(nullptr), config.source, DailyCurrent(), random);
-            if(!config.paused&&config.source!=SWN_CUSTOM)sevenSchedule.Recheck(std::time(nullptr),config.source,SevenCurrent(),random);
+                dailySchedule.Recheck(Now(), config.source, DailyCurrent(), random);
+            if(!config.paused&&config.source!=SWN_CUSTOM)sevenSchedule.Recheck(Now(),config.source,SevenCurrent(),random);
             UpdateInterval(); SaveConfig();
             message = config.paused ? L"Automatic changes paused" : L"Automatic changes resumed"; break;
         case ProductAction::Reshuffle:
+            if(NativeControls())Fail(L"轮播顺序由 Windows 个性化设置控制。");
             if (config.mode == SWP_DAILY) {
                 if (testMode) message = L"Test mode: daily refresh skipped";
                 else Refresh(message);
@@ -1203,6 +1307,8 @@ struct ProductBackend::Impl {
             message = L"Gallery record deleted"; break;
         }
         case ProductAction::BrowseApply:
+            if(browseSevenDays&&nativeAvailable&&config.nativeSevenDays){config.paused=1;if(nativeState==NativeSevenState::Off)nativeState=NativeSevenState::Paused;}
+            else if(!browseSevenDays)LeaveNative();
             if (!hasSelected) Fail(L"Select a gallery record before applying it");
             if(browseSevenDays){if(config.source==SWN_CUSTOM)Fail(L"七日壁纸仅必应官方源可用。");
                 if(!SevenCurrent()){try{UpdateSeven(config.currentWall.size);}catch(...){if(seven.items.empty()||seven.source!=config.source||seven.size!=config.currentWall.size)throw;}}
@@ -1279,7 +1385,22 @@ struct ProductBackend::Impl {
             if(!browseSevenDays||!hasSelected)Fail(L"请选择一张七日壁纸。");
             StoreSeven(selectedDate);RebuildSequence();UpdateBrowseSelection();SaveConfig();message=L"已保存";break;
         case ProductAction::RefreshSevenDays:
-            UpdateSeven(config.currentWall.size);RebuildSequence();UpdateBrowseSelection();SaveConfig();message=L"七日壁纸已更新（共 8 张）";break;
+            UpdateSeven(config.currentWall.size);
+            if(config.autoSave&&!seven.items.empty())ImportLatest(seven.items.front());
+            RebuildSequence();UpdateBrowseSelection();SaveConfig();message=L"七日壁纸已更新（共 8 张）";break;
+        case ProductAction::NativeSevenDays: {
+            if(request.value<0||request.value>1)Fail(L"Invalid native slideshow preference");
+            if(request.value&&!nativeAvailable)Fail(L"此系统不支持原生七日轮播，需要 Windows 8 及以上。");
+            if(!request.value){LeaveNative();config.nativeSevenDays=0;}
+            else {
+                const auto previous=config;config.nativeSevenDays=1;
+                try{if(NativeControls()){if(config.paused){PrepareNativeSet();FreezeNative();}else StartNative();}}
+                catch(...){config=previous;nativeState=NativeSevenState::Off;throw;}
+            }
+            SaveConfig();message=request.value?L"已开启系统接管七日壁纸":L"已恢复软件轮播";break;
+        }
+        case ProductAction::SyncNativeDesktop:
+            ReadNative();message=status;break;
         case ProductAction::ExportBrowse:
             if (!hasSelected) Fail(L"Select a gallery record before exporting");
             if (request.text.empty() || request.value < 1 || request.value > 5)
@@ -1305,12 +1426,17 @@ struct ProductBackend::Impl {
             SWP_ThemeOptions theme = request.theme; theme.cbSize = sizeof(theme);
             if (theme.selection == SWP_THEME_CUSTOM)
                 Fail(L"Custom theme selection is unavailable: ProductRequest has no custom date list");
-            if (theme.selection > SWP_THEME_CUSTOM) Fail(L"Invalid theme selection");
+            if (theme.selection > SWP_THEME_SEVEN_DAYS) Fail(L"Invalid theme selection");
             if (theme.templateArchive[0] == L'\0') Put(theme.templateArchive, (runtime / L"ForTheme.EDT").wstring(), L"theme template");
             if (theme.sevenZipExe[0] == L'\0') Put(theme.sevenZipExe, (runtime / L"7za.exe").wstring(), L"7za.exe");
             if (theme.cabarcExe[0] == L'\0') Put(theme.cabarcExe, (runtime / L"cabarc.exe").wstring(), L"cabarc.exe");
             std::vector<SWL_Record> chosen;
-            for (const auto& record : allRecords)
+            if(theme.selection==SWP_THEME_SEVEN_DAYS){
+                if(config.source==SWN_CUSTOM||seven.items.size()!=8||seven.source!=config.source)
+                    Fail(L"请先更新完整的七日壁纸，再导出当前七日壁纸主题包。");
+                chosen.reserve(seven.items.size());
+                for(const auto& metadata:seven.items)chosen.push_back(NetworkRecord(metadata));
+            }else for (const auto& record : allRecords)
                 if (theme.selection != SWP_THEME_FAVORITES || record.favorite) chosen.push_back(record);
             if (chosen.empty()) Fail(L"Theme selection contains no gallery records");
             TempDirectory temporary(dataRoot / L"work");
@@ -1324,7 +1450,10 @@ struct ProductBackend::Impl {
             std::vector<SWP_Path> paths(chosen.size());
             for (size_t i = 0; i < chosen.size(); ++i) {
                 fs::path output = temporary.path() / (Get(chosen[i].date) + L".jpg");
-                CheckLibrary(Library_ExportW(chosen[i].date, static_cast<int32_t>(LibrarySizeIndex(theme.sizeIndex)),
+                if(theme.selection==SWP_THEME_SEVEN_DAYS){
+                    const auto bytes=seven.Image(DateOf(chosen[i]),theme.sizeIndex,NetworkOptions(),dataRoot);
+                    WriteFile(output,bytes);
+                }else CheckLibrary(Library_ExportW(chosen[i].date, static_cast<int32_t>(LibrarySizeIndex(theme.sizeIndex)),
                     output.c_str(), 0), L"Preparing theme image");
                 Put(paths[i].path, output.wstring(), L"theme image path");
             }
@@ -1347,7 +1476,7 @@ struct ProductBackend::Impl {
         }
         case ProductAction::Source:
             if (request.value < SWN_GLOBAL || request.value > SWN_CUSTOM) Fail(L"Source must be 1, 2, or 3");
-            {const auto previous=config;const bool fallback=config.mode==SWP_SEVEN_DAYS&&request.value==SWN_CUSTOM;
+            {const auto previous=config;const bool resumeNative=NativeControls()&&nativeState==NativeSevenState::Playing;LeaveNative();const bool fallback=config.mode==SWP_SEVEN_DAYS&&request.value==SWN_CUSTOM;
             config.source = static_cast<DWORD>(request.value);
             if(fallback)config.mode=SWP_DAILY;
             config.sevenLatestEnddate[0]=0;
@@ -1357,20 +1486,21 @@ struct ProductBackend::Impl {
             ++libraryRevision;
             if(fallback){sequence.clear();sequencePosition=0;desktopApplied=false;
                 if(hasCurrent&&!testMode){try{ApplyCurrent(current,currentImage,config,false);}catch(const std::exception&){/* The safe mode/config transition remains committed if Shell rejects a static apply. */}}}
-            else if(config.mode==SWP_SEVEN_DAYS){PlanSeven();try{UpdateSeven(config.currentWall.size);RebuildSequence();}catch(...){sequence.clear();sevenSchedule.Retry(std::time(nullptr));}}
+            else if(config.mode==SWP_SEVEN_DAYS){PlanSeven();try{UpdateSeven(config.currentWall.size);RebuildSequence();if(NativeControls()){if(resumeNative&&!config.paused)StartNative();else{PrepareNativeSet();nativeState=NativeSevenState::Paused;}}}catch(...){sequence.clear();sevenSchedule.Retry(Now());if(NativeControls()){nativeState=NativeSevenState::Paused;config.paused=1;}}}
             if(config.mode!=SWP_SEVEN_DAYS)PlanSeven();
             if (config.mode == SWP_DAILY) PlanDaily();
             SaveConfig(); message = fallback?L"已切换至自建源，自动切回每日一图模式":L"Wallpaper source updated"; break;}
         case ProductAction::RecheckSchedule:
             _tzset();
-            if (config.mode == SWP_DAILY) dailySchedule.Recheck(std::time(nullptr), config.source, DailyCurrent(), random);
-            if(config.source!=SWN_CUSTOM)sevenSchedule.Recheck(std::time(nullptr),config.source,SevenCurrent(),random);
+            if (config.mode == SWP_DAILY) dailySchedule.Recheck(Now(), config.source, DailyCurrent(), random);
+            if(config.source!=SWN_CUSTOM)sevenSchedule.Recheck(Now(),config.source,SevenCurrent(),random);
             message = L"Wallpaper deadline recalculated"; break;
         case ProductAction::Tick:
             message = Tick(); break;
         case ProductAction::Shutdown:
             Fail(L"Invalid action dispatch");
         }
+        if(request.action!=ProductAction::SyncNativeDesktop){RefreshNativeSet();ReadNative(false);}
         status = message;
         if(recordsDirty)CloseLibraryAndSaveCache();
         RefreshSelectedImage(); UpdateInterval();
@@ -1395,7 +1525,7 @@ bool ProductBackend::CloseLibraryIfIdle(DWORD idleMs){return impl_->CloseIfIdle(
 uint64_t ProductBackend::LibraryRevision() const {impl_->CheckThread();return impl_->libraryRevision;}
 ProductSnapshot ProductBackend::CurrentSnapshot(){impl_->CheckThread();return impl_->MakeSnapshot();}
 
-ProductBackend::ProductBackend() : impl_(new Impl()) {}
+ProductBackend::ProductBackend(std::shared_ptr<DesktopSlideshow> desktop,std::function<std::time_t()> clock) : impl_(new Impl()) {impl_->desktop=std::move(desktop);impl_->clock=std::move(clock);}
 ProductBackend::~ProductBackend() {
     if (impl_ && impl_->libraryOpen && impl_->ownerThread == GetCurrentThreadId()) {
         Library_Close();

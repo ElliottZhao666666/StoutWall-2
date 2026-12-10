@@ -4,6 +4,7 @@
 #include "ThemeName.hpp"
 #include "PerformanceTrace.hpp"
 #include "ConfigStorage.hpp"
+#include "DesktopSlideshow.hpp"
 #include <windows.h>
 #include <objbase.h>
 #include <shellapi.h>
@@ -22,12 +23,69 @@
 #include <new>
 
 // The SDK hides IDesktopWallpaper's definition when targeting Win7. Declare
-// its documented IUnknown + SetWallpaper vtable prefix without raising the
+// its documented complete vtable without raising the
 // project's _WIN32_WINNT baseline. Activation still fails safely on Win7.
 MIDL_INTERFACE("B92B56A9-8B55-4E14-9A89-0199BBB6F93B")
 NativeDesktopWallpaper : public IUnknown {
     virtual HRESULT STDMETHODCALLTYPE SetWallpaper(LPCWSTR monitorID,LPCWSTR wallpaper)=0;
+    virtual HRESULT STDMETHODCALLTYPE GetWallpaper(LPCWSTR monitorID,LPWSTR* wallpaper)=0;
+    virtual HRESULT STDMETHODCALLTYPE GetMonitorDevicePathAt(UINT index,LPWSTR* monitorID)=0;
+    virtual HRESULT STDMETHODCALLTYPE GetMonitorDevicePathCount(UINT* count)=0;
+    virtual HRESULT STDMETHODCALLTYPE GetMonitorRECT(LPCWSTR monitorID,RECT* rect)=0;
+    virtual HRESULT STDMETHODCALLTYPE SetBackgroundColor(COLORREF color)=0;
+    virtual HRESULT STDMETHODCALLTYPE GetBackgroundColor(COLORREF* color)=0;
+    virtual HRESULT STDMETHODCALLTYPE SetPosition(int position)=0;
+    virtual HRESULT STDMETHODCALLTYPE GetPosition(int* position)=0;
+    virtual HRESULT STDMETHODCALLTYPE SetSlideshow(IShellItemArray* items)=0;
+    virtual HRESULT STDMETHODCALLTYPE GetSlideshow(IShellItemArray** items)=0;
+    virtual HRESULT STDMETHODCALLTYPE SetSlideshowOptions(DWORD options,UINT milliseconds)=0;
+    virtual HRESULT STDMETHODCALLTYPE GetSlideshowOptions(DWORD* options,UINT* milliseconds)=0;
+    virtual HRESULT STDMETHODCALLTYPE AdvanceSlideshow(LPCWSTR monitorID,int direction)=0;
+    virtual HRESULT STDMETHODCALLTYPE GetStatus(DWORD* flags)=0;
+    virtual HRESULT STDMETHODCALLTYPE Enable(BOOL enabled)=0;
 };
+
+namespace stoutwall {
+namespace {
+struct DesktopCom {
+    HRESULT initialized=CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
+    Microsoft::WRL::ComPtr<NativeDesktopWallpaper> api;
+    HRESULT result=CoCreateInstance(__uuidof(DesktopWallpaper),nullptr,CLSCTX_ALL,IID_PPV_ARGS(&api));
+    ~DesktopCom(){api.Reset();if(SUCCEEDED(initialized))CoUninitialize();}
+};
+class SystemDesktopSlideshow final:public DesktopSlideshow {
+public:
+    explicit SystemDesktopSlideshow(bool isolated):isolated_(isolated){}
+    bool Available() override {if(isolated_)return false;DesktopCom com;return SUCCEEDED(com.result);}
+    HRESULT Start(const std::filesystem::path& directory) override {
+        if(isolated_)return E_NOTIMPL;DesktopCom com;if(FAILED(com.result))return com.result;
+        Microsoft::WRL::ComPtr<IShellItem> folder;Microsoft::WRL::ComPtr<IShellItemArray> items;
+        HRESULT result=SHCreateItemFromParsingName(directory.c_str(),nullptr,IID_PPV_ARGS(&folder));
+        if(SUCCEEDED(result))result=SHCreateShellItemArrayFromShellItem(folder.Get(),IID_PPV_ARGS(&items));
+        PerformanceTrace trace("native_slideshow_start");
+        if(SUCCEEDED(result))result=com.api->SetSlideshow(items.Get());
+        return result; // Preserve Windows interval/shuffle preferences.
+    }
+    HRESULT Advance(int direction) override {
+        if(isolated_)return E_NOTIMPL;DesktopCom com;if(FAILED(com.result))return com.result;
+        PerformanceTrace trace("native_slideshow_advance");
+        return com.api->AdvanceSlideshow(nullptr,direction<0?1:0);
+    }
+    HRESULT Read(DesktopWallpaperState& state) override {
+        state={};if(isolated_)return E_NOTIMPL;DesktopCom com;if(FAILED(com.result))return com.result;
+        return ReadPrimaryDesktopWallpaper(*com.api.Get(),state);
+    }
+    HRESULT Freeze(const std::filesystem::path& image) override {
+        if(isolated_)return E_NOTIMPL;DesktopCom com;if(FAILED(com.result))return com.result;
+        PerformanceTrace trace("native_slideshow_freeze");
+        return com.api->SetWallpaper(nullptr,image.c_str());
+    }
+private:
+    bool isolated_;
+};
+}
+std::shared_ptr<DesktopSlideshow> CreateDesktopSlideshow(bool noDesktop){return std::make_shared<SystemDesktopSlideshow>(noDesktop);}
+}
 
 #pragma comment(lib,"shell32.lib")
 #pragma comment(lib,"ole32.lib")
@@ -261,7 +319,7 @@ extern "C" DWORD SWP_CALL SWP_CreateGalleryArchive(const wchar_t*tool,const wcha
 }
 
 extern "C" DWORD SWP_CALL SWP_ExportTheme(const SWP_ThemeOptions*t,const SWP_Path*images,DWORD count,const SWP_Options*o,wchar_t*out,DWORD outChars,DWORD*exitCode){try{
- if(!t||!ValidStruct(t->cbSize,sizeof(*t))||!SafeName(t->name)||t->kind>SWP_THEME_MODERN||t->selection>SWP_THEME_CUSTOM||t->sizeIndex>4||t->style>SWP_THEME_TILE||t->colorIndex>=18||t->intervalIndex>=6||!images||!count||count>10000||!Absolute(t->outputDir)||!Absolute(t->templateArchive)||!Absolute(t->sevenZipExe)||!Absolute(t->cabarcExe)||(o&&!ValidStruct(o->cbSize,sizeof(*o)))||!out||!outChars)return ERROR_INVALID_PARAMETER;
+ if(!t||!ValidStruct(t->cbSize,sizeof(*t))||!SafeName(t->name)||t->kind>SWP_THEME_MODERN||t->selection>SWP_THEME_SEVEN_DAYS||t->sizeIndex>4||t->style>SWP_THEME_TILE||t->colorIndex>=18||t->intervalIndex>=6||!images||!count||count>10000||!Absolute(t->outputDir)||!Absolute(t->templateArchive)||!Absolute(t->sevenZipExe)||!Absolute(t->cabarcExe)||(o&&!ValidStruct(o->cbSize,sizeof(*o)))||!out||!outChars)return ERROR_INVALID_PARAMETER;
  if(!fs::is_directory(t->outputDir)||!fs::is_regular_file(t->templateArchive)||!fs::is_regular_file(t->sevenZipExe)||!fs::is_regular_file(t->cabarcExe))return ERROR_PATH_NOT_FOUND;
  for(DWORD i=0;i<count;++i)if(!Absolute(images[i].path)||!ThemeImage(images[i].path,t->sizeIndex))return ERROR_BAD_FORMAT;
  const std::wstring ext=t->kind==SWP_THEME_MODERN?L".deskthemepack":L".themepack";std::wstring output=(fs::path(t->outputDir)/(std::wstring(t->name)+ext)).wstring();if(fs::exists(output))return ERROR_ALREADY_EXISTS;if(output.size()+1>outChars)return ERROR_INSUFFICIENT_BUFFER;

@@ -256,7 +256,8 @@ inline bool LoadFields(const Ini& ini, SWP_Config& c) {
         !number(L"General", L"ChangeRandom", c.changeRandom, 0, 1) || !number(L"General", L"AutoSave", c.autoSave, 0, 1) ||
         !number(L"General", L"First", c.first, 0, 1) || !number(L"General", L"source", c.source, 1, 3) ||
         !number(L"Gallery", L"pause", c.paused, 0, 1) || !number(L"Gallery", L"renderpoint", c.renderPoint, 0, 0xffffffffu) ||
-        !number(L"CurrentWall", L"favorite", c.currentWall.favorite, 0, 1) || !number(L"CurrentWall", L"size", c.currentWall.size, 0, 4)) return false;
+        !number(L"CurrentWall", L"favorite", c.currentWall.favorite, 0, 1) || !number(L"CurrentWall", L"size", c.currentWall.size, 0, 4) ||
+        !number(L"SevenDays", L"NativeSlideshow", c.nativeSevenDays, 0, 1)) return false;
     DWORD autoRun = 0; if (!Number(ini, L"General", L"AutoRun", 0, 0, 1, autoRun)) return false;
     const auto text = [&](const wchar_t* section, const wchar_t* key, auto& out) {
         const auto value = ini.get(section, key, out);
@@ -281,6 +282,7 @@ inline void SaveFields(Ini& ini, const SWP_Config& c) {
     ini.set(L"CurrentWall", L"copyrightlink", c.currentWall.copyrightlink); n(L"CurrentWall", L"favorite", c.currentWall.favorite); n(L"CurrentWall", L"size", c.currentWall.size);
     ini.set(L"Daily", L"LatestEnddate", c.dailyLatestEnddate);
     ini.set(L"SevenDays", L"LatestEnddate", c.sevenLatestEnddate);
+    n(L"SevenDays", L"NativeSlideshow", c.nativeSevenDays);
 }
 template<size_t N> inline bool String(const wchar_t (&value)[N]) {
     const auto end = std::find(value, value + N, L'\0'); if (end == value + N) return false;
@@ -288,7 +290,7 @@ template<size_t N> inline bool String(const wchar_t (&value)[N]) {
 }
 inline bool Valid(const SWP_Config& c) {
     return c.mode >= 1 && c.mode <= 4 && c.changeFreq <= 9 && c.changeRandom <= 1 && c.autoSave <= 1 && c.first <= 1 && c.source >= 1 && c.source <= 3 &&
-        c.paused <= 1 && c.currentWall.favorite <= 1 && c.currentWall.size <= 4 &&
+        c.paused <= 1 && c.currentWall.favorite <= 1 && c.currentWall.size <= 4 && c.nativeSevenDays <= 1 &&
         String(c.galleryDir) && String(c.galleryCurrent) && String(c.currentWall.enddate) && String(c.currentWall.title) &&
         String(c.currentWall.description) && String(c.currentWall.author) && String(c.currentWall.copyrightlink) && String(c.dailyLatestEnddate) &&
         String(c.sevenLatestEnddate) && Date(c.galleryCurrent) && Date(c.currentWall.enddate) && Date(c.dailyLatestEnddate) && Date(c.sevenLatestEnddate);

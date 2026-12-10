@@ -202,5 +202,11 @@
     "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Calendar%20Week%20Start/SVG/ic_fluent_calendar_week_start_24_regular.svg",
     "bytes": 460,
     "sha256": "2ef64b8a0af9b898aac34a96504d321bb03118abfc990a0b124b00e5c2a175f4"
+  },
+  {
+    "name": "ArrowShuffleOff",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Arrow%20Shuffle%20Off/SVG/ic_fluent_arrow_shuffle_off_24_regular.svg",
+    "bytes": 811,
+    "sha256": "107634a1ed36dfc9dea188586f47725b94c3b4f4fe7e870704e97ec735ea7146"
   }
 ]
