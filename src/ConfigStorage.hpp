@@ -252,7 +252,7 @@ inline void Defaults(SWP_Config& c) {
 inline bool LoadFields(const Ini& ini, SWP_Config& c) {
     Defaults(c);
     const auto number = [&](const wchar_t* s, const wchar_t* k, DWORD& out, DWORD min, DWORD max) { return Number(ini, s, k, out, min, max, out); };
-    if (!number(L"General", L"Mode", c.mode, 1, 3) || !number(L"General", L"ChangeFreq", c.changeFreq, 0, 9) ||
+    if (!number(L"General", L"Mode", c.mode, 1, 4) || !number(L"General", L"ChangeFreq", c.changeFreq, 0, 9) ||
         !number(L"General", L"ChangeRandom", c.changeRandom, 0, 1) || !number(L"General", L"AutoSave", c.autoSave, 0, 1) ||
         !number(L"General", L"First", c.first, 0, 1) || !number(L"General", L"source", c.source, 1, 3) ||
         !number(L"Gallery", L"pause", c.paused, 0, 1) || !number(L"Gallery", L"renderpoint", c.renderPoint, 0, 0xffffffffu) ||
@@ -266,8 +266,9 @@ inline bool LoadFields(const Ini& ini, SWP_Config& c) {
     if (!text(L"Gallery", L"dir", c.galleryDir) || !text(L"Gallery", L"current", c.galleryCurrent) ||
         !text(L"CurrentWall", L"enddate", c.currentWall.enddate) || !text(L"CurrentWall", L"title", c.currentWall.title) ||
         !text(L"CurrentWall", L"description", c.currentWall.description) || !text(L"CurrentWall", L"author", c.currentWall.author) ||
-        !text(L"CurrentWall", L"copyrightlink", c.currentWall.copyrightlink) || !text(L"Daily", L"LatestEnddate", c.dailyLatestEnddate)) return false;
-    return Date(c.galleryCurrent) && Date(c.currentWall.enddate) && Date(c.dailyLatestEnddate);
+        !text(L"CurrentWall", L"copyrightlink", c.currentWall.copyrightlink) || !text(L"Daily", L"LatestEnddate", c.dailyLatestEnddate) ||
+        !text(L"SevenDays", L"LatestEnddate", c.sevenLatestEnddate)) return false;
+    return Date(c.galleryCurrent) && Date(c.currentWall.enddate) && Date(c.dailyLatestEnddate) && Date(c.sevenLatestEnddate);
 }
 inline void SaveFields(Ini& ini, const SWP_Config& c) {
     const auto n = [&](const wchar_t* s, const wchar_t* k, DWORD value) { ini.set(s, k, std::to_wstring(value)); };
@@ -279,17 +280,18 @@ inline void SaveFields(Ini& ini, const SWP_Config& c) {
     ini.set(L"CurrentWall", L"description", c.currentWall.description); ini.set(L"CurrentWall", L"author", c.currentWall.author);
     ini.set(L"CurrentWall", L"copyrightlink", c.currentWall.copyrightlink); n(L"CurrentWall", L"favorite", c.currentWall.favorite); n(L"CurrentWall", L"size", c.currentWall.size);
     ini.set(L"Daily", L"LatestEnddate", c.dailyLatestEnddate);
+    ini.set(L"SevenDays", L"LatestEnddate", c.sevenLatestEnddate);
 }
 template<size_t N> inline bool String(const wchar_t (&value)[N]) {
     const auto end = std::find(value, value + N, L'\0'); if (end == value + N) return false;
     const std::wstring text(value, end); return Unicode(text) && text.find_first_of(L"\r\n") == text.npos;
 }
 inline bool Valid(const SWP_Config& c) {
-    return c.mode >= 1 && c.mode <= 3 && c.changeFreq <= 9 && c.changeRandom <= 1 && c.autoSave <= 1 && c.first <= 1 && c.source >= 1 && c.source <= 3 &&
+    return c.mode >= 1 && c.mode <= 4 && c.changeFreq <= 9 && c.changeRandom <= 1 && c.autoSave <= 1 && c.first <= 1 && c.source >= 1 && c.source <= 3 &&
         c.paused <= 1 && c.currentWall.favorite <= 1 && c.currentWall.size <= 4 &&
         String(c.galleryDir) && String(c.galleryCurrent) && String(c.currentWall.enddate) && String(c.currentWall.title) &&
         String(c.currentWall.description) && String(c.currentWall.author) && String(c.currentWall.copyrightlink) && String(c.dailyLatestEnddate) &&
-        Date(c.galleryCurrent) && Date(c.currentWall.enddate) && Date(c.dailyLatestEnddate);
+        String(c.sevenLatestEnddate) && Date(c.galleryCurrent) && Date(c.currentWall.enddate) && Date(c.dailyLatestEnddate) && Date(c.sevenLatestEnddate);
 }
 // Caller holds storageMutex. Corruption preserves exact bytes before default recovery.
 inline DWORD Load(const std::wstring& path, Ini& ini) {

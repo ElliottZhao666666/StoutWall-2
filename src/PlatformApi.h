@@ -16,7 +16,7 @@
 #define SWP_TEXT_CAP 512
 #define SWP_URL_CAP 2048
 
-enum SWP_Mode { SWP_DAILY = 1, SWP_GALLERY = 2, SWP_FAVORITES = 3 };
+enum SWP_Mode { SWP_DAILY = 1, SWP_GALLERY = 2, SWP_FAVORITES = 3, SWP_SEVEN_DAYS = 4 };
 enum SWP_ThemeKind { SWP_THEME_WIN7 = 0, SWP_THEME_MODERN = 1 };
 enum SWP_ThemeStyle { SWP_THEME_CENTER, SWP_THEME_STRETCH, SWP_THEME_FIT,
                       SWP_THEME_FILL, SWP_THEME_TILE };
@@ -49,6 +49,7 @@ typedef struct SWP_Config {
     DWORD paused, renderPoint;
     SWP_CurrentWall currentWall;
     wchar_t dailyLatestEnddate[9]; // [Daily]LatestEnddate; empty or YYYYMMDD.
+    wchar_t sevenLatestEnddate[9]; // [SevenDays]LatestEnddate; complete eight-image set only.
 } SWP_Config;
 
 typedef struct SWP_Path { wchar_t path[SWP_PATH_CAP]; } SWP_Path;

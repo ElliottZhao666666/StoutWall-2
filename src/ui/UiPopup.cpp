@@ -68,6 +68,7 @@ public:
 };
 bool HasPopup(){return (menu&&menu->hwnd)||(tip&&tip->hwnd);}
 std::vector<std::wstring> PopupLabels(){std::vector<std::wstring> labels;auto p=submenu&&submenu->hwnd?submenu.get():menu.get();if(p&&p->hwnd)for(const auto& i:p->items)labels.push_back(i.label);return labels;}
+bool PopupItemEnabled(size_t index){auto p=submenu&&submenu->hwnd?submenu.get():menu.get();return p&&p->hwnd&&index<p->items.size()&&p->items[index].enabled;}
 float PopupWidth(){auto p=submenu&&submenu->hwnd?submenu.get():menu.get();return p&&p->hwnd?p->width:0;}
 PopupHeaderGeometry PopupHeaderLayout(){return menu&&menu->hwnd?menu->headerGeometry:PopupHeaderGeometry{};}
 bool IsUiPopup(HWND w){return w&&((menu&&menu->hwnd==w)||(submenu&&submenu->hwnd==w)||(tip&&tip->hwnd==w));}

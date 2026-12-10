@@ -56,7 +56,7 @@ def verify(runtime, run, allow_backend_changes=False, allow_network_changes=Fals
         check(im.size == (64, 64) and im.getextrema()[:3] == ((255, 255),) * 3
               and im.getextrema()[3] == (0, 255) and sha(data) == icon['sha256'],
               'white_alpha_icon:' + icon['name'])
-    check(len(icons) in (30, 32, 33) and len(new) == 9 + len(icons), 'resource_count_9_plus_icons')
+    check(len(icons) in (30, 32, 33, 34) and len(new) == 9 + len(icons), 'resource_count_9_plus_icons')
     check((runtime / 'assets.dll').stat().st_size < 400 * 1024, 'assets_below_400_KiB')
     pe = [inspect(runtime / name) for name in
           ['StoutWall.exe', 'assets.dll', 'gallery.dll', '7za.exe', 'cabarc.exe']]

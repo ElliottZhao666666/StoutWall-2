@@ -1,0 +1,70 @@
+ready
+page 0
+modepopup
+wait 2
+checkseven menuenabled
+capture popup seven-mode-menu
+dismisspopups
+workbench
+wait 2
+click workbench 25
+ready
+wait 6
+checkseven records
+checkseven actions
+capture workbench seven-workbench-dark
+appearance 1
+wait 2
+capture workbench seven-workbench-light
+appearance 2
+sevenapplycancel
+wait 2
+check modalcancel 0
+capture modal seven-apply-confirm-cancel
+click modal 1
+ready
+sevenfavoritecancel
+wait 2
+check modalcancel 0
+capture modal seven-favorite-confirm-cancel
+click modal 1
+ready
+click workbench 32
+wait 2
+capture modal seven-apply-confirm-accept
+click modal 2
+ready
+checkseven selectedapplied
+sevenretry
+wait 3
+capture workbench seven-current-desktop
+page 0
+wait 2
+capture main seven-mode-home
+tray
+wait 2
+capture popup seven-tray
+openchild 7
+wait 2
+checkseven menuenabled
+capture popup seven-tray-modes
+dismisspopups
+source 3
+ready
+wait 3
+checkseven fallback
+checkseven disabled
+capture workbench custom-source-workbench
+modepopup
+wait 2
+checkseven menudisabled
+capture popup custom-source-mode-disabled
+dismisspopups
+mode 4
+check mode 1
+page 1
+scroll main 10000 300
+wait 6
+checkseven settingsdisabled
+capture main custom-source-settings
+exit

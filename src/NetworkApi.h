@@ -64,6 +64,11 @@ SWN_API DWORD SWN_CALL SWN_FetchLatest(DWORD source, const SWN_Options* options,
                              SWN_Metadata* metadata, DWORD* httpStatus);
 SWN_API DWORD SWN_CALL SWN_ParseMetadata(DWORD source, const void* utf8, DWORD bytes,
                                 SWN_Metadata* metadata);
+// Official sources only. n=8; validates the complete array before exposing outputs.
+SWN_API DWORD SWN_CALL SWN_ParseRecent(DWORD source, const void* utf8, DWORD bytes,
+                                     SWN_Metadata* metadata, DWORD capacity, DWORD* count);
+SWN_API DWORD SWN_CALL SWN_FetchRecent(DWORD source, const SWN_Options* options,
+                                     SWN_Metadata* metadata, DWORD capacity, DWORD* count, DWORD* httpStatus);
 // All five sizes use the same official urlbase, including SWN_CUSTOM metadata.
 SWN_API DWORD SWN_CALL SWN_BuildImageUrl(const SWN_Metadata* metadata, DWORD sizeIndex,
                                 wchar_t* url, DWORD urlChars);

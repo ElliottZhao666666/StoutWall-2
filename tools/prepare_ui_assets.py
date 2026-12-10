@@ -17,7 +17,7 @@ ICONS = [('Subtract','subtract'),('Dismiss','dismiss'),('Image','image'),
  ('Checkmark','checkmark'),('ChevronDown','chevron_down'),('CalendarToday','calendar_today'),
  ('Library','library'),('Desktop','desktop'),('Delete','delete'),
  ('ArrowExportUp','arrow_export_up'),('PaintBrush','paint_brush'),('Folder','folder'),
- ('Broom','broom'),('Phone','phone'),('SignOut','sign_out'),('PlugConnected','plug_connected'),('Copy','copy')]
+ ('Broom','broom'),('Phone','phone'),('SignOut','sign_out'),('PlugConnected','plug_connected'),('Copy','copy'),('CalendarWeekStart','calendar_week_start')]
 def download(url):
     return urllib.request.urlopen(url,timeout=40).read()
 def icon(pair):

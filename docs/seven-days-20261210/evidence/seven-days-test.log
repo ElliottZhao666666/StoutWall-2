@@ -1,0 +1,71 @@
+seven_days_backend_test.cpp
+≥¢ ‘∂‘°∞FileSystem°±Ã·π©≥Ã–Ú÷¥–– InitializeDefaultDrives ≤Ÿ◊˜ ß∞‹°£
+PASS runtime fixture root required
+PASS test root must be new
+PASS isolated fixture open
+PASS isolated fixture record
+PASS fixture image export
+PASS fixture image export
+PASS fixture image export
+PASS fixture image export
+PASS fixture image export
+PASS isolated fixture close
+PASS metadata sorted newest first
+PASS duplicate dates reject complete output atomically
+PASS partial metadata set rejected
+PASS custom source rejected by recent API
+PASS small output buffer rejected
+PASS global official metadata accepted
+PASS invalid JSON rejected
+PASS load isolated config
+PASS save isolated config
+PASS test startup performs no network request
+PASS eight applied-size originals and one manifest
+PASS initial update downloads only eight requested originals
+PASS recent set download concurrency bounded at four
+PASS seven refresh preserves mode and gallery and persists success marker
+PASS seven success marker survives config reload
+PASS seven browsing independent from daily mode
+PASS save imports selected historical image without changing mode
+PASS repeated save does not duplicate gallery record
+PASS favorite imports five sizes for the selected historical date
+PASS gallery imports download all five dimensions
+PASS enter seven mode with complete cached set
+PASS apply uses selected seven-day date
+PASS applying another image preserves all eight unique sequence members
+PASS paused seven mode does not advance
+PASS seven mode uses gallery frequency and timer advance
+PASS random rotation avoids adjacent repeats across cycle boundaries
+PASS manual today refresh updates both markers and preserves seven mode
+PASS resize commits exactly eight new application-size originals
+PASS other-size preview downloads on demand outside original set
+PASS same preview reuses cached image
+PASS failed historical preview reported
+PASS failed preview restores previous selection identity
+PASS failed preview resize reported
+PASS failed preview resize restores previous image size
+PASS interrupted set download reported
+PASS partial download preserves complete old set byte for byte
+PASS manifest lock acquired
+PASS locked manifest rejects publication
+PASS failed manifest commit removes unpublished images and preserves old group
+PASS failed size download reported
+PASS failed resize retains configured dimension and complete originals
+PASS current image lock acquired
+PASS application write failure reported after cache preparation
+PASS application failure rolls cache manifest and eight original files back
+PASS custom source safely exits seven mode and seven browsing
+PASS custom source cannot enter seven mode
+PASS custom source cannot update seven images
+PASS return to official source rebuilds valid eight-image set
+PASS failed official source change never rotates stale-source records
+PASS official source recovery restores usable sequence
+PASS restart validates persisted set without redownloading
+PASS restart rejects a manifest containing a corrupt original
+PASS manual update repairs corrupt original and republishes complete set
+PASS standalone manifest validation accepts repaired group
+PASS cancelled update rejected
+PASS cancellation leaves published group unchanged
+PASS cross-day refresh expires only the oldest image and retains exactly eight
+PASS incomplete cross-day response rejected
+RESULT PASS checks=68 root=E:\BlahBlah\e\ËÉñÂì•ÊØèÊó•Â£ÅÁ∫∏\1.1.0UNPACK\StoutWall_ReBuild_2\build\tests\seven-days-26588

@@ -10,11 +10,14 @@
 #include <string>
 #include <vector>
 #include <new>
+#include <set>
 #pragma comment(lib, "winhttp.lib")
 
 #ifndef STOUTWALL_STATIC_LINK
 #pragma comment(linker, "/EXPORT:SWN_FetchLatest=_SWN_FetchLatest@16")
 #pragma comment(linker, "/EXPORT:SWN_ParseMetadata=_SWN_ParseMetadata@16")
+#pragma comment(linker, "/EXPORT:SWN_ParseRecent=_SWN_ParseRecent@24")
+#pragma comment(linker, "/EXPORT:SWN_FetchRecent=_SWN_FetchRecent@24")
 #pragma comment(linker, "/EXPORT:SWN_BuildImageUrl=_SWN_BuildImageUrl@16")
 #pragma comment(linker, "/EXPORT:SWN_DownloadImage=_SWN_DownloadImage@24")
 #pragma comment(linker, "/EXPORT:SWN_ValidateImage=_SWN_ValidateImage@12")
@@ -237,7 +240,7 @@ bool ValidFallback(const std::wstring& url,DWORD size) {
             (c>=L'0'&&c<=L'9')||c==L'_'||c==L'-';
     });
 }
-DWORD parseMetadata(DWORD source,const void*bytes,DWORD count,SWN_Metadata*out){if(source<1||source>3||!MetadataPrefix(out))return ERROR_INVALID_PARAMETER;std::wstring text;if(!Utf8(bytes,count,text))return ERROR_INVALID_DATA;J root;Parser parser(text);if(!parser.parse(root)||root.k!=J::obj)return ERROR_INVALID_DATA;const J*item=&root;if(source!=SWN_CUSTOM){const J*images=root.get(L"images");if(!images||images->k!=J::arr||images->a.empty()||images->a[0].k!=J::obj)return ERROR_INVALID_DATA;item=&images->a[0];}
+DWORD parseItem(DWORD source,const J*item,SWN_Metadata*out){
  std::wstring date=field(item,L"enddate"),title=field(item,L"title"),desc=field(item,L"description"),author=field(item,L"author"),link=field(item,L"copyrightlink"),base=field(item,L"urlbase");
  if(source!=SWN_CUSTOM){std::wstring copyright=field(item,L"copyright");size_t mark=copyright.find(L" (");if(mark!=copyright.npos){if(desc.empty())desc=trim(copyright.substr(0,mark));if(author.empty()){author=trim(copyright.substr(mark+2));if(!author.empty()&&author.back()==L')')author.pop_back();author=trim(author);if(!author.empty()&&author.front()==0xa9){author.erase(author.begin());author=trim(author);}}}else if(desc.empty())desc=copyright;}
  if(!ValidDate(date)||title.empty()||!ValidBase(base))return ERROR_INVALID_DATA;SWN_Metadata m{};m.cbSize=out->cbSize>=sizeof(m)?sizeof(m):SWN_METADATA_V1_SIZE;m.source=source;
@@ -254,12 +257,38 @@ DWORD parseMetadata(DWORD source,const void*bytes,DWORD count,SWN_Metadata*out){
      }
  }
  std::wstring wp=field(item,L"wp");m.wp=(wp==L"true"||wp==L"1");std::memcpy(out,&m,m.cbSize);return ERROR_SUCCESS;}
+DWORD parseMetadata(DWORD source,const void*bytes,DWORD count,SWN_Metadata*out){if(source<1||source>3||!MetadataPrefix(out))return ERROR_INVALID_PARAMETER;std::wstring text;if(!Utf8(bytes,count,text))return ERROR_INVALID_DATA;J root;Parser parser(text);if(!parser.parse(root)||root.k!=J::obj)return ERROR_INVALID_DATA;const J*item=&root;if(source!=SWN_CUSTOM){const J*images=root.get(L"images");if(!images||images->k!=J::arr||images->a.empty()||images->a[0].k!=J::obj)return ERROR_INVALID_DATA;item=&images->a[0];}return parseItem(source,item,out);}
 bool jpeg(const std::vector<unsigned char>&b,DWORD&w,DWORD&h){if(b.size()<12||b[0]!=255||b[1]!=216)return false;size_t p=2;while(p+1<b.size()){if(b[p++]!=255)return false;while(p<b.size()&&b[p]==255)++p;if(p==b.size())return false;unsigned char m=b[p++];if(m==217)break;if(m==1||(m>=208&&m<=215))continue;if(p+2>b.size())return false;size_t n=(b[p]<<8)|b[p+1];if(n<2||n>b.size()-p)return false;bool sof=(m>=192&&m<=195)||(m>=197&&m<=199)||(m>=201&&m<=203)||(m>=205&&m<=207);if(sof){if(n<7)return false;h=(b[p+3]<<8)|b[p+4];w=(b[p+5]<<8)|b[p+6];return w&&h;}if(m==218)break;p+=n;}return false;}
 bool dims(DWORD i,DWORD w,DWORD h){static const DWORD xy[5][2]={{3840,2160},{1920,1200},{1920,1080},{1024,768},{1080,1920}};return i==5||(i<5&&w==xy[i][0]&&h==xy[i][1]);}
 DWORD validate(const wchar_t*path,DWORD i,SWN_ImageInfo*info){if(!path||!*path||i>SWN_SIZE_COUNT)return ERROR_INVALID_PARAMETER;HANDLE f=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);if(f==INVALID_HANDLE_VALUE)return LastError();LARGE_INTEGER z{};if(!GetFileSizeEx(f,&z)){DWORD e=LastError();CloseHandle(f);return e;}if(z.QuadPart<12||z.QuadPart>100ll*1024*1024){CloseHandle(f);return ERROR_FILE_TOO_LARGE;}std::vector<unsigned char>b(static_cast<size_t>(z.QuadPart));DWORD n=0;BOOL ok=ReadFile(f,b.data(),static_cast<DWORD>(b.size()),&n,nullptr);DWORD e=ok?0:LastError();CloseHandle(f);if(!ok)return e;if(n!=b.size())return ERROR_HANDLE_EOF;DWORD w=0,h=0;if(!jpeg(b,w,h)||b[b.size()-2]!=255||b.back()!=217)return ERROR_INVALID_DATA;if(!dims(i,w,h))return ERROR_BAD_FORMAT;if(info){if(info->cbSize<sizeof(*info))return ERROR_INVALID_PARAMETER;info->width=w;info->height=h;info->bytes=z.QuadPart;}return 0;}
 }
 
 extern "C" DWORD SWN_CALL SWN_ParseMetadata(DWORD s,const void*b,DWORD n,SWN_Metadata*m){try{return parseMetadata(s,b,n,m);}catch(const std::bad_alloc&){return ERROR_NOT_ENOUGH_MEMORY;}catch(...){return ERROR_INVALID_DATA;}}
+extern "C" DWORD SWN_CALL SWN_ParseRecent(DWORD source,const void*bytes,DWORD length,SWN_Metadata*out,DWORD capacity,DWORD*count){
+    if(count)*count=0;
+    try{
+        if((source!=SWN_GLOBAL&&source!=SWN_CN)||!out||capacity<8||!count)return ERROR_INVALID_PARAMETER;
+        for(DWORD i=0;i<8;++i)if(out[i].cbSize<sizeof(SWN_Metadata))return ERROR_INVALID_PARAMETER;
+        std::wstring text;if(!Utf8(bytes,length,text))return ERROR_INVALID_DATA;
+        J root;Parser parser(text);if(!parser.parse(root)||root.k!=J::obj)return ERROR_INVALID_DATA;
+        const auto*images=root.get(L"images");if(!images||images->k!=J::arr||images->a.size()!=8)return ERROR_INVALID_DATA;
+        std::vector<SWN_Metadata> parsed(8);std::set<std::wstring> dates;
+        for(size_t i=0;i<8;++i){parsed[i].cbSize=sizeof(SWN_Metadata);if(images->a[i].k!=J::obj)return ERROR_INVALID_DATA;
+            const auto error=parseItem(source,&images->a[i],&parsed[i]);if(error)return error;
+            if(!dates.insert(parsed[i].enddate).second)return ERROR_INVALID_DATA;}
+        std::sort(parsed.begin(),parsed.end(),[](const auto&a,const auto&b){return wcscmp(a.enddate,b.enddate)>0;});
+        std::copy(parsed.begin(),parsed.end(),out);*count=8;return ERROR_SUCCESS;
+    }catch(const std::bad_alloc&){return ERROR_NOT_ENOUGH_MEMORY;}catch(...){return ERROR_INVALID_DATA;}
+}
+extern "C" DWORD SWN_CALL SWN_FetchRecent(DWORD source,const SWN_Options*o,SWN_Metadata*out,DWORD capacity,DWORD*count,DWORD*status){
+    if(count)*count=0;
+    try{
+        if((source!=SWN_GLOBAL&&source!=SWN_CN)||!out||capacity<8||!count||(o&&(o->cbSize<sizeof(*o)||!Bounded(o->proxy))))return ERROR_INVALID_PARAMETER;
+        const auto url=source==SWN_CN?L"https://cn.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=zh-CN":L"https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8";
+        Reply reply;const DWORD error=Get(url,o,reply);if(status)*status=reply.status;
+        return error?error:SWN_ParseRecent(source,reply.bytes.data(),static_cast<DWORD>(reply.bytes.size()),out,capacity,count);
+    }catch(const std::bad_alloc&){return ERROR_NOT_ENOUGH_MEMORY;}catch(...){return ERROR_INVALID_DATA;}
+}
 extern "C" DWORD SWN_CALL SWN_FetchLatest(DWORD source,const SWN_Options*o,SWN_Metadata*m,DWORD*status){try{if(source<1||source>3||!MetadataPrefix(m)||(o&&(o->cbSize<sizeof(*o)||!Bounded(o->proxy))))return ERROR_INVALID_PARAMETER;const wchar_t*url=source==SWN_CN?L"https://cn.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=zh-CN":source==SWN_GLOBAL?L"https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1":L"https://api.bingpics.ybjun.com/api/latest";Reply r;DWORD e=Get(url,o,r);if(status)*status=r.status;return e?e:parseMetadata(source,r.bytes.data(),static_cast<DWORD>(r.bytes.size()),m);}catch(const std::bad_alloc&){return ERROR_NOT_ENOUGH_MEMORY;}catch(...){return ERROR_INVALID_DATA;}}
 extern "C" DWORD SWN_CALL SWN_BuildImageUrl(const SWN_Metadata*m,DWORD i,wchar_t*out,DWORD cap){if(!MetadataPrefix(m)||i>=SWN_SIZE_COUNT||!out||!cap||!Bounded(m->urlbase))return ERROR_INVALID_PARAMETER;try{std::wstring b=m->urlbase;if(!ValidBase(b))return ERROR_INVALID_NAME;std::wstring u=L"https://www.bing.com"+b+L"_"+sizes[i]+L".jpg&rf=LaDigue_"+sizes[i]+L".jpg&pid=hp";if(u.size()+1>cap)return ERROR_INSUFFICIENT_BUFFER;std::copy(u.begin(),u.end(),out);out[u.size()]=0;return 0;}catch(...){return ERROR_NOT_ENOUGH_MEMORY;}}
 extern "C" DWORD SWN_CALL SWN_ValidateImage(const wchar_t*p,DWORD i,SWN_ImageInfo*m){try{if(m&&m->cbSize<sizeof(*m))return ERROR_INVALID_PARAMETER;return validate(p,i,m);}catch(const std::bad_alloc&){return ERROR_NOT_ENOUGH_MEMORY;}catch(...){return ERROR_INVALID_DATA;}}

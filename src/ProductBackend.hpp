@@ -14,13 +14,14 @@ enum class ProductAction {
     BrowseFilter, BrowseFavorite, BrowseDelete, BrowseApply, ClearFavorites,
     ValidateLibrary, ValidateRelocation, SwitchLibrary, Relocate, PackLibrary,
     SaveCurrent, StoreLatest, ExportBrowse, ExportAllSizes, ExportTheme, Source,
-    Tick, Shutdown, BrowseSize, ReloadLibrary, RefreshAutoRun, RecheckSchedule
+    Tick, Shutdown, BrowseSize, ReloadLibrary, RefreshAutoRun, RecheckSchedule,
+    RefreshSevenDays, StoreSelected
 };
 
-// Integer conventions: mode=1 daily/2 gallery/3 favorites; size=0..4 in the
+// Integer conventions: mode=1 daily/2 gallery/3 favorites/4 seven days; size=0..4 in the
 // original UI order; frequency=0..9; source=1 global/2 China/3 custom. Boolean
 // toggles including AutoRun use value 0 or 1. BrowseFilter uses 0 for all records and 1 for
-// favorites. BrowseSelect uses a 1-based ordinal in the active filter, or text
+// favorites, 2 for the seven-day cache. BrowseSelect uses a 1-based ordinal in the active filter, or text
 // as an exact YYYYMMDD date. ExportBrowse uses size 1..5 (LibraryApi order).
 // SaveCurrent.text is a file path; ExportAllSizes.text is a directory;
 // Relocate.text is the new gallery directory. ExportTheme uses theme.
@@ -44,6 +45,9 @@ struct ProductSnapshot {
     int total = 0, favorites = 0;
     DWORD intervalMs = 0;
     uint64_t dailyDueUnixSeconds = 0;
+    uint64_t sevenDueUnixSeconds = 0;
+    int sevenDayCount = 0, browseCategory = 0;
+    bool selectedInLibrary = false;
     bool hasCurrent = false, hasSelected = false;
     bool autoRunPreference = false;
     DWORD autoRunError = ERROR_SUCCESS;

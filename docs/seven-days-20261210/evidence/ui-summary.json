@@ -1,0 +1,20 @@
+[
+  {
+    "run": "seven-days-ui-20261210-02",
+    "assertions": 39,
+    "screenshots": 13,
+    "passed": true
+  },
+  {
+    "run": "seven-days-core-ui-20261210-01",
+    "assertions": 149,
+    "screenshots": 42,
+    "passed": true
+  },
+  {
+    "run": "seven-days-refinement-ui-20261210-01",
+    "assertions": 87,
+    "screenshots": 27,
+    "passed": true
+  }
+]

@@ -196,5 +196,11 @@
     "source": "https://github.com/microsoft/fluentui-system-icons/blob/main/assets/Copy/SVG/ic_fluent_copy_24_regular.svg",
     "bytes": 658,
     "sha256": "cffbd62ec17477b8dd921a6214dad1e776bf3ebc229bf6ee0d1a1ba0f0d5b82e"
+  },
+  {
+    "name": "CalendarWeekStart",
+    "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Calendar%20Week%20Start/SVG/ic_fluent_calendar_week_start_24_regular.svg",
+    "bytes": 460,
+    "sha256": "2ef64b8a0af9b898aac34a96504d321bb03118abfc990a0b124b00e5c2a175f4"
   }
 ]

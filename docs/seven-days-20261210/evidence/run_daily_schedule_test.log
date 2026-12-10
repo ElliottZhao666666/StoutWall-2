@@ -1,0 +1,3 @@
+daily_schedule_test.cpp
+尝试对“FileSystem”提供程序执行 InitializeDefaultDrives 操作失败。
+PASS: daily windows, fixed deadline, stale/retry, resume, clock changes, month/year/leap and DST boundaries.

@@ -1,0 +1,4 @@
+Isolated accent test root: E:\BlahBlah\e\胖哥每日壁纸\1.1.0UNPACK\StoutWall_ReBuild_2\tools\..\build\tests\accent-theme-20261209-9717-10531
+尝试对“FileSystem”提供程序执行 InitializeDefaultDrives 操作失败。
+OBSERVED source=fallback accent=#2B7A62 luminance=0.15314501 foreground=#FFFFFF
+PASS accent-theme assertions=142415 palettes=10338 minimum_on_accent=4.58524841 minimum_accent_text=4.50000000

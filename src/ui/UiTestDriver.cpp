@@ -62,6 +62,31 @@ void UiTestDriver::Tick(){if(lines_.empty()||index_>=lines_.size())return;if(wai
     if(command==L"click"){int id=0;line>>id;auto w=window(arg);Check(w&&w->hwnd,"click_target_exists");if(w&&w->hwnd)w->OnClick(id);return;}
     if(command==L"hover"||command==L"tap"){int id=0;line>>id;auto w=window(arg);bool found=false;if(w)for(auto hit:w->paint.hits)if(hit.id==id&&hit.enabled){found=true;auto pt=MAKELPARAM(static_cast<int>((hit.rect.left+hit.rect.right)*w->Scale()/2),static_cast<int>((hit.rect.top+hit.rect.bottom)*w->Scale()/2));SendMessageW(w->hwnd,WM_MOUSEMOVE,0,pt);if(command==L"tap"){SendMessageW(w->hwnd,WM_LBUTTONDOWN,MK_LBUTTON,pt);SendMessageW(w->hwnd,WM_LBUTTONUP,0,pt);}break;}Check(found,"native_pointer_hit");return;}
     if(command==L"mode"){app.SetMode(std::stoi(arg));return;}
+    if(command==L"source"){app.Submit(ProductAction::Source,std::stoi(arg));return;}
+    if(command==L"sevenretry"){
+        const auto saved=app.snapshot;const auto savedTick=app.nextTick_;
+        const auto deadline=GetTickCount64()+250000;app.snapshot.config.paused=0;app.nextTick_=deadline;
+        constexpr uint64_t id=~uint64_t{0};app.pending_[id]={ProductAction::RefreshSevenDays,L""};
+        TaskResult failed;failed.id=id;failed.operation=2;failed.code=ERROR_CONNECTION_ABORTED;failed.message=L"Injected seven-day refresh failure";
+        app.Done(failed);const auto now=static_cast<uint64_t>(std::time(nullptr));
+        Check(!app.modal&&!app.busy,"automatic_seven_failure_has_no_blocking_dialog");
+        Check(app.nextTick_==deadline,"seven_failure_preserves_rotation_deadline");
+        Check(app.snapshot.sevenDueUnixSeconds>=now+59&&app.snapshot.sevenDueUnixSeconds<=now+60,"seven_failure_retries_after_sixty_seconds");
+        app.snapshot=saved;app.nextTick_=savedTick;app.ArmSchedule();return;
+    }
+    if(command==L"sevenapplycancel"){const auto mode=app.snapshot.config.mode;const auto date=RecordDate(app.snapshot.current);app.ApplySelected();Check(!app.busy&&app.snapshot.config.mode==mode&&RecordDate(app.snapshot.current)==date,"seven_apply_cancel_preserves_mode_and_desktop");return;}
+    if(command==L"sevenfavoritecancel"){const int count=app.snapshot.total;const int favorite=app.snapshot.selected.favorite;app.FavoriteSelected();Check(!app.busy&&app.snapshot.total==count&&app.snapshot.selected.favorite==favorite,"seven_favorite_cancel_does_not_import");return;}
+    if(command==L"checkseven"){
+        if(arg==L"menuenabled"||arg==L"menudisabled"){Check(PopupLabels()==ModeNames,"four_mode_labels");Check(PopupItemEnabled(3)==(arg==L"menuenabled"),"seven_mode_menu_availability");}
+        else if(arg==L"records")Check(app.snapshot.browseCategory==2&&app.snapshot.records.size()==8&&app.workbench&&app.workbench->sevenDays,"seven_workbench_records");
+        else if(arg==L"actions"){bool apply=false,favorite=false,store=false,remove=false;for(const auto& hit:app.workbench->paint.hits){apply|=hit.id==32;favorite|=hit.id==33;store|=hit.id==37;remove|=hit.id==34;}Check(apply&&favorite&&store&&!remove,"seven_workbench_three_actions");}
+        else if(arg==L"selectedapplied")Check(app.snapshot.config.mode==SWP_SEVEN_DAYS&&RecordDate(app.snapshot.current)==RecordDate(app.snapshot.selected),"seven_selected_image_applied");
+        else if(arg==L"fallback")Check(app.snapshot.config.mode==SWP_DAILY&&app.snapshot.config.source==SWN_CUSTOM&&app.snapshot.browseCategory==0&&app.snapshot.sevenDayCount==0,"custom_source_fallback");
+        else if(arg==L"stored")Check(app.snapshot.selectedInLibrary&&app.snapshot.selected.favorite,"selected_historical_image_stored_and_favorited");
+        else if(arg==L"disabled"){bool seven=false;for(const auto& hit:app.workbench->paint.hits)if(hit.id==25)seven=!hit.enabled&&hit.tooltip==L"仅必应官方源可用";Check(seven,"custom_source_seven_navigation_disabled");}
+        else if(arg==L"settingsdisabled"){bool disabled=false;for(const auto& hit:app.main->paint.hits)if(hit.id==136)disabled=!hit.enabled&&hit.tooltip==L"仅必应官方源可用";Check(disabled,"custom_source_manual_update_disabled");}
+        else Check(false,"unknown_seven_check");return;
+    }
     if(command==L"tooltiphit"){int id=0;line>>id;auto w=window(arg);bool found=false;if(w)for(const auto& hit:w->paint.hits)if(hit.id==id&&!hit.tooltip.empty()){found=true;ShowTooltip(*w,hit.rect,hit.tooltip);break;}Check(found,"tooltip_bound_to_control");return;}
     if(command==L"size"){app.Submit(ProductAction::ChangeSize,std::stoi(arg));return;}
     if(command==L"browsesize"){app.theme.previewSize=std::stoi(arg);if(app.workbench)app.workbench->OnResourcesLost();app.Submit(ProductAction::BrowseSize,std::stoi(arg));return;}

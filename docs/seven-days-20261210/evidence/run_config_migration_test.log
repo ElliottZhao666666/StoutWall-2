@@ -1,0 +1,6 @@
+Platform.cpp
+尝试对“FileSystem”提供程序执行 InitializeDefaultDrives 操作失败。
+UiSupport.cpp
+ProductOptions.cpp
+config_migration_test.cpp
+Isolated test root: "E:\\BlahBlah\\e\\PASS 449 checks; no wallpaper, Run, or real user-data operations

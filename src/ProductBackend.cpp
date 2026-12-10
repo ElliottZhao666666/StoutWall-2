@@ -4,6 +4,7 @@
 #include "GalleryImage.hpp"
 #include "SequenceRandom.hpp"
 #include "DailySchedule.hpp"
+#include "SevenDayCache.hpp"
 #include "GalleryMetadataCache.hpp"
 #include "OriginalImageCache.hpp"
 #include "PerformanceTrace.hpp"
@@ -183,6 +184,9 @@ struct ProductBackend::Impl {
     bool autoRunOtherCommand = false;
     bool dailyFetchFailed = false;
     DailySchedule dailySchedule;
+    DailySchedule sevenSchedule;
+    SevenDayCache seven;
+    bool browseSevenDays=false;
     bool browseFavoritesOnly = false;
     HANDLE cancel = nullptr;
     std::wstring proxy;
@@ -309,6 +313,7 @@ struct ProductBackend::Impl {
     }
 
     std::vector<SWL_Record> FilteredRecords() const {
+        if(browseSevenDays)return SevenRecords();
         std::vector<SWL_Record> result;
         result.reserve(allRecords.size());
         for (const auto& record : allRecords)
@@ -321,6 +326,33 @@ struct ProductBackend::Impl {
             if (DateOf(record) == date) { found = true; return record; }
         }
         found = false; return {};
+    }
+
+    std::vector<SWL_Record> SevenRecords() const {
+        std::vector<SWL_Record> records;
+        if(seven.source!=config.source||config.source==SWN_CUSTOM)return records;
+        for(const auto&m:seven.items){auto record=NetworkRecord(m);bool found=false;const auto stored=FindRecord(m.enddate,found);if(found)record.favorite=stored.favorite;records.push_back(record);}
+        return records;
+    }
+    SWL_Record BrowseRecord(const std::wstring& date,bool& found) const {
+        if(!browseSevenDays)return FindRecord(date,found);
+        const auto records=SevenRecords();for(const auto&r:records)if(DateOf(r)==date){found=true;return r;}found=false;return {};
+    }
+    bool SevenCurrent() const {
+        return seven.items.size()==8&&seven.source==config.source&&seven.size==config.currentWall.size&&
+            Get(config.sevenLatestEnddate)==DailySchedule::Date(std::time(nullptr))&&Get(seven.items.front().enddate)==Get(config.sevenLatestEnddate);
+    }
+    void PlanSeven(){if(config.source!=SWN_CUSTOM)sevenSchedule.Plan(std::time(nullptr),config.source,SevenCurrent(),random);}
+    void UpdateSeven(DWORD size,bool keepPrevious=false) {
+        if(config.source==SWN_CUSTOM)Fail(L"七日壁纸仅必应官方源可用。");
+        try{seven.Update(dataRoot,config.source,size,NetworkOptions(),DailySchedule::Date(std::time(nullptr)),keepPrevious);}
+        catch(...){sevenSchedule.Retry(std::time(nullptr));throw;}
+        Put(config.sevenLatestEnddate,Get(seven.items.front().enddate),L"seven-day latest date");
+        ++libraryRevision;selectedImageDate.clear();selectedImageSize=-1;PlanSeven();
+    }
+    void StoreSeven(const std::wstring& date){
+        const auto*m=seven.Find(date);if(!m||seven.source!=config.source)Fail(L"所选七日壁纸已不在当前列表，请刷新后重试。");
+        ImportLatest(*m);recordsDirty=true;
     }
 
     std::vector<unsigned char> GetImage(const std::wstring& date, DWORD librarySize) {
@@ -360,6 +392,7 @@ struct ProductBackend::Impl {
 
     std::vector<unsigned char> PreviewImage(const SWL_Record& record,
                                            const std::vector<unsigned char>& original) {
+        if(config.mode==SWP_SEVEN_DAYS)return original;
         if (config.currentWall.size != SWN_UHD || !libraryOpen) return original;
         bool found = false; FindRecord(DateOf(record), found);
         if (found) {
@@ -376,9 +409,10 @@ struct ProductBackend::Impl {
     std::vector<SWL_Record> BuildSequence(DWORD mode, const std::wstring& pinnedDate = {}) {
         std::vector<SWL_Record> result;
         if (mode == SWP_DAILY) return result;
-        for (const auto& record : allRecords)
+        const auto records=mode==SWP_SEVEN_DAYS?SevenRecords():allRecords;
+        for (const auto& record : records)
             if (mode != SWP_FAVORITES || record.favorite) result.push_back(record);
-        if ((config.changeRandom && mode == SWP_GALLERY) || mode == SWP_FAVORITES) {
+        if ((config.changeRandom && (mode == SWP_GALLERY||mode==SWP_SEVEN_DAYS)) || mode == SWP_FAVORITES) {
             size_t pinnedPosition = static_cast<size_t>(-1);
             size_t pinnedIndex = static_cast<size_t>(-1);
             if (!pinnedDate.empty()) {
@@ -411,7 +445,7 @@ struct ProductBackend::Impl {
     void RebuildSequence() {
         const std::wstring keep = hasCurrent ? DateOf(current) : std::wstring();
         DWORD rebuiltMode = config.mode;
-        auto rebuilt = BuildSequence(rebuiltMode, config.changeRandom && rebuiltMode == SWP_GALLERY ? keep : std::wstring());
+        auto rebuilt = BuildSequence(rebuiltMode, config.changeRandom && (rebuiltMode == SWP_GALLERY||rebuiltMode==SWP_SEVEN_DAYS) ? keep : std::wstring());
         if (rebuiltMode == SWP_FAVORITES && rebuilt.empty() && !allRecords.empty()) {
             rebuiltMode = SWP_GALLERY;
             rebuilt = BuildSequence(rebuiltMode, config.changeRandom ? keep : std::wstring());
@@ -426,7 +460,7 @@ struct ProductBackend::Impl {
             return DateOf(record) == keep;
         });
         if (found != rebuilt.end()) sequencePosition = static_cast<size_t>(found - rebuilt.begin());
-        else if (config.changeRandom && rebuiltMode == SWP_GALLERY)
+        else if (config.changeRandom && (rebuiltMode == SWP_GALLERY||rebuiltMode==SWP_SEVEN_DAYS))
             sequencePosition = ChooseRandomSequenceIndex(rebuilt.size(), random);
         else sequencePosition = SequenceStart(rebuilt, {});
         if (hasCurrent && !keep.empty() && found == rebuilt.end())
@@ -469,18 +503,26 @@ struct ProductBackend::Impl {
 
     void SelectBrowse(const std::wstring& date) {
         bool found = false;
-        SWL_Record record = FindRecord(date, found);
+        SWL_Record record = BrowseRecord(date, found);
         if (!found) Fail(L"The requested gallery record does not exist");
+        const auto previous=selected;const auto previousDate=selectedDate;const auto previousImage=selectedImage;
+        const auto previousImageDate=selectedImageDate;const auto previousSize=selectedImageSize;
+        const bool previouslySelected=hasSelected,previousUnavailable=selectedImageUnavailable;
         selected = record; selectedDate = date; hasSelected = true;
-        RefreshSelectedImage();
+        try{RefreshSelectedImage();}catch(...){selected=previous;selectedDate=previousDate;selectedImage=previousImage;
+            selectedImageDate=previousImageDate;selectedImageSize=previousSize;hasSelected=previouslySelected;selectedImageUnavailable=previousUnavailable;throw;}
     }
 
     void RefreshSelectedImage() {
         if (!hasSelected) { selectedImage.clear(); return; }
         bool found = false;
-        selected = FindRecord(selectedDate, found);
+        selected = BrowseRecord(selectedDate, found);
         if (!found) { hasSelected = false; selectedDate.clear(); selectedImage.clear(); return; }
         const DWORD size = browseSize<0?config.currentWall.size:static_cast<DWORD>(browseSize);
+        if(browseSevenDays){
+            if(selectedImageDate==selectedDate&&selectedImageSize==static_cast<int>(size)&&!selectedImage.empty())return;
+            selectedImage=seven.Image(selectedDate,size,NetworkOptions(),dataRoot);selectedImageDate=selectedDate;selectedImageSize=static_cast<int>(size);return;
+        }
         const int displaySize=static_cast<int>(size==SWN_UHD?SWN_1920x1080:size);
         if(selectedImageDate==selectedDate&&selectedImageSize==displaySize&&(!selectedImage.empty()||selectedImageUnavailable))return;
         selectedImageDate.clear();selectedImageSize=-1;selectedImageUnavailable=false;
@@ -544,7 +586,8 @@ struct ProductBackend::Impl {
         SWP_Config nextConfig = config;
         nextConfig.mode = mode;
         nextConfig.renderPoint = static_cast<DWORD>(position + 1);
-        ApplyCurrent(record, GetImage(DateOf(record), LibrarySizeIndex(config.currentWall.size)), nextConfig, true);
+        if(mode==SWP_SEVEN_DAYS)ApplyCurrent(record,seven.Image(DateOf(record),config.currentWall.size,NetworkOptions(),dataRoot),nextConfig,false);
+        else ApplyCurrent(record, GetImage(DateOf(record), LibrarySizeIndex(config.currentWall.size)), nextConfig, true);
         sequencePosition = position;
     }
 
@@ -558,17 +601,21 @@ struct ProductBackend::Impl {
                 return DateOf(record) == date;
             });
             position = found == next.end() ? SequenceStart(next, date) : static_cast<size_t>(found - next.begin());
-        } else if ((config.changeRandom && mode == SWP_GALLERY) || mode == SWP_FAVORITES) {
+        } else if ((config.changeRandom && (mode == SWP_GALLERY||mode==SWP_SEVEN_DAYS)) || mode == SWP_FAVORITES) {
             position = ChooseRandomSequenceIndex(next.size(), random);
         } else {
             position = SequenceStart(next, hasCurrent && config.mode == mode ? DateOf(current) : std::wstring());
         }
         if (!date.empty()) {
             bool found = false;
-            const SWL_Record selectedRecord = FindRecord(date, found);
+            SWL_Record selectedRecord{};
+            if(mode==SWP_SEVEN_DAYS){for(const auto&r:SevenRecords())if(DateOf(r)==date){selectedRecord=r;found=true;break;}}
+            else selectedRecord=FindRecord(date, found);
             if (!found) Fail(L"Selected record is not available in the gallery");
-            if (config.mode == mode && !sequence.empty() && sequencePosition < next.size())
+            if (config.mode == mode && !sequence.empty() && sequencePosition < next.size()) {
+                std::swap(next[position],next[sequencePosition]);
                 position = sequencePosition;
+            }
             next[position] = selectedRecord;
         }
         size_t attempt=0;
@@ -650,6 +697,9 @@ struct ProductBackend::Impl {
         snapshot.favorites = static_cast<int>(std::count_if(allRecords.begin(), allRecords.end(),
             [](const SWL_Record& r) { return r.favorite != 0; }));
         snapshot.intervalMs = cachedInterval;
+        snapshot.browseCategory=browseSevenDays?2:browseFavoritesOnly?1:0;snapshot.sevenDayCount=static_cast<int>(SevenRecords().size());
+        bool selectedStored=false;if(hasSelected)FindRecord(DateOf(selected),selectedStored);snapshot.selectedInLibrary=selectedStored;
+        snapshot.sevenDueUnixSeconds=config.source!=SWN_CUSTOM&&!config.paused&&!testMode&&(!seven.items.empty()||config.mode==SWP_SEVEN_DAYS)?static_cast<uint64_t>(sevenSchedule.Due()):0;
         snapshot.dailyDueUnixSeconds = config.mode == SWP_DAILY && !config.paused && !testMode ? static_cast<uint64_t>(dailySchedule.Due()) : 0;
         snapshot.hasCurrent = hasCurrent;
         snapshot.autoRunPreference = autoRunPreference;
@@ -772,6 +822,8 @@ struct ProductBackend::Impl {
             }
         }
 
+        if(config.mode==SWP_SEVEN_DAYS)return Step(1)?L"七日壁纸已自动切换":L"七日轮播需要至少两张完整壁纸";
+
         std::wstring saveStatus;
         if (config.autoSave && !testMode) {
             try {
@@ -791,8 +843,8 @@ struct ProductBackend::Impl {
     void UpdateBrowseSelection() {
         const auto filtered = FilteredRecords();
         if (filtered.empty()) { hasSelected = false; selectedDate.clear(); selectedImage.clear(); return; }
-        bool exists = false; FindRecord(selectedDate, exists);
-        if (!exists || (browseFavoritesOnly && !FindRecord(selectedDate, exists).favorite)) {
+        bool exists = false; BrowseRecord(selectedDate, exists);
+        if (!exists || (browseFavoritesOnly && !BrowseRecord(selectedDate, exists).favorite)) {
             SelectBrowse(DateOf(filtered.front()));
         } else RefreshSelectedImage();
     }
@@ -825,7 +877,7 @@ struct ProductBackend::Impl {
                 galleryDir = configuredGallery;
         }
         Put(config.galleryDir, galleryDir.wstring(), L"galleryDir");
-        if (config.mode < SWP_DAILY || config.mode > SWP_FAVORITES) config.mode = SWP_DAILY;
+        if (config.mode < SWP_DAILY || config.mode > SWP_SEVEN_DAYS || (config.mode==SWP_SEVEN_DAYS&&config.source==SWN_CUSTOM)) config.mode = SWP_DAILY;
         if (config.changeFreq > 9) config.changeFreq = 3;
         if (config.source < SWN_GLOBAL || config.source > SWN_CUSTOM) config.source = SWN_CN;
         if (config.currentWall.size > 4) config.currentWall.size = 0;
@@ -844,6 +896,8 @@ struct ProductBackend::Impl {
         LoadRecords(); browseFavoritesOnly = false;
         CloseLibraryAndSaveCache();
         SetCurrentFromDiskConfig();
+        if(config.source!=SWN_CUSTOM)seven.Load(dataRoot,config.source,config.currentWall.size);
+        PlanSeven();
         std::wstring message = L"Gallery and configuration loaded";
         if (config.mode == SWP_DAILY) {
             PlanDaily();
@@ -860,6 +914,9 @@ struct ProductBackend::Impl {
             } else if (testMode) message = L"Test mode: automatic network refresh and wallpaper apply skipped";
             else if (!config.paused && hasCurrent && !desktopApplied)
                 ApplyCurrent(current, currentImage, config, true);
+        } else if(config.mode==SWP_SEVEN_DAYS){
+            if(!testMode&&!config.paused&&!SevenCurrent()){try{UpdateSeven(config.currentWall.size);}catch(const std::exception&e){message=L"七日壁纸更新失败，保留原壁纸并稍后重试："+ErrorText(e);}}
+            if(!seven.items.empty())SelectGalleryMode(SWP_SEVEN_DAYS);
         } else {
             const bool loaded = SelectGalleryMode(config.mode);
             if (loaded) {
@@ -914,6 +971,11 @@ struct ProductBackend::Impl {
             Fail(L"Initialize is called through ProductBackend::Initialize");
         case ProductAction::Refresh:
             {const auto metadata=FetchMetadata();const auto mode=config.mode;
+            if(mode==SWP_SEVEN_DAYS){
+                UpdateSeven(config.currentWall.size);const auto*m=seven.Find(metadata.enddate);if(!m)Fail(L"今日壁纸不在七日列表中，请重试。");
+                auto next=config;Put(next.dailyLatestEnddate,Get(metadata.enddate),L"daily latest date");
+                ApplyCurrent(NetworkRecord(*m),seven.Image(metadata.enddate,next.currentWall.size,NetworkOptions(),dataRoot),next,false);RebuildSequence();PlanSeven();SaveConfig();message=L"今日壁纸及七日列表已更新";break;
+            }
             ApplyDaily(metadata,config);dailyFetchFailed=false;PlanDaily();SaveConfig();
             message=L"今日壁纸已刷新。";
             if(config.autoSave){try{if(ImportLatest(metadata))RebuildSequence();}catch(const std::exception& error){if(cancel&&WaitForSingleObject(cancel,0)==WAIT_OBJECT_0)throw;message+=L" 五尺寸入库未完成："+ErrorText(error);}}
@@ -925,6 +987,7 @@ struct ProductBackend::Impl {
         case ProductAction::Favorite: {
             if (!hasCurrent) Fail(L"There is no current wallpaper to favorite");
             bool found = false; SWL_Record record = FindRecord(Get(current.date), found);
+            if(!found&&seven.source==config.source&&seven.Find(DateOf(current))){StoreSeven(DateOf(current));record=FindRecord(DateOf(current),found);}
             if (!found) {
                 const SWN_Metadata latest = FetchMetadata();
                 if (Get(latest.enddate) != Get(current.date))
@@ -944,8 +1007,14 @@ struct ProductBackend::Impl {
             break;
         }
         case ProductAction::ChangeMode: {
-            if (request.value < SWP_DAILY || request.value > SWP_FAVORITES) Fail(L"Mode must be 1, 2, or 3");
+            if (request.value < SWP_DAILY || request.value > SWP_SEVEN_DAYS) Fail(L"Mode must be 1..4");
             const DWORD mode = static_cast<DWORD>(request.value);
+            if(mode==SWP_SEVEN_DAYS){
+                if(config.source==SWN_CUSTOM)Fail(L"七日壁纸仅必应官方源可用。");
+                if(!SevenCurrent()){try{UpdateSeven(config.currentWall.size);}catch(...){if(seven.items.empty()||seven.source!=config.source||seven.size!=config.currentWall.size)throw;}}
+                if(!SelectGalleryMode(mode))Fail(L"暂无完整七日壁纸，请更新后重试。");
+                SaveConfig();message=L"已切换至七日壁纸模式";break;
+            }
             if (mode == SWP_DAILY) {
                 SWP_Config nextConfig = config;
                 nextConfig.mode = mode;
@@ -969,6 +1038,17 @@ struct ProductBackend::Impl {
             if (!hasCurrent) Fail(L"There is no current wallpaper");
             SWP_Config nextConfig = config;
             nextConfig.currentWall.size = static_cast<DWORD>(request.value);
+            if(config.mode==SWP_SEVEN_DAYS){
+                const auto previousSeven=seven;const auto previousConfig=config;
+                UpdateSeven(nextConfig.currentWall.size,true);
+                const auto date=seven.Find(DateOf(current))?DateOf(current):Get(seven.items.front().enddate);
+                bool found=false;auto record=NetworkRecord(*seven.Find(date));const auto stored=FindRecord(date,found);if(found)record.favorite=stored.favorite;
+                try{ApplyCurrent(record,seven.Image(date,nextConfig.currentWall.size,NetworkOptions(),dataRoot),nextConfig,false);}
+                catch(...){const auto error=std::current_exception();
+                    if(previousSeven.items.size()==8)SevenDayCache::WriteManifest(seven.directory/L"wallpapers.json",previousSeven.Manifest(previousSeven.items,previousSeven.source,previousSeven.size));
+                    seven=previousSeven;config=previousConfig;seven.Prune();PlanSeven();std::rethrow_exception(error);}
+                Put(config.sevenLatestEnddate,Get(seven.items.front().enddate),L"seven-day date");PlanSeven();RebuildSequence();SaveConfig();seven.Prune();message=L"已更新八张壁纸的应用尺寸";break;
+            }
             bool inLibrary = false;
             const auto record = FindRecord(DateOf(current), inLibrary);
             if (inLibrary) {
@@ -1037,6 +1117,7 @@ struct ProductBackend::Impl {
             config.paused = static_cast<DWORD>(request.value);
             if (!config.paused && config.mode == SWP_DAILY)
                 dailySchedule.Recheck(std::time(nullptr), config.source, DailyCurrent(), random);
+            if(!config.paused&&config.source!=SWN_CUSTOM)sevenSchedule.Recheck(std::time(nullptr),config.source,SevenCurrent(),random);
             UpdateInterval(); SaveConfig();
             message = config.paused ? L"Automatic changes paused" : L"Automatic changes resumed"; break;
         case ProductAction::Reshuffle:
@@ -1051,7 +1132,8 @@ struct ProductBackend::Impl {
             break;
         case ProductAction::BrowseSize:
             if(request.value<0||request.value>4)Fail(L"Browse size must be 0..4");
-            browseSize=request.value;RefreshSelectedImage();message=L"Gallery preview size changed";break;
+            {const auto previous=browseSize;browseSize=request.value;
+            try{RefreshSelectedImage();}catch(...){browseSize=previous;throw;}}message=L"Gallery preview size changed";break;
         case ProductAction::ReloadLibrary:
             CheckLibrary(Library_Close(),L"Closing gallery for refresh");libraryOpen=false;
             // Explicit refresh always reads DLL records, even when a cache exists.
@@ -1082,14 +1164,21 @@ struct ProductBackend::Impl {
             message = L"Gallery preview selected"; break;
         }
         case ProductAction::BrowseFilter:
-            if (request.value != 0 && request.value != 1) Fail(L"Browse filter must be 0 (all) or 1 (favorites)");
-            browseFavoritesOnly = request.value == 1; UpdateBrowseSelection();
+            if (request.value < 0 || request.value > 2) Fail(L"Browse filter must be 0 (all), 1 (favorites), 2 (seven days)");
+            if(request.value==2&&config.source==SWN_CUSTOM)Fail(L"七日壁纸仅必应官方源可用。");
+            if(request.value==2&&!SevenCurrent()){
+                try{UpdateSeven(config.currentWall.size);SaveConfig();}catch(...){if(seven.items.empty()||seven.source!=config.source)throw;}
+            }
+            {const bool previousSeven=browseSevenDays,previousFavorites=browseFavoritesOnly;
+            browseSevenDays=request.value==2;browseFavoritesOnly = request.value == 1;selectedImageDate.clear();
+            try{UpdateBrowseSelection();}catch(...){browseSevenDays=previousSeven;browseFavoritesOnly=previousFavorites;throw;}}
             message = browseFavoritesOnly ? L"Showing favorites" : L"Showing all gallery records"; break;
         case ProductAction::BrowseFavorite: {
             if (!hasSelected) Fail(L"Select a gallery record before changing its favorite status");
+            if(browseSevenDays){bool exists=false;FindRecord(selectedDate,exists);if(!exists)StoreSeven(selectedDate);}
             CheckLibrary(Library_SetFavorite(selected.date, selected.favorite ? 0 : 1), L"Changing preview favorite");
             for(auto& r:allRecords)if(DateOf(r)==selectedDate)r.favorite=selected.favorite?0:1;
-            recordsDirty=true;bool found = false; selected = FindRecord(selectedDate, found);
+            recordsDirty=true;bool found = false; selected = BrowseRecord(selectedDate, found);
             if (!found) Fail(L"Selected gallery record disappeared");
             if (hasCurrent && Get(current.date) == selectedDate) {
                 current.favorite = selected.favorite;
@@ -1100,6 +1189,7 @@ struct ProductBackend::Impl {
             break;
         }
         case ProductAction::BrowseDelete: {
+            if(browseSevenDays)Fail(L"七日缓存不能从壁纸库删除入口修改。");
             if (!hasSelected) Fail(L"Select a gallery record before deleting");
             if (allRecords.size() <= 2) Fail(L"The gallery must retain at least two records");
             CheckLibrary(Library_Delete(selected.date), L"Deleting gallery record");
@@ -1114,7 +1204,10 @@ struct ProductBackend::Impl {
         }
         case ProductAction::BrowseApply:
             if (!hasSelected) Fail(L"Select a gallery record before applying it");
-            if (!SelectGalleryMode(SWP_GALLERY, selectedDate)) Fail(EmptyModeMessage(SWP_GALLERY));
+            if(browseSevenDays){if(config.source==SWN_CUSTOM)Fail(L"七日壁纸仅必应官方源可用。");
+                if(!SevenCurrent()){try{UpdateSeven(config.currentWall.size);}catch(...){if(seven.items.empty()||seven.source!=config.source||seven.size!=config.currentWall.size)throw;}}
+                if(!SelectGalleryMode(SWP_SEVEN_DAYS,selectedDate))Fail(L"七日列表为空");}
+            else if (!SelectGalleryMode(SWP_GALLERY, selectedDate)) Fail(EmptyModeMessage(SWP_GALLERY));
             SaveConfig();
             message = testMode ? L"Test mode: preview application simulated"
                                : L"Preview applied as the current wallpaper";
@@ -1176,11 +1269,17 @@ struct ProductBackend::Impl {
             }
             message = L"Current wallpaper saved"; break;
         case ProductAction::StoreLatest:
+            if(hasCurrent&&seven.source==config.source&&seven.Find(DateOf(current))){StoreSeven(DateOf(current));RebuildSequence();UpdateBrowseSelection();SaveConfig();message=L"已保存";break;}
             if (ImportLatest(FetchMetadata())) {
                 RebuildSequence(); UpdateBrowseSelection(); SaveConfig();
                 message = L"已将本壁纸保存到壁纸库！";
             } else message = L"壁纸库里已经有这张啦！不用再保存啦！";
             break;
+        case ProductAction::StoreSelected:
+            if(!browseSevenDays||!hasSelected)Fail(L"请选择一张七日壁纸。");
+            StoreSeven(selectedDate);RebuildSequence();UpdateBrowseSelection();SaveConfig();message=L"已保存";break;
+        case ProductAction::RefreshSevenDays:
+            UpdateSeven(config.currentWall.size);RebuildSequence();UpdateBrowseSelection();SaveConfig();message=L"七日壁纸已更新（共 8 张）";break;
         case ProductAction::ExportBrowse:
             if (!hasSelected) Fail(L"Select a gallery record before exporting");
             if (request.text.empty() || request.value < 1 || request.value > 5)
@@ -1248,12 +1347,24 @@ struct ProductBackend::Impl {
         }
         case ProductAction::Source:
             if (request.value < SWN_GLOBAL || request.value > SWN_CUSTOM) Fail(L"Source must be 1, 2, or 3");
+            {const auto previous=config;const bool fallback=config.mode==SWP_SEVEN_DAYS&&request.value==SWN_CUSTOM;
             config.source = static_cast<DWORD>(request.value);
+            if(fallback)config.mode=SWP_DAILY;
+            config.sevenLatestEnddate[0]=0;
+            try{SaveConfig();}catch(...){config=previous;throw;}
+            seven.items.clear();seven.source=config.source;seven.size=config.currentWall.size;
+            if(browseSevenDays){browseSevenDays=false;browseFavoritesOnly=false;selectedImageDate.clear();UpdateBrowseSelection();}
+            ++libraryRevision;
+            if(fallback){sequence.clear();sequencePosition=0;desktopApplied=false;
+                if(hasCurrent&&!testMode){try{ApplyCurrent(current,currentImage,config,false);}catch(const std::exception&){/* The safe mode/config transition remains committed if Shell rejects a static apply. */}}}
+            else if(config.mode==SWP_SEVEN_DAYS){PlanSeven();try{UpdateSeven(config.currentWall.size);RebuildSequence();}catch(...){sequence.clear();sevenSchedule.Retry(std::time(nullptr));}}
+            if(config.mode!=SWP_SEVEN_DAYS)PlanSeven();
             if (config.mode == SWP_DAILY) PlanDaily();
-            SaveConfig(); message = L"Wallpaper source updated"; break;
+            SaveConfig(); message = fallback?L"已切换至自建源，自动切回每日一图模式":L"Wallpaper source updated"; break;}
         case ProductAction::RecheckSchedule:
             _tzset();
             if (config.mode == SWP_DAILY) dailySchedule.Recheck(std::time(nullptr), config.source, DailyCurrent(), random);
+            if(config.source!=SWN_CUSTOM)sevenSchedule.Recheck(std::time(nullptr),config.source,SevenCurrent(),random);
             message = L"Wallpaper deadline recalculated"; break;
         case ProductAction::Tick:
             message = Tick(); break;
@@ -1269,7 +1380,7 @@ struct ProductBackend::Impl {
 };
 
 void ProductBackend::PrefetchNext() {
-    auto& b=*impl_;b.CheckThread();if(b.config.mode==SWP_DAILY||b.sequence.size()<2)return;
+    auto& b=*impl_;b.CheckThread();if(b.config.mode==SWP_DAILY||b.config.mode==SWP_SEVEN_DAYS||b.sequence.size()<2)return;
     try {
         if(b.cancel&&WaitForSingleObject(b.cancel,0)==WAIT_OBJECT_0)return;
         const auto& next=b.sequence[(b.sequencePosition+1)%b.sequence.size()];
@@ -1277,9 +1388,9 @@ void ProductBackend::PrefetchNext() {
         if(b.config.currentWall.size==SWN_UHD)b.GetImage(DateOf(next),LibrarySizeIndex(SWN_1920x1080));
     }catch(...){} // a missing next image never invalidates the current one
 }
-std::wstring ProductBackend::PrefetchNextPreview(){auto& b=*impl_;b.CheckThread();if(b.config.mode==SWP_DAILY||b.sequence.size()<2)return {};try{if(b.cancel&&WaitForSingleObject(b.cancel,0)==WAIT_OBJECT_0)return {};const auto& next=b.sequence[(b.sequencePosition+1)%b.sequence.size()];const auto date=DateOf(next);const DWORD index=b.config.currentWall.size==SWN_UHD?LibrarySizeIndex(SWN_1920x1080):LibrarySizeIndex(b.config.currentWall.size);b.GetImage(date,index);return date;}catch(...){return {};}}
-void ProductBackend::PrefetchNextOriginal(const std::wstring& expectedDate){auto& b=*impl_;b.CheckThread();if(expectedDate.empty()||b.config.currentWall.size!=SWN_UHD||b.config.mode==SWP_DAILY||b.sequence.size()<2)return;try{if(b.cancel&&WaitForSingleObject(b.cancel,0)==WAIT_OBJECT_0)return;const auto& next=b.sequence[(b.sequencePosition+1)%b.sequence.size()];if(DateOf(next)!=expectedDate)return;b.GetImage(expectedDate,LibrarySizeIndex(SWN_UHD));}catch(...){}}
-std::vector<unsigned char> ProductBackend::ReadPreview(const std::wstring& date,DWORD uiSize){auto& b=*impl_;b.CheckThread();if(uiSize>4)Fail(L"Invalid preview size");const DWORD displaySize=uiSize==SWN_UHD?SWN_1920x1080:uiSize;return b.GetImage(date,LibrarySizeIndex(displaySize));}
+std::wstring ProductBackend::PrefetchNextPreview(){auto& b=*impl_;b.CheckThread();if(b.config.mode==SWP_DAILY||b.config.mode==SWP_SEVEN_DAYS||b.sequence.size()<2)return {};try{if(b.cancel&&WaitForSingleObject(b.cancel,0)==WAIT_OBJECT_0)return {};const auto& next=b.sequence[(b.sequencePosition+1)%b.sequence.size()];const auto date=DateOf(next);const DWORD index=b.config.currentWall.size==SWN_UHD?LibrarySizeIndex(SWN_1920x1080):LibrarySizeIndex(b.config.currentWall.size);b.GetImage(date,index);return date;}catch(...){return {};}}
+void ProductBackend::PrefetchNextOriginal(const std::wstring& expectedDate){auto& b=*impl_;b.CheckThread();if(expectedDate.empty()||b.config.currentWall.size!=SWN_UHD||b.config.mode==SWP_DAILY||b.config.mode==SWP_SEVEN_DAYS||b.sequence.size()<2)return;try{if(b.cancel&&WaitForSingleObject(b.cancel,0)==WAIT_OBJECT_0)return;const auto& next=b.sequence[(b.sequencePosition+1)%b.sequence.size()];if(DateOf(next)!=expectedDate)return;b.GetImage(expectedDate,LibrarySizeIndex(SWN_UHD));}catch(...){}}
+std::vector<unsigned char> ProductBackend::ReadPreview(const std::wstring& date,DWORD uiSize){auto& b=*impl_;b.CheckThread();if(uiSize>4)Fail(L"Invalid preview size");if(b.browseSevenDays)return b.seven.Image(date,uiSize,b.NetworkOptions(),b.dataRoot);const DWORD displaySize=uiSize==SWN_UHD?SWN_1920x1080:uiSize;return b.GetImage(date,LibrarySizeIndex(displaySize));}
 bool ProductBackend::CloseLibraryIfIdle(DWORD idleMs){return impl_->CloseIfIdle(idleMs);}
 uint64_t ProductBackend::LibraryRevision() const {impl_->CheckThread();return impl_->libraryRevision;}
 ProductSnapshot ProductBackend::CurrentSnapshot(){impl_->CheckThread();return impl_->MakeSnapshot();}

@@ -1,0 +1,4 @@
+seven_days_live_smoke.cpp
+PASS official_source=2 count=8 latest=20261210 original_bytes=29595127 elapsed_ms=6078
+PASS official_source=1 count=8 latest=20261210 original_bytes=29595127 elapsed_ms=5984
+RESULT PASS

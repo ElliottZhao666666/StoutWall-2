@@ -187,7 +187,7 @@ extern "C" DWORD SWP_CALL SWP_WriteAutoRunPreference(const wchar_t* path, BOOL e
 }
 extern "C" DWORD SWP_CALL SWP_GetChangeInterval(const SWP_Config* c,DWORD count,BOOL failed,DWORD* out) {
  (void)failed;
- if(!c || !ValidStruct(c->cbSize,sizeof(*c)) || !out || c->mode<1 || c->mode>3 || c->changeFreq>9)return ERROR_INVALID_PARAMETER;
+  if(!c || !ValidStruct(c->cbSize,sizeof(*c)) || !out || c->mode<1 || c->mode>4 || c->changeFreq>9)return ERROR_INVALID_PARAMETER;
  if(c->mode==SWP_DAILY || count<=1){*out=0;return ERROR_SUCCESS;}
  static const DWORD freq[]={300000,600000,1200000,1800000,2700000,3600000,7200000,10800000,18000000,28800000};
  *out=freq[c->changeFreq]; return ERROR_SUCCESS;

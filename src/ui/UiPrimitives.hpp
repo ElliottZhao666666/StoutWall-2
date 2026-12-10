@@ -63,6 +63,7 @@ bool CapturePopupPng(const std::wstring&);
 bool HasPopup();
 bool IsUiPopup(HWND);
 std::vector<std::wstring> PopupLabels();
+bool PopupItemEnabled(size_t index);
 float PopupWidth();
 void ShowMenu(UiWindowBase&,D2D1_RECT_F,const std::vector<MenuItem>&,int selected,std::function<void(int)>,bool above=false,bool activate=false);
 void ShowTooltip(UiWindowBase&,D2D1_RECT_F,const std::wstring&);

@@ -29,7 +29,7 @@ void MainWindow::Home(){
     paint.Text(has?Author(s.current):L"",Box(20,493,468,19),12,c.secondary);
     paint.Button(Fav,Box(502,399,38,38),L"",s.current.favorite?L"StarFilled":L"Star",s.current.favorite?ButtonStyle::Selected:ButtonStyle::Normal,has&&active,s.current.favorite?L"取消收藏":L"收藏这张壁纸");
     paint.Line(20,536,540,536,c.border);
-    bool step=has&&active&&s.config.mode!=SWP_DAILY&&(s.config.mode==SWP_FAVORITES?s.favorites:s.total)>1;
+    bool step=has&&active&&s.config.mode!=SWP_DAILY&&(s.config.mode==SWP_SEVEN_DAYS?s.sevenDayCount:s.config.mode==SWP_FAVORITES?s.favorites:s.total)>1;
     if(s.config.mode!=SWP_DAILY)paint.Button(Prev,Box(20,555,36,36),L"",L"ChevronLeft",ButtonStyle::Plain,step,L"上一张");
     paint.Button(Pause,Box(s.config.mode==SWP_DAILY?20.f:62.f,555,36,36),L"",s.config.paused?L"Play":L"Pause",s.config.paused?ButtonStyle::Selected:ButtonStyle::Plain,active,s.config.paused?L"继续自动更换":L"暂停自动更换");
     if(s.config.mode!=SWP_DAILY)paint.Button(Next,Box(104,555,36,36),L"",L"ChevronRight",ButtonStyle::Plain,step,L"下一张");
@@ -37,7 +37,7 @@ void MainWindow::Home(){
     bool daily=s.config.mode==SWP_DAILY,random=s.config.mode==SWP_FAVORITES||s.config.changeRandom;
     paint.Button(Semantic,Box(s.config.mode==SWP_DAILY?104.f:188.f,555,36,36),L"",daily?L"ArrowSync":L"ArrowShuffle",ButtonStyle::Plain,active&&(daily||random),daily?L"刷新今日壁纸":random?L"重置随机顺序":L"当前为顺序轮播");
     paint.Button(Store,Box(338,555,36,36),L"",app.inLibrary?L"Checkmark":L"ArrowDownload",ButtonStyle::Plain,has&&active&&!app.inLibrary,app.inLibrary?L"已保存在壁纸库":L"保存到壁纸库");
-    paint.Button(Mode,Box(384,555,156,36),ModeNames[std::clamp<int>(s.config.mode,1,3)-1],ModeIcons[std::clamp<int>(s.config.mode,1,3)-1],ButtonStyle::Normal,active,L"运行模式："+ModeNames[std::clamp<int>(s.config.mode,1,3)-1]);
+    paint.Button(Mode,Box(384,555,156,36),ModeNames[std::clamp<int>(s.config.mode,1,4)-1],ModeIcons[std::clamp<int>(s.config.mode,1,4)-1],ButtonStyle::Normal,active,L"运行模式："+ModeNames[std::clamp<int>(s.config.mode,1,4)-1]);
     paint.Icon(L"ChevronDown",Box(524,568,10,10),c.secondary);
 }
 void MainWindow::Settings(){
@@ -45,19 +45,19 @@ void MainWindow::Settings(){
     auto group=[&](const wchar_t* text){paint.Text(text,Box(22,y,516,24),13,c.text,true);y+=34;};
     auto row=[&](const wchar_t* text,const std::wstring& sub=L"",bool path=false,bool divider=true){float top=y;paint.Text(text,Box(22,y,210,sub.empty()?52.f:26.f),13,c.text);if(!sub.empty())paint.Text(sub,Box(22,y+27,255,18),11,c.secondary,false,false,DWRITE_TEXT_ALIGNMENT_LEADING,path);if(divider)paint.Line(22,y+51,538,y+51,c.border);y+=54;return top;};
     group(L"壁纸与播放");float r=row(L"运行模式");
-    paint.Button(103,Box(86,r+15,24,24),L"",L"Info",ButtonStyle::Plain,true,L"每日一图模式：跟随每日新图\n壁纸库模式：轮播库内壁纸\n收藏模式：随机轮播已收藏壁纸");
-    for(int i=0;i<3;++i)paint.Button(100+i,Box(234+i*102.f,r+10,100,32),ModeNames[i],L"",s.config.mode==static_cast<DWORD>(i+1)?ButtonStyle::Selected:ButtonStyle::Normal,active&&(i!=2||s.favorites>0),i==2&&s.favorites==0?L"需先收藏壁纸":L"");
+    paint.Button(103,Box(86,r+15,24,24),L"",L"Info",ButtonStyle::Plain,true,L"每日一图：跟随每日新图\n壁纸库：轮播库内壁纸\n收藏：随机轮播已收藏壁纸\n七日壁纸：今日及过去 7 日，共 8 张；仅必应官方源可用");
+    paint.Combo(100,Box(338,r+10,200,32),ModeNames[std::clamp<int>(s.config.mode,1,4)-1],active);
     r=row(L"壁纸来源");static const wchar_t* sources[]={L"",L"必应国际",L"必应中国",L"胖哥自建 API"};paint.Combo(110,Box(338,r+10,146,32),sources[std::clamp<DWORD>(s.config.source,1,3)],active);paint.Button(111,Box(490,r+10,48,32),L"测试",L"",ButtonStyle::Normal,active,L"检测当前壁纸源连通性");
     r=row(L"桌面应用尺寸",L"按显示器比例选择");paint.Combo(112,Box(338,r+10,200,32),Sizes[std::min<DWORD>(s.config.currentWall.size,4)],active&&s.hasCurrent);
     r=row(L"自动保存每日一图",L"每日更新时自动存入壁纸库");paint.Toggle(113,Box(498,r+15,40,22),s.config.autoSave!=0,active);
     r=row(L"更换频率");paint.Combo(114,Box(338,r+10,200,32),Frequencies[std::min<DWORD>(s.config.changeFreq,9)],active&&!daily);
-    r=row(L"乱序更换",L"",false,false);paint.Button(116,Box(338,r+10,124,32),L"重置顺序",L"ArrowShuffle",ButtonStyle::Normal,active&&!daily&&(s.config.changeRandom||s.config.mode==3));paint.Toggle(115,Box(498,r+15,40,22),s.config.mode==3||s.config.changeRandom,active&&s.config.mode==2);
+    r=row(L"乱序更换",L"",false,false);paint.Button(116,Box(338,r+10,124,32),L"重置顺序",L"ArrowShuffle",ButtonStyle::Normal,active&&!daily&&(s.config.changeRandom||s.config.mode==3));paint.Toggle(115,Box(498,r+15,40,22),s.config.mode==3||s.config.changeRandom,active&&(s.config.mode==2||s.config.mode==4));
     y+=18;group(L"外观");r=row(L"界面外观");paint.Combo(120,Box(338,r+10,200,32),theme.mode==0?L"跟随系统":theme.mode==1?L"浅色":L"深色");
     r=row(L"强调色",L"跟随 Windows 主题色",false,false);paint.Toggle(121,Box(498,r+15,40,22),theme.followAccent);
     y+=18;group(L"常规与图库");r=row(L"开机自动启动");paint.Toggle(130,Box(498,r+15,40,22),s.autoRunPreference,active&&s.autoRunError==ERROR_SUCCESS,s.autoRunError?L"无法读取开机启动设置":s.autoRunOtherCommand?L"已登记其他位置，开启后使用当前程序":L"登录后在托盘中运行");
     r=row(L"壁纸库位置",s.galleryDir,true);paint.HitArea(135,Box(22,r+25,255,24),true,s.galleryDir);paint.Button(131,Box(358,r+10,180,32),L"更改位置",L"Folder",ButtonStyle::Normal,active);
     r=row(L"跨端快捷指令",L"",false,false);paint.Button(132,Box(358,r+10,180,32),L"iOS / iPad / Mac",L"Phone");
-    y+=18;paint.Button(133,Box(22,y,164,34),L"刷新今日壁纸",L"ArrowSync",ButtonStyle::Normal,active);paint.Button(134,Box(414,y,124,34),L"退出软件",L"SignOut",ButtonStyle::DangerOutline,active);
+    y+=18;paint.Button(133,Box(22,y,164,34),L"刷新今日壁纸",L"ArrowSync",ButtonStyle::Normal,active);paint.Button(136,Box(196,y,200,34),L"更新7日壁纸",L"CalendarWeekStart",ButtonStyle::Normal,active&&s.config.source!=SWN_CUSTOM,s.config.source==SWN_CUSTOM?L"仅必应官方源可用":L"获取今日及过去 7 日壁纸，共 8 张");paint.Button(134,Box(414,y,124,34),L"退出软件",L"SignOut",ButtonStyle::DangerOutline,active);
     paint.Scrollbar(Box(548,82,4,530),scroll,y+34-90);
 }
 void MainWindow::About(){auto& c=theme.colors;float y=100-scroll;
@@ -79,8 +79,10 @@ void MainWindow::OnClick(int id){
     auto& s=app.snapshot;
     if(id>=10&&id<=12){page=id-10;scroll=targetScroll=0;focus=0;Invalidate();return;}
     switch(id){case Workbench:app.OpenWorkbench();break;case Picture:app.OpenViewer(*this);break;case Fav:app.Favorite();break;case Prev:app.Submit(ProductAction::Previous);break;case Next:app.Submit(ProductAction::Next);break;case Pause:app.Submit(ProductAction::Pause,!s.config.paused,L"",s.config.paused?L"已继续自动更换":L"已暂停自动更换");break;case Copyright:app.OpenPage(Link(s.current));break;case Semantic:case 116:app.SemanticRefresh();break;case Store:app.Submit(ProductAction::StoreLatest,0,L"",L"已保存到壁纸库");break;case Mode:for(auto h:paint.hits)if(h.id==Mode)app.ChooseMode(*this,h.rect);break;
-    case 100:case 101:case 102:app.SetMode(id-99);break;
-    case 103:app.Info(*this,L"三种运行模式",L"每日一图模式：自动获取每日新图。\n\n壁纸库模式：按设置的顺序和频率轮播库内壁纸。\n\n收藏模式：随机轮播已收藏壁纸，需先有收藏。");break;
+    case 100:for(auto hit:paint.hits)if(hit.id==100)app.ChooseMode(*this,hit.rect);break;
+    case 101:case 102:app.SetMode(id-99);break;
+    case 103:app.Info(*this,L"四种运行模式",L"每日一图模式：自动获取每日新图。\n壁纸库模式：按设置顺序和频率轮播库内壁纸。\n收藏模式：随机轮播已收藏壁纸。\n七日壁纸模式：获取今日及过去 7 日必应壁纸，共 8 张自动轮播。仅必应官方源可用。");break;
+    case 136:app.Submit(ProductAction::RefreshSevenDays,0,L"",L"七日壁纸已更新");break;
     case 110:Select(id,{L"必应中国",L"必应国际",L"胖哥自建 API"},s.config.source==2?0:s.config.source==1?1:2,[this](int i){app.Submit(ProductAction::Source,i==0?2:i==1?1:3,L"",L"已切换壁纸来源");});break;
     case 111:app.SourceTest();break;
     case 112:Select(id,Sizes,static_cast<int>(s.config.currentWall.size),[this](int i){app.Submit(ProductAction::ChangeSize,i,L"",L"已更改桌面尺寸");});break;
@@ -94,6 +96,6 @@ void MainWindow::OnClick(int id){
 }
 void MainWindow::OnClose(){app.HideMain();}
 bool MainWindow::OnMessage(UINT m,WPARAM w,LPARAM l,LRESULT& r){return app.Message(m,w,l,r);}
-void MainWindow::OnScroll(float delta,float,float){if(page==0)return;targetScroll=std::clamp(targetScroll+delta,0.f,page==1?254.f:0.f);}
+void MainWindow::OnScroll(float delta,float,float){if(page==0)return;targetScroll=std::clamp(targetScroll+delta,0.f,page==1?278.f:0.f);}
 bool MainWindow::OnAnimate(){if(std::abs(targetScroll-scroll)<.25f){scroll=targetScroll;return false;}scroll+=(targetScroll-scroll)*.3f;return true;}
 }
