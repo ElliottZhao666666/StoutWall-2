@@ -14,11 +14,17 @@
 #include <stdexcept>
 #include <cstring>
 #include <set>
+#include <shared_mutex>
 namespace fs = std::filesystem;
 namespace {
 HMODULE module = nullptr;
+HMODULE nativeModule = nullptr;
 DWORD owner = 0;
 bool opened = false;
+bool logicalOpen = false;
+bool nativeSession = false;
+bool nativeLoadAttempted=false,nativeLoadLogged=false;
+DWORD nativeLoadError=ERROR_MOD_NOT_FOUND;
 fs::path root, directory;
 fs::path inspectedDirectory;
 uint64_t inspectedFingerprint=0;
@@ -38,6 +44,20 @@ using FnImport = int32_t (__stdcall*)(const char*,const char*);
 FnOpen apiOpen; FnVoid apiClose; FnCount apiCount; FnDate apiDate;
 FnField apiField; FnImage apiImage; FnDateOnly apiFavorite,apiDelete,apiCleanup;
 FnFlag apiSetFavorite,apiCheck; FnExport apiExport; FnImport apiImport;
+using NativeOpen = int32_t (__stdcall*)(const char*,int32_t);
+using NativeCount = int32_t (__stdcall*)(int32_t);
+using NativeDate = int32_t (__stdcall*)(int32_t,int32_t,char*,int32_t);
+using NativeField = int32_t (__stdcall*)(const char*,int32_t,char*,int32_t);
+using NativeFavorite = int32_t (__stdcall*)(const char*);
+using NativeImage = int32_t (__stdcall*)(const char*,int32_t,void*,int32_t);
+using NativeExport = int32_t (__stdcall*)(const char*,int32_t,const char*);
+using NativeCheck = int32_t (__stdcall*)(const char*,int32_t);
+NativeOpen nativeOpen=nullptr; FnVoid nativeClose=nullptr; NativeCount nativeCount=nullptr;
+NativeDate nativeDate=nullptr; NativeField nativeField=nullptr; NativeFavorite nativeFavorite=nullptr;
+NativeImage nativeImage=nullptr; NativeExport nativeExport=nullptr; NativeCheck nativeCheck=nullptr;
+FnVoid nativeInvalidate=nullptr;
+std::shared_mutex galleryAccess;
+std::mutex fallbackLogMutex;
 struct Failure { std::wstring text; int32_t code; };
 [[noreturn]] void Fail(const std::wstring& s,int32_t n=-100) { throw Failure{s,n}; }
 std::string Ansi(const std::wstring& s) {
@@ -58,7 +78,7 @@ std::wstring Wide(const std::string& s) {
 }
 void Thread(bool require=true) {
     if(owner && owner!=GetCurrentThreadId()) Fail(L"图库调用必须位于同一专用工作线程。");
-    if(require && !opened) Fail(L"壁纸库尚未打开。",-2);
+    if(require && !logicalOpen && !opened) Fail(L"壁纸库尚未打开。",-2);
 }
 void Check(int32_t rc,const wchar_t* op) {if(rc<0) Fail(std::wstring(op)+L"（gallery.dll 返回 "+std::to_wstring(rc)+L"）",rc);}
 template<class T> void Load(T& fn,const char* name) {
@@ -90,6 +110,79 @@ void Bind(const fs::path& runtime) {
         FreeLibrary(failed);
         throw;
     }
+    if(!nativeLoadAttempted){
+        nativeLoadAttempted=true;
+        nativeModule=LoadLibraryExW((runtime/L"glynte.dll").c_str(),nullptr,LOAD_WITH_ALTERED_SEARCH_PATH);
+        if(!nativeModule)nativeLoadError=GetLastError();
+        if(nativeModule){
+            nativeOpen=reinterpret_cast<NativeOpen>(GetProcAddress(nativeModule,"Gallery_Open"));
+            nativeClose=reinterpret_cast<FnVoid>(GetProcAddress(nativeModule,"Gallery_Close"));
+            nativeCount=reinterpret_cast<NativeCount>(GetProcAddress(nativeModule,"Gallery_Count"));
+            nativeDate=reinterpret_cast<NativeDate>(GetProcAddress(nativeModule,"Gallery_GetDate"));
+            nativeField=reinterpret_cast<NativeField>(GetProcAddress(nativeModule,"Gallery_GetField"));
+            nativeFavorite=reinterpret_cast<NativeFavorite>(GetProcAddress(nativeModule,"Gallery_GetFavorite"));
+            nativeImage=reinterpret_cast<NativeImage>(GetProcAddress(nativeModule,"Gallery_GetImage"));
+            nativeExport=reinterpret_cast<NativeExport>(GetProcAddress(nativeModule,"Gallery_ExportImage"));
+            nativeCheck=reinterpret_cast<NativeCheck>(GetProcAddress(nativeModule,"Gallery_Check"));
+            nativeInvalidate=reinterpret_cast<FnVoid>(GetProcAddress(nativeModule,"Glynte_InvalidateCache"));
+            if(!nativeOpen||!nativeClose||!nativeCount||!nativeDate||!nativeField||!nativeFavorite||!nativeImage||!nativeExport||!nativeCheck||!nativeInvalidate){
+                FreeLibrary(nativeModule);nativeModule=nullptr;nativeOpen=nullptr;nativeClose=nullptr;nativeCount=nullptr;
+                nativeDate=nullptr;nativeField=nullptr;nativeFavorite=nullptr;nativeImage=nullptr;nativeExport=nullptr;
+                nativeCheck=nullptr;nativeInvalidate=nullptr;nativeLoadError=ERROR_PROC_NOT_FOUND;
+            }
+        }
+    }
+}
+void LogNativeFallback(const char* api,int32_t code) noexcept {
+    OutputDebugStringA((std::string("StoutWall glynte fallback: ")+api+" rc="+std::to_string(code)+"\n").c_str());
+    try{
+        std::lock_guard lock(fallbackLogMutex);
+        std::ofstream log(root/L"GalleryReadFallback.log",std::ios::app);
+        log<<api<<" rc="<<code<<"\n";
+    }catch(...){}
+}
+void FinishLegacyForNative() {
+    if(nativeModule&&opened){Check(apiClose(),L"关闭临时图库会话");opened=false;}
+}
+void RebindNative(const fs::path& target) {
+    if(!nativeModule||!nativeOpen)return;
+    if(nativeSession&&nativeClose)nativeClose();nativeSession=false;
+    try{const auto path=Ansi(target.wstring());const int32_t rc=nativeOpen(path.c_str(),0);if(rc>=0)nativeSession=true;else LogNativeFallback("Gallery_Open",rc);}
+    catch(...){LogNativeFallback("Gallery_Open",-100);}
+}
+void PauseNative() noexcept {if(nativeSession&&nativeClose)nativeClose();nativeSession=false;}
+template<class F> int32_t WithLegacy(F&& call,bool writing) {
+    std::unique_lock<std::shared_mutex> access(galleryAccess);
+    bool temporary=false;
+    if(!opened){
+        const auto path=Ansi(directory.wstring());
+        const int32_t rc=apiOpen(path.c_str(),writing?0:1);
+        if(rc<0)return rc;
+        opened=true;temporary=true;
+    }
+    int32_t result=0;
+    try{result=call();}
+    catch(...){if(temporary){apiClose();opened=false;}throw;}
+    if(temporary){
+        const int32_t closeResult=apiClose();opened=false;
+        if(result>=0&&closeResult<0)result=closeResult;
+    }
+    if(writing&&nativeSession&&nativeInvalidate){const int32_t invalidated=nativeInvalidate();if(result>=0&&invalidated<0)result=invalidated;}
+    return result;
+}
+template<class Native,class Legacy> int32_t DispatchRead(const char* name,Native&& nativeCall,Legacy&& legacyCall) {
+    int32_t nativeResult=-100;
+    if(nativeSession){
+        {
+            std::shared_lock<std::shared_mutex> access(galleryAccess);
+            if(nativeSession&&nativeModule){
+                try{nativeResult=nativeCall();}catch(...){nativeResult=-100;}
+                if(nativeResult>=0)return nativeResult;
+            }
+        }
+        LogNativeFallback(name,nativeResult);
+    }
+    return WithLegacy(std::forward<Legacy>(legacyCall),false);
 }
 std::string Date(int ordinal,int fav);
 void ReadRecord(const std::string& date,SWL_Record* record);
@@ -281,17 +374,18 @@ bool ContainsPath(const fs::path& parent,const fs::path& child) {
     return c.size()>=p.size()&&_wcsnicmp(c.c_str(),p.c_str(),p.size())==0;
 }
 std::string Date(int ordinal,int fav) {
-    stoutwall::PerformanceTrace trace("metadata_api_date");char b[32]{}; Check(apiDate(ordinal,fav,b,32),L"枚举壁纸"); return b;
+    stoutwall::PerformanceTrace trace("metadata_api_date");char b[32]{};
+    Check(DispatchRead("Gallery_GetDate",[&]{return nativeDate(ordinal,fav,b,32);},[&]{return apiDate(ordinal,fav,b,32);}),L"枚举壁纸");return b;
 }
 std::wstring Field(const std::string& d,int field) {
     // The DLL performs the lookup even for a length query. All fixed API
     // fields fit this first buffer, so do not pay for two lookups per field.
     std::array<char,8192> first{};
-    int32_t n=0;{stoutwall::PerformanceTrace apiTrace("metadata_api_field");n=apiField(d.c_str(),field,first.data(),static_cast<int32_t>(first.size()));}Check(n,L"读取壁纸信息");
+    int32_t n=0;{stoutwall::PerformanceTrace apiTrace("metadata_api_field");n=DispatchRead("Gallery_GetField",[&]{return nativeField(d.c_str(),field,first.data(),static_cast<int32_t>(first.size()));},[&]{return apiField(d.c_str(),field,first.data(),static_cast<int32_t>(first.size()));});}Check(n,L"读取壁纸信息");
     if(n<static_cast<int32_t>(first.size())&&memchr(first.data(),0,first.size())){stoutwall::PerformanceTrace conversion("metadata_field_decode");return Wide(first.data());}
     if(n>1024*1024) Fail(L"图库字段长度异常。");
     std::vector<char> buf(static_cast<size_t>(n)+1);
-    Check(apiField(d.c_str(),field,buf.data(),static_cast<int32_t>(buf.size())),L"读取壁纸信息");
+    Check(DispatchRead("Gallery_GetField",[&]{return nativeField(d.c_str(),field,buf.data(),static_cast<int32_t>(buf.size()));},[&]{return apiField(d.c_str(),field,buf.data(),static_cast<int32_t>(buf.size()));}),L"读取壁纸信息");
     stoutwall::PerformanceTrace conversion("metadata_field_decode");return Wide(buf.data());
 }
 template<size_t N> void Assign(wchar_t(&out)[N],const std::wstring& s) {
@@ -303,7 +397,7 @@ void ReadRecord(const std::string& d,SWL_Record* r) {
     if(!r) Fail(L"输出为空。",-1); *r={};
     Assign(r->date,Wide(d)); Assign(r->urlbase,Field(d,2)); Assign(r->title,Field(d,3));
     Assign(r->description,Field(d,4)); Assign(r->author,Field(d,5)); Assign(r->link,Field(d,6));
-    int n=apiFavorite(d.c_str()); Check(n,L"读取收藏状态"); r->favorite=n;
+    int n=DispatchRead("Gallery_GetFavorite",[&]{return nativeFavorite(d.c_str());},[&]{return apiFavorite(d.c_str());}); Check(n,L"读取收藏状态"); r->favorite=n;
 }
 std::wstring Quote(const fs::path& p) { return L"\""+p.wstring()+L"\""; }
 void Initialize(const fs::path& dest) {
@@ -328,14 +422,20 @@ template<class F> int32_t Guard(F f) {
 }
 SWL_API int32_t __stdcall Library_OpenW(const wchar_t* runtime,const wchar_t* path,int32_t init) {return Guard([&]()->int32_t{
     Thread(false); if(!runtime||!path||!*path) Fail(L"未指定图库位置。",-1);
-    if(opened) Fail(L"请先关闭当前图库。",-8);
+    if(logicalOpen) Fail(L"请先关闭当前图库。",-8);
     owner=GetCurrentThreadId();root=fs::absolute(runtime).make_preferred();directory=fs::absolute(path).make_preferred();Bind(root);
     if(init) Initialize(directory);
-    auto p=Ansi(directory.wstring());int rc=apiOpen(p.c_str(),0);Check(rc,L"打开壁纸库");opened=true;return 0;
+    auto p=Ansi(directory.wstring());
+    if(nativeModule){
+        const int32_t nativeResult=nativeOpen(p.c_str(),0);
+        if(nativeResult>=0)nativeSession=true;else LogNativeFallback("Gallery_Open",nativeResult);
+    }else if(!nativeLoadLogged){LogNativeFallback("LoadLibrary(glynte.dll)",static_cast<int32_t>(nativeLoadError));nativeLoadLogged=true;}
+    if(!nativeSession){int rc=apiOpen(p.c_str(),0);Check(rc,L"打开壁纸库");opened=true;}
+    logicalOpen=true;return 0;
 });}
-SWL_API int32_t __stdcall Library_Close(){return Guard([]()->int32_t{Thread(false);if(opened) Check(apiClose(),L"关闭壁纸库");opened=false;return 0;});}
+SWL_API int32_t __stdcall Library_Close(){return Guard([]()->int32_t{Thread(false);if(opened) Check(apiClose(),L"关闭壁纸库");opened=false;if(nativeSession&&nativeClose)Check(nativeClose(),L"关闭原生图库");nativeSession=false;logicalOpen=false;return 0;});}
 SWL_API int32_t __stdcall Library_ValidateStartupW(const wchar_t* runtime,const wchar_t* candidate){return Guard([&]()->int32_t{
-    Thread(false);if(opened)Fail(L"启动检查前必须关闭图库。",-8);
+    Thread(false);if(logicalOpen||opened)Fail(L"启动检查前必须关闭图库。",-8);
     if(!runtime||!candidate||!*candidate)Fail(L"请指定已有壁纸库目录。",-1);
     owner=GetCurrentThreadId();root=fs::absolute(runtime).make_preferred();Bind(root);
     const auto target=fs::absolute(candidate).lexically_normal();ProbeGallery(target,false);
@@ -344,19 +444,28 @@ SWL_API int32_t __stdcall Library_ValidateStartupW(const wchar_t* runtime,const 
         VerifyOpenedGallery(target,false);Check(apiClose(),L"关闭启动检查壁纸库");opened=false;return 0;
     }catch(...){if(opened){apiClose();opened=false;}throw;}
 });}
-SWL_API int32_t __stdcall Library_Count(int32_t f){return Guard([&]()->int32_t{Thread();int n=apiCount(f);Check(n,L"统计壁纸");return n;});}
+SWL_API int32_t __stdcall Library_Count(int32_t f){return Guard([&]()->int32_t{Thread();int n=DispatchRead("Gallery_Count",[&]{return nativeCount(f);},[&]{return apiCount(f);});Check(n,L"统计壁纸");return n;});}
 SWL_API int32_t __stdcall Library_GetRecord(int32_t i,int32_t f,SWL_Record* r){return Guard([&]()->int32_t{Thread();ReadRecord(Date(i,f),r);return 0;});}
 SWL_API int32_t __stdcall Library_Find(const wchar_t* d,SWL_Record* r){return Guard([&]()->int32_t{Thread();ReadRecord(Ansi(d?d:L""),r);return 0;});}
-SWL_API int32_t __stdcall Library_GetImage(const wchar_t* d,int32_t size,void* b,int32_t cap){return Guard([&]()->int32_t{Thread();auto a=Ansi(d?d:L"");int n=apiImage(a.c_str(),size,b,cap);Check(n,L"读取壁纸图片");return n;});}
-SWL_API int32_t __stdcall Library_SetFavorite(const wchar_t* d,int32_t f){return Guard([&]()->int32_t{Thread();auto a=Ansi(d?d:L"");int rc=apiSetFavorite(a.c_str(),f);Check(rc,L"修改收藏");return rc;});}
-SWL_API int32_t __stdcall Library_ClearFavorites(){return Guard([]()->int32_t{Thread();int n=apiCount(0);Check(n,L"统计壁纸");for(int i=1;i<=n;++i){auto d=Date(i,0);Check(apiSetFavorite(d.c_str(),0),L"清空收藏");}return 0;});}
+SWL_API int32_t __stdcall Library_GetImage(const wchar_t* d,int32_t size,void* b,int32_t cap){return Guard([&]()->int32_t{Thread();auto a=Ansi(d?d:L"");int n=DispatchRead("Gallery_GetImage",[&]{return nativeImage(a.c_str(),size,b,cap);},[&]{return apiImage(a.c_str(),size,b,cap);});Check(n,L"读取壁纸图片");return n;});}
+SWL_API int32_t __stdcall Library_SetFavorite(const wchar_t* d,int32_t f){return Guard([&]()->int32_t{Thread();auto a=Ansi(d?d:L"");int rc=WithLegacy([&]{return apiSetFavorite(a.c_str(),f);},true);Check(rc,L"修改收藏");return rc;});}
+SWL_API int32_t __stdcall Library_ClearFavorites(){return Guard([]()->int32_t{
+    Thread();std::unique_lock<std::shared_mutex> access(galleryAccess);bool temporary=false;
+    if(!opened){auto path=Ansi(directory.wstring());Check(apiOpen(path.c_str(),0),L"打开待修改壁纸库");opened=true;temporary=true;}
+    try{
+        const int n=apiCount(0);Check(n,L"统计壁纸");
+        for(int i=1;i<=n;++i){char date[32]{};Check(apiDate(i,0,date,32),L"枚举壁纸");const int32_t rc=apiSetFavorite(date,0);if(nativeSession&&nativeInvalidate)nativeInvalidate();Check(rc,L"清空收藏");}
+    }catch(...){if(temporary){apiClose();opened=false;}throw;}
+    if(temporary){Check(apiClose(),L"关闭待修改壁纸库");opened=false;if(nativeSession&&nativeInvalidate)Check(nativeInvalidate(),L"刷新原生图库缓存");}
+    return 0;
+});}
 SWL_API int32_t __stdcall Library_ExportW(const wchar_t* d,int32_t size,const wchar_t* dest,int32_t overwrite){return Guard([&]()->int32_t{
     Thread();if(!dest||!*dest) Fail(L"未指定导出文件。",-1);fs::path p=fs::absolute(dest);
     if(p.parent_path().empty()) Fail(L"导出路径无效。",-1);fs::create_directories(p.parent_path());
     if(fs::exists(p)&&!overwrite) Fail(L"目标文件已存在。",-8);
     auto temp=p;temp+=L".stoutwall-"+std::to_wstring(GetCurrentProcessId())+L".tmp";
     if(fs::exists(temp)) Fail(L"目标位置存在待处理的导出暂存文件。",-8);
-    auto a=Ansi(d?d:L""),b=Ansi(temp.wstring());int rc=apiExport(a.c_str(),size,b.c_str());
+    auto a=Ansi(d?d:L""),b=Ansi(temp.wstring());int rc=DispatchRead("Gallery_ExportImage",[&]{return nativeExport(a.c_str(),size,b.c_str());},[&]{return apiExport(a.c_str(),size,b.c_str());});
     if(rc<0){std::error_code ignored;fs::remove(temp,ignored);Check(rc,L"导出壁纸");}
     if(!MoveFileExW(temp.c_str(),p.c_str(),MOVEFILE_WRITE_THROUGH|(overwrite?MOVEFILE_REPLACE_EXISTING:0))) {fs::remove(temp);Fail(L"写入导出目标失败。",-7);}return 0;
 });}
@@ -384,11 +493,11 @@ SWL_API int32_t __stdcall Library_ImportW(const SWL_Record* r,const wchar_t* con
     put("Wallpaper","urlbase",r->urlbase);put("Wallpaper","title",r->title);put("Wallpaper","description",r->description);put("Wallpaper","author",r->author);put("Wallpaper","copyrightlink",r->link);
     static const char* sizeNames[]={"UHD","1920x1200","1920x1080","1024x768","1080x1920"};
     for(int i=0;i<5;++i) put("Images",sizeNames[i],images[i]);
-    int rc=apiImport(date.c_str(),path.c_str());
+    int rc=WithLegacy([&]{return apiImport(date.c_str(),path.c_str());},true);
     Check(rc,L"五尺寸壁纸入库（定长字段不会截断）");return rc;
 });}
-SWL_API int32_t __stdcall Library_Delete(const wchar_t* d){return Guard([&]()->int32_t{Thread();auto a=Ansi(d?d:L"");int rc=apiDelete(a.c_str());Check(rc,L"删除壁纸");return rc;});}
-SWL_API int32_t __stdcall Library_Check(const wchar_t* d,int32_t md5){return Guard([&]()->int32_t{Thread();auto a=Ansi(d?d:L"");int rc=apiCheck(a.c_str(),md5);Check(rc,L"壁纸完整性校验");return rc;});}
+SWL_API int32_t __stdcall Library_Delete(const wchar_t* d){return Guard([&]()->int32_t{Thread();auto a=Ansi(d?d:L"");int rc=WithLegacy([&]{return apiDelete(a.c_str());},true);Check(rc,L"删除壁纸");return rc;});}
+SWL_API int32_t __stdcall Library_Check(const wchar_t* d,int32_t md5){return Guard([&]()->int32_t{Thread();auto a=Ansi(d?d:L"");int rc=DispatchRead("Gallery_Check",[&]{return nativeCheck(a.c_str(),md5);},[&]{return apiCheck(a.c_str(),md5);});Check(rc,L"壁纸完整性校验");return rc;});}
 SWL_API int32_t __stdcall Library_GetDamage(int32_t ordinal,SWL_DamagedRecord* record){return Guard([&]()->int32_t{
     Thread();if(!record||ordinal<0||static_cast<size_t>(ordinal)>=inspectedDamage.size())Fail(L"损坏记录序号无效。",-1);
     *record=inspectedDamage[static_cast<size_t>(ordinal)];return 0;
@@ -400,7 +509,7 @@ SWL_API int32_t __stdcall Library_InspectW(const wchar_t* candidate,int32_t* tot
     if(_wcsicmp(target.c_str(),old.c_str())==0||ContainsPath(target,old)||ContainsPath(old,target))Fail(L"目标图库不可与当前图库重叠。",-1);
     ProbeGallery(target,false,true);uint64_t before=0;
     if(!stoutwall::GalleryFingerprint(target,before))Fail(L"无法读取目标图库指纹。",-7);
-    Check(apiClose(),L"暂停当前图库");opened=false;
+    Check(apiClose(),L"暂停当前图库");opened=false;PauseNative();
     try {
         const auto path=Ansi(target.wstring());Check(apiOpen(path.c_str(),1),L"只读检查目标图库");opened=true;
         *total=apiCount(0);Check(*total,L"读取目标图库数量");
@@ -408,10 +517,10 @@ SWL_API int32_t __stdcall Library_InspectW(const wchar_t* candidate,int32_t* tot
         Check(apiClose(),L"关闭检查会话");opened=false;uint64_t after=0;
         if(!stoutwall::GalleryFingerprint(target,after)||after!=before)Fail(L"检查期间目标图库发生变化，请重新检查。",-7);
         const auto previous=Ansi(old.wstring());Check(apiOpen(previous.c_str(),0),L"恢复原图库会话");opened=true;directory=old;
-        inspectedDirectory=target;inspectedFingerprint=after;inspectedTotal=*total;return static_cast<int32_t>(inspectedDamage.size());
+        inspectedDirectory=target;inspectedFingerprint=after;inspectedTotal=*total;FinishLegacyForNative();RebindNative(old);return static_cast<int32_t>(inspectedDamage.size());
     } catch(...) {
         if(opened){apiClose();opened=false;}const auto previous=Ansi(old.wstring());opened=apiOpen(previous.c_str(),0)>=0;directory=old;
-        if(!opened)Fail(L"目标图库检查失败，且无法恢复原图库会话。",-7);throw;
+        if(!opened)Fail(L"目标图库检查失败，且无法恢复原图库会话。",-7);FinishLegacyForNative();RebindNative(old);throw;
     }
 });}
 SWL_API int32_t __stdcall Library_SwitchConfirmedW(const wchar_t* candidate,int32_t deleteDamaged){return Guard([&]()->int32_t{
@@ -422,25 +531,25 @@ SWL_API int32_t __stdcall Library_SwitchConfirmedW(const wchar_t* candidate,int3
         Fail(L"目标图库已变化或尚未完成检查，请重新检查。",-7);
     if(!inspectedDamage.empty()&&!deleteDamaged)Fail(L"目标图库包含损坏记录，需要明确确认删除。",-7);
     if(inspectedTotal-static_cast<int32_t>(inspectedDamage.size())<2)Fail(L"删除损坏记录后有效壁纸不足 2 张，无法切换至此图库。",-7);
-    ProbeGallery(target,true);Check(apiClose(),L"暂停原图库");opened=false;
+    ProbeGallery(target,true);Check(apiClose(),L"暂停原图库");opened=false;PauseNative();
     bool mutated=false;
     try {
         const auto path=Ansi(target.wstring());Check(apiOpen(path.c_str(),inspectedDamage.empty()?1:0),L"打开已确认图库");opened=true;
         const int32_t count=apiCount(0);Check(count,L"读取目标图库数量");
         if(count-static_cast<int32_t>(inspectedDamage.size())<2)Fail(L"删除损坏记录后有效壁纸不足 2 张，无法切换至此图库。",-7);
-        for(const auto& item:inspectedDamage){const auto date=Ansi(item.date);mutated=true;Check(apiDelete(date.c_str()),(L"删除损坏记录 "+std::wstring(item.date)).c_str());Check(apiCleanup(date.c_str()),(L"清理孤立资源 "+std::wstring(item.date)).c_str());}
+        for(const auto& item:inspectedDamage){const auto date=Ansi(item.date);mutated=true;const auto deleted=apiDelete(date.c_str());if(nativeSession&&nativeInvalidate)nativeInvalidate();Check(deleted,(L"删除损坏记录 "+std::wstring(item.date)).c_str());const auto cleaned=apiCleanup(date.c_str());if(nativeSession&&nativeInvalidate)nativeInvalidate();Check(cleaned,(L"清理孤立资源 "+std::wstring(item.date)).c_str());}
         std::vector<SWL_DamagedRecord> remaining;if(mutated)VerifyOpenedGallery(target,true,&remaining);
         if(!remaining.empty()||apiCount(0)<2)Fail(L"删除后图库复核未通过，切换已中止。",-7);
         Check(apiClose(),L"关闭复核会话");opened=false;
-        Check(apiOpen(path.c_str(),0),L"绑定新图库");opened=true;directory=target;
+        Check(apiOpen(path.c_str(),0),L"绑定新图库");opened=true;directory=target;FinishLegacyForNative();RebindNative(target);
         inspectedDirectory.clear();inspectedFingerprint=0;inspectedDamage.clear();return 0;
     } catch(const Failure& failure) {
         if(opened){apiClose();opened=false;}const auto previous=Ansi(old.wstring());opened=apiOpen(previous.c_str(),0)>=0;directory=old;
-        if(!opened)Fail(L"切换失败且原图库会话恢复失败。目标库可能已删除部分记录。",-7);
+        if(!opened)Fail(L"切换失败且原图库会话恢复失败。目标库可能已删除部分记录。",-7);FinishLegacyForNative();RebindNative(old);
         Fail(failure.text+(mutated?L"\n目标库已删除部分记录；原图库会话已恢复。":L"\n原图库会话已恢复。"),failure.code);
     } catch(...) {
         if(opened){apiClose();opened=false;}const auto previous=Ansi(old.wstring());opened=apiOpen(previous.c_str(),0)>=0;directory=old;
-        Fail(L"切换异常；目标库可能已部分修改，原图库恢复状态："+std::wstring(opened?L"成功":L"失败"),-7);
+        const bool restored=opened;if(restored){FinishLegacyForNative();RebindNative(old);}Fail(L"切换异常；目标库可能已部分修改，原图库恢复状态："+std::wstring(restored?L"成功":L"失败"),-7);
     }
 });}
 SWL_API int32_t __stdcall Library_ValidateW(const wchar_t* candidate){return Guard([&]()->int32_t{
@@ -449,13 +558,13 @@ SWL_API int32_t __stdcall Library_ValidateW(const wchar_t* candidate){return Gua
     if(_wcsicmp(target.c_str(),old.c_str())==0)Fail(L"所选目录已经是当前壁纸库。",-1);
     std::error_code identityError;if(fs::equivalent(target,old,identityError))Fail(L"所选目录已经是当前壁纸库。",-1);
     ProbeGallery(target,true);
-    Check(apiClose(),L"暂停当前壁纸库");opened=false;
+    Check(apiClose(),L"暂停当前壁纸库");opened=false;PauseNative();
     try{
         // This target must already be a valid library; never ask the legacy DLL to initialize or repair user data during inspection.
         auto path=Ansi(target.wstring());Check(apiOpen(path.c_str(),1),L"只读打开待检查壁纸库");opened=true;
         VerifyOpenedGallery(target,false);Check(apiClose(),L"关闭待检查壁纸库");opened=false;
-        auto previous=Ansi(old.wstring());Check(apiOpen(previous.c_str(),0),L"恢复当前壁纸库");opened=true;directory=old;return 0;
-    }catch(...){if(opened){apiClose();opened=false;}auto previous=Ansi(old.wstring());opened=apiOpen(previous.c_str(),0)==0;directory=old;if(!opened)Fail(L"图库检查失败，且无法恢复原壁纸库会话。",-7);throw;}
+        auto previous=Ansi(old.wstring());Check(apiOpen(previous.c_str(),0),L"恢复当前壁纸库");opened=true;directory=old;FinishLegacyForNative();RebindNative(old);return 0;
+    }catch(...){if(opened){apiClose();opened=false;}auto previous=Ansi(old.wstring());opened=apiOpen(previous.c_str(),0)==0;directory=old;if(!opened)Fail(L"图库检查失败，且无法恢复原壁纸库会话。",-7);FinishLegacyForNative();RebindNative(old);throw;}
 });}
 SWL_API int32_t __stdcall Library_ValidateRelocationW(const wchar_t* destination){return Guard([&]()->int32_t{
     Thread();if(!destination||!*destination)Fail(L"请指定迁移后的壁纸库目录。",-1);
@@ -479,12 +588,12 @@ SWL_API int32_t __stdcall Library_SwitchW(const wchar_t* candidate){return Guard
     if(_wcsicmp(target.c_str(),old.c_str())==0)Fail(L"所选目录已经是当前壁纸库。",-1);
     std::error_code identityError;if(fs::equivalent(target,old,identityError))Fail(L"所选目录已经是当前壁纸库。",-1);
     ProbeGallery(target,true);
-    Check(apiClose(),L"关闭原壁纸库");opened=false;
+    Check(apiClose(),L"关闭原壁纸库");opened=false;PauseNative();
     try{
         auto path=Ansi(target.wstring());Check(apiOpen(path.c_str(),1),L"只读打开待切换壁纸库");opened=true;
         VerifyOpenedGallery(target,false);Check(apiClose(),L"关闭待切换壁纸库");opened=false;
-        Check(apiOpen(path.c_str(),0),L"重新打开新壁纸库");opened=true;directory=target;return 0;
-    }catch(...){if(opened){apiClose();opened=false;}auto previous=Ansi(old.wstring());opened=apiOpen(previous.c_str(),0)==0;directory=old;if(!opened)Fail(L"切换壁纸库失败，且无法恢复原壁纸库会话。",-7);throw;}
+        Check(apiOpen(path.c_str(),0),L"重新打开新壁纸库");opened=true;directory=target;FinishLegacyForNative();RebindNative(target);return 0;
+    }catch(...){if(opened){apiClose();opened=false;}auto previous=Ansi(old.wstring());opened=apiOpen(previous.c_str(),0)==0;directory=old;if(!opened)Fail(L"切换壁纸库失败，且无法恢复原壁纸库会话。",-7);FinishLegacyForNative();RebindNative(old);throw;}
 });}
 SWL_API int32_t __stdcall Library_RelocateW(const wchar_t* destination){return Guard([&]()->int32_t{
     Thread();if(!destination||!*destination) Fail(L"请指定壁纸库目录。",-1);
@@ -502,7 +611,7 @@ SWL_API int32_t __stdcall Library_RelocateW(const wchar_t* destination){return G
     if(fs::exists(dest/L"Stout_WallGallery_Index.DDT"))Fail(L"目标位置已经包含壁纸库，请选择新位置。",-8);
     fs::path staging;
     std::vector<fs::path> published;
-    Check(apiClose(),L"关闭原壁纸库");opened=false;
+    Check(apiClose(),L"关闭原壁纸库");opened=false;PauseNative();
     try {
         fs::create_directories(dest);
         std::vector<fs::path> files;const fs::path index=L"Stout_WallGallery_Index.DDT";
@@ -522,9 +631,9 @@ SWL_API int32_t __stdcall Library_RelocateW(const wchar_t* destination){return G
         fs::remove(staging);staging.clear();
         ProbeGallery(dest,true);
         auto target=Ansi(dest.wstring());Check(apiOpen(target.c_str(),0),L"打开迁移后的壁纸库");opened=true;VerifyOpenedGallery(dest,true);
-        directory=dest;return 0;
+        directory=dest;FinishLegacyForNative();RebindNative(dest);return 0;
     } catch (...) {
-        if (opened) apiClose();
+        if (opened) { apiClose(); opened=false; }
         std::error_code cleanupError, ignored;
         for (const auto& file : published) {
             fs::remove(file, ignored);
@@ -537,6 +646,7 @@ SWL_API int32_t __stdcall Library_RelocateW(const wchar_t* destination){return G
         auto p = Ansi(old.wstring());
         opened = apiOpen(p.c_str(), 0) == 0;
         if (!opened) Fail(L"迁移失败，且无法重新打开原壁纸库。",-7);
+        FinishLegacyForNative();RebindNative(old);
         if (cleanupError) Fail(L"迁移失败，且无法清理目标位置的复制文件。",-7);
         throw;
     }

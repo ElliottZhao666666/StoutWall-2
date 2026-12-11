@@ -37,3 +37,7 @@ local.settings.json
 !dependencies/runtime/cabarc.exe
 !dependencies/runtime/ForTheme.EDT
 !dependencies/runtime/GalleryBase.EDT
+
+# Private native engine source and binary (contains legacy format credentials).
+/glyntedll/
+glynte.dll

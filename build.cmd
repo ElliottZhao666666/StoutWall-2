@@ -59,9 +59,22 @@ if errorlevel 1 exit /b 28
 echo [4/6] Linking static-CRT Win7 x86 application
 link /nologo /MACHINE:X86 /SUBSYSTEM:WINDOWS,6.01 /Brepro /OPT:REF /OPT:ICF /INCREMENTAL:NO /MANIFEST:EMBED /MANIFESTINPUT:"%ROOT%resources\app.manifest" /OUT:"%OUT%\StoutWall.exe" "%OBJ%\ProductUi.obj" "%OBJ%\stoutwall-ui.lib" "%OBJ%\stoutwall-backend.lib" "%OBJ%\app.res" "%OBJ%\network.lib" "%OBJ%\platform.lib" "%OBJ%\library.lib" comctl32.lib d2d1.lib dwrite.lib windowscodecs.lib shell32.lib ole32.lib user32.lib gdi32.lib winhttp.lib advapi32.lib oleaut32.lib uxtheme.lib
 if errorlevel 1 exit /b 24
+if exist "%ROOT%glyntedll\build.cmd" (
+    set "STOUTWALL_OUT=%ROOT%build\glynte"
+    call "%ROOT%glyntedll\build.cmd"
+    if errorlevel 1 exit /b 34
+) else (
+    if exist "%ROOT%build\glynte\glynte.dll" del /q "%ROOT%build\glynte\glynte.dll"
+)
 echo [5/6] Staging gallery, original runtime data and static-CRT 7za.exe
 copy /Y "%ROOT%dependencies\gallery.dll" "%OUT%\gallery.dll" >nul
 if errorlevel 1 exit /b 30
+if exist "%ROOT%build\glynte\glynte.dll" (
+    copy /Y "%ROOT%build\glynte\glynte.dll" "%OUT%\glynte.dll" >nul
+    if errorlevel 1 exit /b 35
+) else if exist "%OUT%\glynte.dll" (
+    del /q "%OUT%\glynte.dll"
+)
 for %%F in (cabarc.exe ForTheme.EDT GalleryBase.EDT) do (
     copy /Y "%RUNTIME%\%%F" "%OUT%\%%F" >nul
     if errorlevel 1 exit /b 31

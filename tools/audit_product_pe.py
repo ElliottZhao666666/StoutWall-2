@@ -79,6 +79,8 @@ def main():
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
     names = ['StoutWall.exe', 'assets.dll', 'gallery.dll', '7za.exe', 'cabarc.exe']
+    if (args.runtime / 'glynte.dll').is_file():
+        names.insert(3, 'glynte.dll')
     records = [inspect(args.runtime / name) for name in names]
     obsolete = [name for name in ('network.dll', 'platform.dll', 'library.dll', '7z.dll', 'cabinet.dll')
                 if (args.runtime / name).exists()]
