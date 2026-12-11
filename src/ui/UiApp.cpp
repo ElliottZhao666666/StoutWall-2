@@ -47,7 +47,7 @@ Application::~Application(){runner.Stop();DrainThumbnails();RemoveTray();if(back
 void Application::DrainThumbnails(){if(!main||!main->hwnd)return;MSG message{};while(PeekMessageW(&message,main->hwnd,ThumbMessage,ThumbMessage,PM_REMOVE))delete reinterpret_cast<ThumbnailResult*>(message.lParam);}
 TaskResult Application::Frame(int op,ProductSnapshot s){
     workerLibraryRevision_=s.libraryRevision;
-    auto decode=[&](const std::vector<BYTE>& bytes,std::vector<BYTE>& last,std::shared_ptr<CpuImage>& cached){if(bytes!=last){cached=services.Decode(bytes,1920,1080);last=bytes;}return cached;};
+    auto decode=[&](const std::vector<BYTE>& bytes,std::vector<BYTE>& last,std::shared_ptr<CpuImage>& cached){if(bytes.empty()){last.clear();cached.reset();return cached;}if(bytes!=last){cached=services.Decode(bytes,1920,1080);last=bytes;}return cached;};
     auto result=std::make_shared<FrameResult>();result->current=decode(s.previewImage,workerCurrentBytes_,workerCurrent_);result->selected=decode(s.selectedPreviewImage,workerSelectedBytes_,workerSelected_);
     result->inLibrary=s.currentInLibrary;
     // UI retains bounded decoded frames only. The backend owns original JPEGs.
@@ -133,8 +133,8 @@ void Application::Done(TaskResult& result){
     if(workbench){workbench->sevenDays=snapshot.browseCategory==2;workbench->favoritesOnly=snapshot.browseCategory==1;}
     if(sourceFallback)toast=L"已切换至自建源，自动切回每日一图模式";
     if(libraryChanged){CancelThumbnails();if(workbench)workbench->Refresh(true);}
-    if(result.operation==1){PerformanceTrace::Record("first_interactive",static_cast<double>(GetTickCount64()-startupAt_));libraryLoading=true;RefreshAll();auto id=runner.Submit(106,[this,previewSize=theme.previewSize]{backend->CompleteInitialization();return Frame(106,backend->Execute(ProductRequest{ProductAction::BrowseSize,previewSize}));});if(!id){libraryLoading=false;Info(*main,L"无法加载壁纸库",L"壁纸库索引暂时无法读取。");}return;}
-    if(result.operation==106)libraryLoading=false;
+    if(result.operation==1){PerformanceTrace::Record("first_interactive",static_cast<double>(GetTickCount64()-startupAt_));if(snapshot.librarySelectionRequired){libraryLoading=false;Info(*main,L"需要选择壁纸库位置",L"默认壁纸目录无法通过完整性检查，请选择其他已有的完整壁纸库，或选择一个空目录创建基础库。\n\n检查原因："+snapshot.librarySelectionReason);OpenLocation(*main);RefreshAll();return;}libraryLoading=true;RefreshAll();auto id=runner.Submit(106,[this,previewSize=theme.previewSize]{auto initialized=backend->CompleteInitialization();if(initialized.librarySelectionRequired)return Frame(106,std::move(initialized));return Frame(106,backend->Execute(ProductRequest{ProductAction::BrowseSize,previewSize}));});if(!id){libraryLoading=false;Info(*main,L"无法加载壁纸库",L"壁纸库索引暂时无法读取。");}return;}
+    if(result.operation==106){libraryLoading=false;if(snapshot.librarySelectionRequired){Info(*main,L"需要选择壁纸库位置",L"默认壁纸目录无法通过完整性检查，请选择其他已有的完整壁纸库，或选择一个空目录创建基础库。\n\n检查原因："+snapshot.librarySelectionReason);OpenLocation(*main);RefreshAll();return;}}
     ArmSchedule(result.operation==106||action==ProductAction::Pause||action==ProductAction::ChangeFrequency||action==ProductAction::ChangeMode||action==ProductAction::Tick||action==ProductAction::SwitchLibrary||action==ProductAction::Relocate);
     if(workbench&&(action==ProductAction::BrowseDelete||action==ProductAction::Relocate||action==ProductAction::SwitchLibrary||action==ProductAction::ReloadLibrary))workbench->Refresh(true);
     if(action==ProductAction::ValidateLibrary||action==ProductAction::ValidateRelocation){if(modal)modal->LibraryValidationComplete(true,action==ProductAction::ValidateLibrary?L"检查通过，可以切换到这个壁纸库。":L"位置可用，可以迁移壁纸库。");RefreshAll();ScheduleIdleClose();return;}
@@ -250,7 +250,7 @@ void Application::Tray(){
     MenuItem header;header.label=snapshot.hasCurrent?RecordTitle(snapshot.current):L"胖哥每日壁纸";header.icon=L"Image";header.compact=false;header.separatorAfter=true;header.popupMaxWidth=320;header.wrapDetails=true;
     header.subtitle=snapshot.hasCurrent?Description(snapshot.current):L"";header.detail=snapshot.hasCurrent?Author(snapshot.current):L"";
     header.enabled=snapshot.hasCurrent&&!Link(snapshot.current).empty();header.command=0;items.push_back(std::move(header));
-    if(snapshot.config.mode!=SWP_DAILY){add(1,L"上一张",L"ChevronLeft",step);add(2,L"下一张",L"ChevronRight",step);}
+    if(snapshot.config.mode!=SWP_DAILY){add(1,L"上一张",L"ChevronLeft",step&&!snapshot.nativeSlideshowControls);add(2,L"下一张",L"ChevronRight",step);}
     add(3,snapshot.config.paused?L"继续自动更换":L"暂停自动更换",snapshot.config.paused?L"Play":L"Pause",active);
     add(4,snapshot.current.favorite?L"取消收藏":L"收藏这张壁纸",snapshot.current.favorite?L"StarFilled":L"Star",active&&snapshot.hasCurrent);
     add(5,inLibrary?L"已保存在壁纸库":L"保存到壁纸库",inLibrary?L"Checkmark":L"ArrowDownload",active&&snapshot.hasCurrent&&!inLibrary);

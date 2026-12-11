@@ -30,6 +30,7 @@ std::wstring RecordTitle(const SWL_Record&);
 std::wstring GalleryDetails(const SWL_Record&,int,size_t);
 std::wstring SuggestedJpeg(const SWL_Record&,int);
 std::wstring PickPath(HWND,const wchar_t*,const std::wstring&,const std::wstring& filename={});
+std::wstring PickNewFolderPath(HWND,const wchar_t*,const std::wstring&,const std::wstring&);
 std::wstring PickExistingFolder(HWND,const wchar_t*,const std::wstring&);
 std::wstring PickSavePath(HWND,const wchar_t*,const std::wstring&,const std::wstring&,const wchar_t*,const wchar_t*,const wchar_t*);
 std::vector<unsigned char> ReadGalleryPreview(const std::wstring&,int);

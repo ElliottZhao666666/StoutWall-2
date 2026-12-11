@@ -24,13 +24,19 @@ void MainWindow::Home(){
     paint.Text(spec,Box(32,102,badgeWidth,24),11,Hex(0xffffff),false,false,DWRITE_TEXT_ALIGNMENT_CENTER);
     paint.Fill(Box(496,338,32,32),Hex(0x121416,.76f),8);paint.Icon(L"FullScreenMaximize",Box(503,345,18,18),Hex(0xffffff));paint.HitArea(Picture,Box(496,338,32,32),has,L"查看大图");
     paint.Text(has?DateText(s.current):L"",Box(20,396,468,18),12,c.secondary);
-    paint.Text(has?RecordTitle(s.current):L"",Box(20,418,468,27),20,c.text,true);
+    const std::wstring wallpaperTitle=has?RecordTitle(s.current):L"";
+    const bool nativeBadge=has&&s.nativeSlideshowControls&&s.nativeSlideshowState==NativeSevenState::Playing;
+    const float nativeBadgeWidth=nativeBadge?MeasureText(services,L"系统接管",11).width+14.f:0.f;
+    const float titleWidth=nativeBadge?468.f-nativeBadgeWidth-8.f:468.f;
+    const float measuredTitleWidth=MeasureText(services,wallpaperTitle,20,true,titleWidth).width;
+    paint.Text(wallpaperTitle,Box(20,418,titleWidth,27),20,c.text,true);
+    if(nativeBadge){auto badge=Box(20+std::min(measuredTitleWidth,titleWidth)+8,420,nativeBadgeWidth,22);paint.Fill(badge,c.accent,5);paint.Text(L"系统接管",badge,11,c.onAccent,false,false,DWRITE_TEXT_ALIGNMENT_CENTER);}
     paint.Text(has?Description(s.current):L"",Box(20,451,468,36),13,c.secondary,false,true);
     paint.Text(has?Author(s.current):L"",Box(20,493,468,19),12,c.secondary);
     paint.Button(Fav,Box(502,399,38,38),L"",s.current.favorite?L"StarFilled":L"Star",s.current.favorite?ButtonStyle::Selected:ButtonStyle::Normal,has&&active,s.current.favorite?L"取消收藏":L"收藏这张壁纸");
     paint.Line(20,536,540,536,c.border);
     bool step=has&&active&&s.config.mode!=SWP_DAILY&&(s.config.mode==SWP_SEVEN_DAYS?s.sevenDayCount:s.config.mode==SWP_FAVORITES?s.favorites:s.total)>1;
-    if(s.config.mode!=SWP_DAILY)paint.Button(Prev,Box(20,555,36,36),L"",L"ChevronLeft",ButtonStyle::Plain,step,L"上一张");
+    if(s.config.mode!=SWP_DAILY)paint.Button(Prev,Box(20,555,36,36),L"",L"ChevronLeft",ButtonStyle::Plain,step&&!s.nativeSlideshowControls,L"上一张");
     paint.Button(Pause,Box(s.config.mode==SWP_DAILY?20.f:62.f,555,36,36),L"",s.config.paused?L"Play":L"Pause",s.config.paused?ButtonStyle::Selected:ButtonStyle::Plain,active,s.config.paused?L"继续自动更换":L"暂停自动更换");
     if(s.config.mode!=SWP_DAILY)paint.Button(Next,Box(104,555,36,36),L"",L"ChevronRight",ButtonStyle::Plain,step,L"下一张");
     paint.Button(Copyright,Box(s.config.mode==SWP_DAILY?62.f:146.f,555,36,36),L"",L"Globe",ButtonStyle::Plain,has&&!Link(s.current).empty(),L"打开详情页");
@@ -45,7 +51,7 @@ void MainWindow::Settings(){
     auto group=[&](const wchar_t* text){paint.Text(text,Box(22,y,516,24),13,c.text,true);y+=34;};
     auto row=[&](const wchar_t* text,const std::wstring& sub=L"",bool path=false,bool divider=true){float top=y;paint.Text(text,Box(22,y,210,sub.empty()?52.f:26.f),13,c.text);if(!sub.empty())paint.Text(sub,Box(22,y+27,255,18),11,c.secondary,false,false,DWRITE_TEXT_ALIGNMENT_LEADING,path);if(divider)paint.Line(22,y+51,538,y+51,c.border);y+=54;return top;};
     group(L"壁纸与播放");float r=row(L"运行模式");
-    paint.Button(103,Box(86,r+15,24,24),L"",L"Info",ButtonStyle::Plain,true,L"每日一图：跟随每日新图\n壁纸库：轮播库内壁纸\n收藏：随机轮播已收藏壁纸\n七日壁纸：今日及过去 7 日，共 8 张；仅必应官方源可用");
+    paint.Button(103,Box(86,r+15,24,24),L"",L"Info",ButtonStyle::Plain,true,L"每日一图：跟随每日新图\n壁纸库：轮播库内壁纸\n收藏：随机轮播已收藏壁纸\n七日壁纸：今日及过去 7 日，共 8 张；仅必应官方源可用。\n\n系统接管七日壁纸模式：仅 Windows 8 及以上可用，且仅在七日壁纸模式下生效。开启后由 Windows 接管这 8 张壁纸的轮播，并支持桌面右键“下一个桌面背景”。多显示器下系统幻灯片各屏不会同步显示同一张壁纸；软件“当前壁纸”只同步显示主显示器壁纸。");
     paint.Combo(100,Box(338,r+10,200,32),ModeNames[std::clamp<int>(s.config.mode,1,4)-1],active);
     r=row(L"壁纸来源");static const wchar_t* sources[]={L"",L"必应国际",L"必应中国",L"胖哥自建 API"};paint.Combo(110,Box(338,r+10,146,32),sources[std::clamp<DWORD>(s.config.source,1,3)],active);paint.Button(111,Box(490,r+10,48,32),L"测试",L"",ButtonStyle::Normal,active,L"检测当前壁纸源连通性");
     r=row(L"桌面应用尺寸",L"按显示器比例选择");paint.Combo(112,Box(338,r+10,200,32),Sizes[std::min<DWORD>(s.config.currentWall.size,4)],active&&s.hasCurrent);
@@ -57,15 +63,10 @@ void MainWindow::Settings(){
     y+=18;group(L"常规与图库");r=row(L"开机自动启动");paint.Toggle(130,Box(498,r+15,40,22),s.autoRunPreference,active&&s.autoRunError==ERROR_SUCCESS,s.autoRunError?L"无法读取开机启动设置":s.autoRunOtherCommand?L"已登记其他位置，开启后使用当前程序":L"登录后在托盘中运行");
     r=row(L"壁纸库位置",s.galleryDir,true);paint.HitArea(135,Box(22,r+25,255,24),true,s.galleryDir);paint.Button(131,Box(358,r+10,180,32),L"更改位置",L"Folder",ButtonStyle::Normal,active);
     r=row(L"跨端快捷指令",L"",false,false);paint.Button(132,Box(358,r+10,180,32),L"iOS / iPad / Mac",L"Phone");
+    y+=18;group(L"实验功能");r=y;const std::wstring nativeTitle=L"系统接管七日壁纸模式（实验功能）";paint.Text(nativeTitle,Box(22,r,286,26),13,c.text);paint.Button(138,Box(22+MeasureText(services,nativeTitle,13).width+6,r+1,24,24),L"",L"Info",ButtonStyle::Plain,true,L"查看系统接管七日壁纸说明");paint.Text(L"仅 Windows 8 及以上可用，仅在七日壁纸模式下生效。",Box(22,r+27,350,18),11,c.secondary);paint.Line(22,r+51,538,r+51,c.border);y+=54;
+    paint.Toggle(137,Box(498,r+15,40,22),s.config.nativeSevenDays&&s.nativeSlideshowAvailable,active&&s.nativeSlideshowAvailable,s.nativeSlideshowAvailable?L"开启后由 Windows 接管七日壁纸轮播":L"此系统的原生幻灯片接口不可用，需要 Windows 8 及以上");
     y+=18;paint.Button(133,Box(22,y,164,34),L"刷新今日壁纸",L"ArrowSync",ButtonStyle::Normal,active);paint.Button(136,Box(196,y,200,34),L"更新7日壁纸",L"CalendarWeekStart",ButtonStyle::Normal,active&&s.config.source!=SWN_CUSTOM,s.config.source==SWN_CUSTOM?L"仅必应官方源可用":L"获取今日及过去 7 日壁纸，共 8 张");paint.Button(134,Box(414,y,124,34),L"退出软件",L"SignOut",ButtonStyle::DangerOutline,active);
-    y+=58;group(L"实验功能");
-    paint.Text(L"系统接管七日壁纸模式（实验功能）",Box(22,y,456,42),13,c.text,true,true);
-    paint.Toggle(137,Box(498,y+3,40,22),s.config.nativeSevenDays&&s.nativeSlideshowAvailable,active&&s.nativeSlideshowAvailable,s.nativeSlideshowAvailable?L"仅在七日壁纸模式下生效":L"此系统的原生幻灯片接口不可用，需要 Windows 8 及以上");y+=46;
-    paint.Text(L"仅 Windows 8 及以上可用，仅在七日壁纸模式下生效。",Box(22,y,516,36),12,c.text,true,true);y+=40;
-    paint.Text(L"开启后由 Windows 接管今日及过去 7 日的全部 8 张壁纸，支持桌面右键“下一个桌面背景”切图。多显示器环境下系统不会同步显示同一张壁纸；软件内“当前壁纸”仅显示并同步主显示器的壁纸。",Box(22,y,516,76),12,c.secondary,false,true);y+=80;
-    const wchar_t* nativeStatus=!s.nativeSlideshowAvailable?L"当前系统不可用，继续使用软件轮播。":s.nativeSlideshowState==NativeSevenState::External?L"桌面已由外部设置更改，点击播放可重新接管。":s.nativeSlideshowState==NativeSevenState::Paused?L"已暂停系统轮播；点击播放恢复，后台继续更新壁纸。":s.nativeSlideshowControls?L"轮播频率与乱序由 Windows 个性化设置控制。":L"默认关闭；开启后在七日壁纸模式下生效。";
-    paint.Text(nativeStatus,Box(22,y,516,36),12,c.secondary,false,true);y+=44;
-    settingsMaximumScroll_=(std::max)(0.f,y+16-620);
+    settingsMaximumScroll_=(std::max)(0.f,y+34+16-620);
     // y already contains the scroll offset; content extent must not shrink
     // while scrolling towards the final experimental section.
     settingsMaximumScroll_+=scroll;
@@ -92,7 +93,8 @@ void MainWindow::OnClick(int id){
     switch(id){case Workbench:app.OpenWorkbench();break;case Picture:app.OpenViewer(*this);break;case Fav:app.Favorite();break;case Prev:app.Submit(ProductAction::Previous);break;case Next:app.Submit(ProductAction::Next);break;case Pause:app.Submit(ProductAction::Pause,!s.config.paused,L"",s.config.paused?L"已继续自动更换":L"已暂停自动更换");break;case Copyright:app.OpenPage(Link(s.current));break;case Semantic:if(s.config.mode==SWP_DAILY)app.SemanticRefresh();else if(!s.nativeSlideshowControls&&(s.config.mode==SWP_GALLERY||s.config.mode==SWP_SEVEN_DAYS))app.Submit(ProductAction::Random,!s.config.changeRandom,L"",s.config.changeRandom?L"已关闭乱序更换":L"已开启乱序更换");break;case 116:app.SemanticRefresh();break;case Store:app.Submit(ProductAction::StoreLatest,0,L"",L"已保存到壁纸库");break;case Mode:for(auto h:paint.hits)if(h.id==Mode)app.ChooseMode(*this,h.rect);break;
     case 100:for(auto hit:paint.hits)if(hit.id==100)app.ChooseMode(*this,hit.rect);break;
     case 101:case 102:app.SetMode(id-99);break;
-    case 103:app.Info(*this,L"四种运行模式",L"每日一图模式：自动获取每日新图。\n壁纸库模式：按设置顺序和频率轮播库内壁纸。\n收藏模式：随机轮播已收藏壁纸。\n七日壁纸模式：获取今日及过去 7 日必应壁纸，共 8 张自动轮播。仅必应官方源可用。");break;
+    case 103:app.Info(*this,L"四种运行模式",L"每日一图模式：自动获取每日新图。\n壁纸库模式：按设置顺序和频率轮播库内壁纸。\n收藏模式：随机轮播已收藏壁纸。\n七日壁纸模式：获取今日及过去 7 日必应壁纸，共 8 张自动轮播。仅必应官方源可用。\n\n系统接管七日壁纸模式：仅 Windows 8 及以上可用，且仅在七日壁纸模式下生效。开启后由 Windows 接管这 8 张壁纸的轮播，并支持桌面右键“下一个桌面背景”。多显示器下系统幻灯片各屏不会同步显示同一张壁纸；软件“当前壁纸”只同步显示主显示器壁纸。");break;
+    case 138:app.Info(*this,L"系统接管七日壁纸",L"仅 Windows 8 及以上可用，并且只在七日壁纸模式下生效。开启后由 Windows 轮播今日及过去 7 日的 8 张壁纸；桌面右键菜单可切换到下一张。软件当前壁纸信息会跟随主显示器同步；系统接管期间，软件内“上一张”不可用。");break;
     case 136:app.Submit(ProductAction::RefreshSevenDays,0,L"",L"七日壁纸已更新");break;
     case 137:if(s.nativeSlideshowAvailable)app.Submit(ProductAction::NativeSevenDays,!s.config.nativeSevenDays,L"",s.config.nativeSevenDays?L"已恢复软件轮播":L"已开启系统接管七日壁纸");break;
     case 110:Select(id,{L"必应中国",L"必应国际",L"胖哥自建 API"},s.config.source==2?0:s.config.source==1?1:2,[this](int i){app.Submit(ProductAction::Source,i==0?2:i==1?1:3,L"",L"已切换壁纸来源");});break;

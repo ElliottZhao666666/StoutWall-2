@@ -8,6 +8,7 @@
 #include "SequenceRandom.hpp"
 #include "TaskRunner.hpp"
 #include "GalleryImage.hpp"
+#include "../src/DefaultGallery.hpp"
 
 #include <windows.h>
 
@@ -31,6 +32,35 @@ void Require(bool condition, const std::string& message) {
     if (!condition) throw std::runtime_error(message);
 }
 
+std::vector<unsigned char> Read(const fs::path& path);
+
+void CheckDefaultGalleryDriveSelection(const fs::path& root) {
+    Require(stoutwall::DefaultGalleryDrive(L'C', {L'C', L'D', L'E'}) == L'D',
+            "default gallery selects the first non-system fixed drive");
+    Require(stoutwall::DefaultGalleryDrive(L'c', {L'F', L'E', L'D', L'C'}) == L'D',
+            "default gallery selection is case-insensitive and ordered by drive letter");
+    Require(stoutwall::DefaultGalleryDrive(L'C', {L'C', L'D', L'A'}) == L'A',
+            "default gallery ignores the system drive while ordering other fixed drives");
+    Require(stoutwall::DefaultGalleryDrive(L'C', {L'C'}) == L'C',
+            "default gallery falls back to the system drive when it is the only fixed drive");
+    Require(stoutwall::DefaultGalleryDirectory(root,true)==root/L"Gallery",
+            "isolated startup keeps the gallery under its test data root");
+    const auto target=root/L"default-gallery-probe";
+    Require(stoutwall::DefaultGalleryCanInitialize(target),
+            "a missing default gallery can be initialized");
+    fs::create_directory(target);
+    Require(stoutwall::DefaultGalleryCanInitialize(target),
+            "an empty default gallery can be initialized");
+    const auto marker=target/L"keep.marker";
+    {std::ofstream output(marker,std::ios::binary);output<<"leave existing data unchanged";}
+    Require(!stoutwall::DefaultGalleryCanInitialize(target),
+            "a nonempty default gallery is never initialized in place");
+    const auto markerBytes=Read(marker);
+    const std::string markerText(markerBytes.begin(),markerBytes.end());
+    Require(markerText=="leave existing data unchanged",
+            "default gallery classification leaves existing files unchanged");
+}
+
 std::wstring Argument(int argc, wchar_t** argv, const wchar_t* name) {
     for (int i = 1; i + 1 < argc; ++i)
         if (std::wstring(argv[i]) == name) return argv[i + 1];
@@ -46,6 +76,97 @@ void CopyFixture(const fs::path& fixture, const fs::path& gallery) {
     }
     Require(fs::is_regular_file(gallery / L"Stout_WallGallery_Index.DDT"),
             "fixture index was not copied");
+}
+
+void CheckStartupLibraryRecovery(const fs::path& runtime,const fs::path& fixture,const fs::path& root) {
+    using stoutwall::ProductAction;
+    const auto validDefaultRoot=root/L"startup-valid-default";
+    const auto validDefault=validDefaultRoot/L"Gallery";
+    CopyFixture(fixture,validDefault);
+    {
+        stoutwall::ProductBackend backend;
+        const auto config=validDefaultRoot/L"StoutWall.cfg";
+        const auto state=backend.Initialize(runtime.wstring(),validDefaultRoot.wstring(),config.wstring(),true,nullptr,L"");
+        Require(!state.librarySelectionRequired&&state.total>=3&&fs::path(state.galleryDir)==validDefault,
+                "a complete first-run default gallery is validated and adopted directly");
+        backend.Execute(stoutwall::ProductRequest{ProductAction::Shutdown});
+    }
+
+    const auto checkSavedUnavailableGallery=[&](const std::wstring& name,bool makeEmptyDirectory){
+        const auto savedRoot=root/name;
+        fs::create_directories(savedRoot);
+        const auto configuredGallery=savedRoot/L"ConfiguredGallery";
+        if(makeEmptyDirectory)fs::create_directories(configuredGallery);
+        SWP_Config config{};config.cbSize=sizeof(config);
+        const auto configPath=savedRoot/L"StoutWall.cfg";
+        Require(!SWP_LoadConfig(configPath.c_str(),&config),"load saved unavailable-gallery config");
+        config.mode=SWP_DAILY;config.paused=1;config.autoSave=0;
+        wcsncpy_s(config.galleryDir,configuredGallery.c_str(),_TRUNCATE);
+        Require(!SWP_SaveConfig(configPath.c_str(),&config),"save unavailable-gallery path");
+        stoutwall::ProductBackend backend;
+        const auto state=backend.Initialize(runtime.wstring(),savedRoot.wstring(),configPath.wstring(),true,nullptr,L"");
+        Require(state.librarySelectionRequired,
+                "a previously configured missing or empty gallery requires explicit selection");
+        Require(!fs::exists(configuredGallery/L"Stout_WallGallery_Index.DDT"),
+                "a previously configured unavailable gallery is never initialized automatically");
+        backend.Execute(stoutwall::ProductRequest{ProductAction::Shutdown});
+    };
+    checkSavedUnavailableGallery(L"startup-saved-missing",false);
+    checkSavedUnavailableGallery(L"startup-saved-empty",true);
+
+    const auto existingRoot=root/L"startup-existing-recovery";
+    const auto invalidDefault=existingRoot/L"Gallery";
+    fs::create_directories(invalidDefault);
+    const auto marker=invalidDefault/L"keep.marker";
+    {std::ofstream output(marker,std::ios::binary);output<<"preserve this invalid default";}
+    const auto valid=existingRoot/L"ValidGallery";
+    CopyFixture(fixture,valid);
+    std::vector<std::pair<fs::path,std::vector<unsigned char>>> validBytes;
+    for(const auto& entry:fs::directory_iterator(valid))
+        if(entry.is_regular_file())validBytes.emplace_back(entry.path().filename(),Read(entry.path()));
+    const auto config=existingRoot/L"StoutWall.cfg";
+    {
+        stoutwall::ProductBackend backend;
+        auto run=[&](ProductAction action,const fs::path& path){stoutwall::ProductRequest request;request.action=action;request.text=path.wstring();return backend.Execute(request);};
+        auto state=backend.Initialize(runtime.wstring(),existingRoot.wstring(),config.wstring(),true,nullptr,L"");
+        Require(state.librarySelectionRequired,
+                "an incomplete nonempty first-run default requests a library selection");
+        const auto originalMarker=Read(marker);
+        state=run(ProductAction::ValidateLibrary,valid);
+        Require(state.librarySelectionRequired,
+                "validating an alternate startup library keeps recovery active until adoption");
+        for(const auto& [name,bytes]:validBytes)
+            Require(Read(valid/name)==bytes,"startup validation reads a candidate library without modifying it");
+        state=run(ProductAction::SwitchLibrary,valid);
+        Require(!state.librarySelectionRequired&&state.total>=3&&fs::path(state.galleryDir)==valid,
+                "a complete alternate startup library is adopted successfully");
+        Require(Read(marker)==originalMarker,
+                "startup library recovery never modifies the rejected default directory");
+        state=backend.Execute(stoutwall::ProductRequest{ProductAction::Shutdown});
+    }
+
+    const auto newRoot=root/L"startup-new-recovery";
+    const auto invalidNewDefault=newRoot/L"Gallery";
+    fs::create_directories(invalidNewDefault);
+    {std::ofstream output(invalidNewDefault/L"keep.marker",std::ios::binary);output<<"preserve";}
+    const auto newConfig=newRoot/L"StoutWall.cfg";
+    const auto newGallery=newRoot/L"NewGallery";
+    {
+        stoutwall::ProductBackend backend;
+        auto run=[&](ProductAction action,const fs::path& path){stoutwall::ProductRequest request;request.action=action;request.text=path.wstring();return backend.Execute(request);};
+        auto state=backend.Initialize(runtime.wstring(),newRoot.wstring(),newConfig.wstring(),true,nullptr,L"");
+        Require(state.librarySelectionRequired,"invalid default enters recovery before creating another library");
+        state=run(ProductAction::ValidateRelocation,newGallery);
+        Require(state.librarySelectionRequired&&!fs::exists(newGallery),
+                "checking a new startup library path does not create it prematurely");
+        state=run(ProductAction::Relocate,newGallery);
+        Require(!state.librarySelectionRequired&&state.total>=3&&
+                    fs::is_regular_file(newGallery/L"Stout_WallGallery_Index.DDT"),
+                "an explicitly selected empty startup directory receives the base gallery");
+        Require(fs::is_regular_file(invalidNewDefault/L"keep.marker"),
+                "initializing an alternate startup gallery leaves the rejected default untouched");
+        state=backend.Execute(stoutwall::ProductRequest{ProductAction::Shutdown});
+    }
 }
 
 std::vector<unsigned char> Read(const fs::path& path) {
@@ -761,8 +882,10 @@ int wmain(int argc, wchar_t** argv) {
                 "usage: backend-integration-test --runtime DIR --fixture DIR --root DIR");
         Require(!fs::exists(root), "test root already exists: " + root.string());
         fs::create_directories(root);
+        CheckDefaultGalleryDriveSelection(root);
         CheckNetworkFailurePaths(root);
         CopyFixture(fixture, root / L"Gallery");
+        CheckStartupLibraryRecovery(runtime,fixture,root);
 
         const fs::path config = root / L"StoutWall.cfg";
         const fs::path exportDirectory = root / L"exports";
@@ -813,10 +936,49 @@ int wmain(int argc, wchar_t** argv) {
             snapshot = Run(backend, stoutwall::ProductAction::Previous);
             Require(Date(snapshot.current) == initialDate, "previous did not return to the prior record");
 
+            const std::wstring beforeRandomToggle = Date(snapshot.current);
             snapshot = Run(backend, stoutwall::ProductAction::Random, 1);
             Require(snapshot.config.changeRandom != 0, "random mode was not enabled");
+            Require(Date(snapshot.current) == beforeRandomToggle,
+                    "enabling random mode changed the current wallpaper");
+            snapshot = Run(backend, stoutwall::ProductAction::Next);
+            Require(Date(snapshot.current) != beforeRandomToggle,
+                    "manual next did not advance the randomized sequence");
+            snapshot = Run(backend, stoutwall::ProductAction::Previous);
+            Require(Date(snapshot.current) == beforeRandomToggle,
+                    "manual previous did not follow the existing randomized sequence");
+            snapshot = Run(backend, stoutwall::ProductAction::Tick);
+            Require(Date(snapshot.current) != beforeRandomToggle,
+                    "automatic tick did not advance the randomized sequence");
+            snapshot = Run(backend, stoutwall::ProductAction::Previous);
+            Require(Date(snapshot.current) == beforeRandomToggle,
+                    "manual previous did not reverse the automatic randomized step");
+
+            snapshot = Run(backend, stoutwall::ProductAction::Random, 0);
+            Require(snapshot.config.changeRandom == 0, "random mode was not disabled");
+            Require(Date(snapshot.current) == beforeRandomToggle,
+                    "disabling random mode changed the current wallpaper");
+            const auto currentInOrder = std::find_if(snapshot.records.begin(), snapshot.records.end(),
+                [&](const SWL_Record& record) { return Date(record) == beforeRandomToggle; });
+            Require(currentInOrder != snapshot.records.end(),
+                    "current wallpaper is missing from the sequential gallery");
+            const size_t sequentialIndex = static_cast<size_t>(currentInOrder - snapshot.records.begin());
+            const std::wstring sequentialNext =
+                Date(snapshot.records[(sequentialIndex + 1) % snapshot.records.size()]);
+            snapshot = Run(backend, stoutwall::ProductAction::Next);
+            Require(Date(snapshot.current) == sequentialNext,
+                    "disabling random mode did not restore the next gallery position immediately");
+            snapshot = Run(backend, stoutwall::ProductAction::Previous);
+            Require(Date(snapshot.current) == beforeRandomToggle,
+                    "sequential previous did not return to the prior gallery position");
+            snapshot = Run(backend, stoutwall::ProductAction::Tick);
+            Require(Date(snapshot.current) == sequentialNext,
+                    "automatic tick did not follow sequential gallery order after disabling random");
+            snapshot = Run(backend, stoutwall::ProductAction::Previous);
+            Require(Date(snapshot.current) == beforeRandomToggle,
+                    "sequential previous did not reverse the automatic gallery step");
             snapshot = Run(backend, stoutwall::ProductAction::Reshuffle);
-            Require(snapshot.config.changeRandom != 0, "reshuffle cleared random mode");
+            Require(snapshot.config.changeRandom == 0, "reshuffle changed the disabled random preference");
             const std::wstring randomCurrentDate = Date(snapshot.current);
             snapshot = Run(backend, stoutwall::ProductAction::BrowseSelect, 0, firstDate);
             snapshot = Run(backend, stoutwall::ProductAction::BrowseFavorite);

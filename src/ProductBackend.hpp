@@ -46,6 +46,8 @@ struct ProductSnapshot {
     std::vector<unsigned char> image;
     std::vector<unsigned char> previewImage, selectedPreviewImage;
     std::wstring status, galleryDir;
+    bool librarySelectionRequired=false;
+    std::wstring librarySelectionReason;
     int total = 0, favorites = 0;
     DWORD intervalMs = 0;
     uint64_t dailyDueUnixSeconds = 0;

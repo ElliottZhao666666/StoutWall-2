@@ -334,6 +334,16 @@ SWL_API int32_t __stdcall Library_OpenW(const wchar_t* runtime,const wchar_t* pa
     auto p=Ansi(directory.wstring());int rc=apiOpen(p.c_str(),0);Check(rc,L"打开壁纸库");opened=true;return 0;
 });}
 SWL_API int32_t __stdcall Library_Close(){return Guard([]()->int32_t{Thread(false);if(opened) Check(apiClose(),L"关闭壁纸库");opened=false;return 0;});}
+SWL_API int32_t __stdcall Library_ValidateStartupW(const wchar_t* runtime,const wchar_t* candidate){return Guard([&]()->int32_t{
+    Thread(false);if(opened)Fail(L"启动检查前必须关闭图库。",-8);
+    if(!runtime||!candidate||!*candidate)Fail(L"请指定已有壁纸库目录。",-1);
+    owner=GetCurrentThreadId();root=fs::absolute(runtime).make_preferred();Bind(root);
+    const auto target=fs::absolute(candidate).lexically_normal();ProbeGallery(target,false);
+    try{
+        const auto path=Ansi(target.wstring());Check(apiOpen(path.c_str(),1),L"只读打开启动壁纸库");opened=true;directory=target;
+        VerifyOpenedGallery(target,false);Check(apiClose(),L"关闭启动检查壁纸库");opened=false;return 0;
+    }catch(...){if(opened){apiClose();opened=false;}throw;}
+});}
 SWL_API int32_t __stdcall Library_Count(int32_t f){return Guard([&]()->int32_t{Thread();int n=apiCount(f);Check(n,L"统计壁纸");return n;});}
 SWL_API int32_t __stdcall Library_GetRecord(int32_t i,int32_t f,SWL_Record* r){return Guard([&]()->int32_t{Thread();ReadRecord(Date(i,f),r);return 0;});}
 SWL_API int32_t __stdcall Library_Find(const wchar_t* d,SWL_Record* r){return Guard([&]()->int32_t{Thread();ReadRecord(Ansi(d?d:L""),r);return 0;});}

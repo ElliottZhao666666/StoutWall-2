@@ -87,8 +87,8 @@ int wmain(int argc,wchar_t** argv){try{
     Require(std::wstring(s.current.date)==ManagedSlideDate(managed,fs::path(mock->current.path),2),"UI metadata follows the platform primary wallpaper");
     SWP_Config disk{};disk.cbSize=sizeof(disk);Require(!SWP_LoadConfig(cfgPath.c_str(),&disk)&&disk.nativeSevenDays,"native preference persists in shared config");
     const int starts=mock->starts,freezes=mock->freezes;s=Run(backend,ProductAction::Next);Require(mock->advances==1&&mock->lastDirection==1&&mock->starts==starts&&mock->freezes==freezes,"next delegates to Advance without setting static wallpaper");
-    Run(backend,ProductAction::Previous);Require(mock->advances==2&&mock->lastDirection==-1,"previous delegates backward");
-    Run(backend,ProductAction::Tick);Require(mock->advances==2,"built-in timer cannot advance the native slideshow");
+    Run(backend,ProductAction::Previous);Require(mock->advances==1&&mock->lastDirection==1,"previous is unavailable while Windows owns the slideshow");
+    Run(backend,ProductAction::Tick);Require(mock->advances==1,"built-in timer cannot advance the native slideshow");
     Reject([&]{Run(backend,ProductAction::Random,1);},"software shuffle disabled while Windows owns rotation");
     Reject([&]{Run(backend,ProductAction::ChangeFrequency,1);},"software frequency disabled while Windows owns rotation");
     const auto modeBefore=backend.CurrentSnapshot().config.mode;
@@ -135,6 +135,15 @@ int wmain(int argc,wchar_t** argv){try{
     replacement.pop_back();Reject([&]{PublishManagedSlides(managed,replacement,3);},"seven images cannot publish a partial eight-image set");
     Require(ManagedSlideDate(managed,managed/L"20261340_1024x768.jpg",3).empty()&&ManagedSlideDate(managed,managed/L"../other/20261210_1024x768.jpg",3).empty()&&ManagedSlideDate(managed,managed/L"20261210_UHD.jpg",3).empty(),"metadata sync rejects invalid dates, outside paths, and stale dimensions");
     Run(backend,ProductAction::Shutdown);}
+    SWP_LoadConfig(cfgPath.c_str(),&cfg);cfg.mode=SWP_SEVEN_DAYS;cfg.nativeSevenDays=1;cfg.paused=1;Require(!SWP_SaveConfig(cfgPath.c_str(),&cfg),"save paused native startup fixture");
+    const auto managedDirectory=root/L"ImageCache/slideshow_7day";const auto actualDate=DailySchedule::Date(now);mock->current={(managedDirectory/ManagedSlideName(actualDate,cfg.currentWall.size)).wstring(),3};const int pausedStarts=mock->starts,pausedFreezes=mock->freezes;
+    {ProductBackend backend(mock,[]{return now;});auto s=backend.Initialize(runtime.wstring(),root.wstring(),cfgPath.wstring(),true,nullptr,L"");
+    Require(s.nativeSlideshowControls&&s.config.paused&&s.nativeSlideshowState==NativeSevenState::Paused,"paused native startup keeps the requested pause state");
+    Require(std::wstring(s.current.date)==actualDate,"paused startup syncs metadata from the actual primary wallpaper");
+    Require(mock->freezes==pausedFreezes+1&&mock->current.flags==1&&mock->starts==pausedStarts,"paused startup freezes the system slideshow without restarting it");
+    Run(backend,ProductAction::NativeSevenDays,0);mock->current={(managedDirectory/ManagedSlideName(actualDate,cfg.currentWall.size)).wstring(),3};const int toggleFreezes=mock->freezes;
+    s=Run(backend,ProductAction::NativeSevenDays,1);Require(s.config.paused&&s.nativeSlideshowState==NativeSevenState::Paused&&mock->freezes==toggleFreezes+1&&mock->current.flags==1,"enabling native mode while paused stops an already-active system slideshow");
+    const int advances=mock->advances;Run(backend,ProductAction::Previous);Require(mock->advances==advances,"previous stays unavailable while native slideshow is paused");Run(backend,ProductAction::Shutdown);}
     mock->available=false;{ProductBackend backend(mock,[]{return now;});auto s=backend.Initialize(runtime.wstring(),root.wstring(),cfgPath.wstring(),true,nullptr,L"");Require(!s.nativeSlideshowAvailable&&!s.nativeSlideshowControls,"Win7 or unavailable COM never activates a saved opt-in");Reject([&]{Run(backend,ProductAction::NativeSevenDays,1);},"unavailable system cannot enable native slideshow");Run(backend,ProductAction::Shutdown);}
     testTransport=nullptr;std::cout<<"RESULT PASS checks="<<checks<<std::endl;return 0;
 }catch(const std::exception& error){testTransport=nullptr;std::cerr<<"RESULT FAIL checks="<<checks<<" reason="<<error.what()<<std::endl;return 1;}}

@@ -15,7 +15,7 @@ public:
     SWP_ThemeOptions options{};
 private:
     Application& app;DialogKind kind;std::wstring body_,action_,path_,libraryStatus_;bool danger_=false;int result_=0;
-    int libraryMode_=0;bool libraryValidated_=false,deleteOldLibrary_=false;
+    int libraryMode_=0;bool libraryValidated_=false,deleteOldLibrary_=false,startupSelection_=false;
     HWND owner_=nullptr,edit1_=nullptr,edit2_=nullptr;HBRUSH editBrush_=nullptr;HFONT editFont_=nullptr;
     void CreateEdits();void PositionEdits();void Combo(int,const std::vector<std::wstring>&,int,std::function<void(int)>);
     void ThemeForm();void LocationForm();void IosForm();std::wstring EditText(HWND);

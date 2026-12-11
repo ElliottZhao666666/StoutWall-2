@@ -342,6 +342,30 @@ std::wstring PickPath(HWND owner, const wchar_t* title, const std::wstring& init
     return path ? std::wstring(path.get()) : std::wstring();
 }
 
+std::wstring PickNewFolderPath(HWND owner,const wchar_t* title,const std::wstring& initialFolder,
+                               const std::wstring& folderName) {
+    using Microsoft::WRL::ComPtr;
+    ComPtr<IFileDialog> dialog;
+    if(FAILED(CoCreateInstance(__uuidof(FileSaveDialog),nullptr,CLSCTX_INPROC_SERVER,
+                               IID_PPV_ARGS(dialog.GetAddressOf()))))return {};
+    FILEOPENDIALOGOPTIONS flags{};
+    if(FAILED(dialog->GetOptions(&flags)))return {};
+    flags|=FOS_FORCEFILESYSTEM|FOS_NOCHANGEDIR|FOS_DONTADDTORECENT|FOS_NOTESTFILECREATE;
+    flags&=~FOS_OVERWRITEPROMPT;
+    if(FAILED(dialog->SetOptions(flags)))return {};
+    dialog->SetTitle(title);
+    ComPtr<IShellItem> initial;
+    if(SUCCEEDED(SHCreateItemFromParsingName(initialFolder.c_str(),nullptr,IID_PPV_ARGS(initial.GetAddressOf()))))
+        dialog->SetFolder(initial.Get());
+    dialog->SetFileName(folderName.c_str());
+    ComPtr<IShellItem> selected;
+    if(FAILED(dialog->Show(owner))||FAILED(dialog->GetResult(selected.GetAddressOf())))return {};
+    PWSTR rawPath=nullptr;
+    if(FAILED(selected->GetDisplayName(SIGDN_FILESYSPATH,&rawPath)))return {};
+    const std::unique_ptr<wchar_t,decltype(&CoTaskMemFree)> path(rawPath,CoTaskMemFree);
+    return path?std::wstring(path.get()):std::wstring();
+}
+
 namespace {
 int CALLBACK FolderPickerCallback(HWND dialog,UINT message,LPARAM,LPARAM data){
     if(message==BFFM_INITIALIZED){const auto initial=reinterpret_cast<const wchar_t*>(data);if(initial&&*initial)SendMessageW(dialog,BFFM_SETSELECTIONW,TRUE,reinterpret_cast<LPARAM>(initial));}

@@ -10,6 +10,7 @@
 #include "PerformanceTrace.hpp"
 #include "AtomicImageWrite.hpp"
 #include "StartupRegistration.hpp"
+#include "DefaultGallery.hpp"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -97,9 +98,6 @@ bool IsWithin(const fs::path& root, const fs::path& candidate) {
     return candidateText.size() > prefix.size() &&
            _wcsnicmp(candidateText.c_str(), prefix.c_str(), prefix.size()) == 0;
 }
-fs::path DefaultGalleryDirectory(const fs::path& dataRoot, bool) {
-    return dataRoot / L"Gallery";
-}
 DWORD LibrarySizeIndex(DWORD uiSizeIndex) {
     if (uiSizeIndex > 4) Fail(L"UI image size index must be 0..4");
     return uiSizeIndex + 1; // LibraryApi is 1-based; NetworkApi remains 0-based.
@@ -176,6 +174,8 @@ struct ProductBackend::Impl {
     DWORD ownerThread = 0;
     bool initialized = false;
     bool initializationPending=false;
+    bool firstGallery=false,allowGalleryInitialization=false,librarySelectionRequired=false;
+    std::wstring librarySelectionReason;
     bool libraryOpen = false;
     ULONGLONG lastLibraryUse=0;
     bool testMode = false;
@@ -243,20 +243,29 @@ struct ProductBackend::Impl {
         for(size_t i=0;i<8;++i)slides.push_back({seven.items[i].enddate,seven.Image(seven.items[i].enddate,seven.size,NetworkOptions(),dataRoot)});
         PublishManagedSlides(NativeDirectory(),slides,seven.size);managedSignature=std::move(signature);return true;
     }
-    void ReadNative(bool allowExternal=true) {
-        if(!NativeControls()||nativeState!=NativeSevenState::Playing)return;
-        DesktopWallpaperState state;if(desktop->Read(state)!=S_OK)return;
+    std::wstring ManagedPlayingDate(const DesktopWallpaperState& state) {
+        if(!DesktopSlideshowIsRunning(state.flags))return {};
         const auto date=ManagedSlideDate(NativeDirectory(),fs::path(state.path),config.currentWall.size);
-        if(!DesktopSlideshowIsRunning(state.flags)||date.empty()||!seven.Find(date)) {
-            if(allowExternal&&GetTickCount64()>=nativeGraceUntil){nativeState=NativeSevenState::External;config.paused=1;SaveConfig();status=L"桌面已由外部设置更改；点击播放可重新接管。";}
-            return;
-        }
+        return seven.Find(date)?date:std::wstring();
+    }
+    void ApplyNativeDate(const std::wstring& date) {
         if(!hasCurrent||DateOf(current)!=date){
             bool found=false;auto record=NetworkRecord(*seven.Find(date));const auto saved=FindRecord(date,found);if(found)record.favorite=saved.favorite;
             ApplyCurrent(record,seven.Image(date,config.currentWall.size,NetworkOptions(),dataRoot),config,false,false);
-            for(size_t i=0;i<sequence.size();++i)if(DateOf(sequence[i])==date){sequencePosition=i;config.renderPoint=static_cast<DWORD>(i+1);break;}
+            if(sequencePosition>=sequence.size()||DateOf(sequence[sequencePosition])!=date){for(size_t i=0;i<sequence.size();++i)if(DateOf(sequence[i])==date){sequencePosition=i;break;}}
+            if(sequencePosition<sequence.size()&&DateOf(sequence[sequencePosition])==date)config.renderPoint=static_cast<DWORD>(sequencePosition+1);
             SaveConfig();
         }
+    }
+    void ReadNative(bool allowExternal=true) {
+        if(!NativeControls()||nativeState!=NativeSevenState::Playing)return;
+        DesktopWallpaperState state;if(desktop->Read(state)!=S_OK)return;
+        const auto date=ManagedPlayingDate(state);
+        if(date.empty()) {
+            if(allowExternal&&GetTickCount64()>=nativeGraceUntil){nativeState=NativeSevenState::External;config.paused=1;SaveConfig();status=L"桌面已由外部设置更改；点击播放可重新接管。";}
+            return;
+        }
+        ApplyNativeDate(date);
     }
     void StartNative() {
         PrepareNativeSet();CheckDesktop(desktop->Start(NativeDirectory()),L"启动 Windows 七日轮播");
@@ -264,7 +273,7 @@ struct ProductBackend::Impl {
     }
     void FreezeNative() {
         fs::path image=currentImagePath;DesktopWallpaperState state;
-        if(desktop->Read(state)==S_OK&&!ManagedSlideDate(NativeDirectory(),fs::path(state.path),config.currentWall.size).empty())image=state.path;
+        if(desktop->Read(state)==S_OK){const auto date=ManagedSlideDate(NativeDirectory(),fs::path(state.path),config.currentWall.size);if(!date.empty()){if(seven.Find(date))ApplyNativeDate(date);image=state.path;}}
         // Freeze the stable compatibility copy. A managed date can expire
         // during a paused cross-day refresh while the desktop still uses it.
         if(image!=currentImagePath)WriteFile(currentImagePath,ReadFile(image));
@@ -512,7 +521,7 @@ struct ProductBackend::Impl {
         return config.renderPoint && config.renderPoint <= records.size() ? config.renderPoint - 1 : 0;
     }
 
-    void RebuildSequence() {
+    void RebuildSequence(bool preserveCurrent=false) {
         const std::wstring keep = hasCurrent ? DateOf(current) : std::wstring();
         DWORD rebuiltMode = config.mode;
         auto rebuilt = BuildSequence(rebuiltMode, config.changeRandom && (rebuiltMode == SWP_GALLERY||rebuiltMode==SWP_SEVEN_DAYS) ? keep : std::wstring());
@@ -533,7 +542,7 @@ struct ProductBackend::Impl {
         else if (config.changeRandom && (rebuiltMode == SWP_GALLERY||rebuiltMode==SWP_SEVEN_DAYS))
             sequencePosition = ChooseRandomSequenceIndex(rebuilt.size(), random);
         else sequencePosition = SequenceStart(rebuilt, {});
-        if (hasCurrent && !keep.empty() && found == rebuilt.end() && !NativeControls())
+        if (hasCurrent && !keep.empty() && found == rebuilt.end() && !NativeControls() && !preserveCurrent)
             ApplySequenceRecord(rebuilt[sequencePosition], sequencePosition, rebuiltMode);
         else {
             config.mode = rebuiltMode;
@@ -687,10 +696,6 @@ struct ProductBackend::Impl {
             if(mode==SWP_SEVEN_DAYS){for(const auto&r:SevenRecords())if(DateOf(r)==date){selectedRecord=r;found=true;break;}}
             else selectedRecord=FindRecord(date, found);
             if (!found) Fail(L"Selected record is not available in the gallery");
-            if (config.mode == mode && !sequence.empty() && sequencePosition < next.size()) {
-                std::swap(next[position],next[sequencePosition]);
-                position = sequencePosition;
-            }
             next[position] = selectedRecord;
         }
         size_t attempt=0;
@@ -768,6 +773,8 @@ struct ProductBackend::Impl {
         snapshot.selectedPreviewImage = selectedImage; snapshot.status = message.empty() ? status : message;
         snapshot.previewImage=std::move(preview);
         snapshot.galleryDir = galleryDir.wstring();
+        snapshot.librarySelectionRequired=librarySelectionRequired;
+        snapshot.librarySelectionReason=librarySelectionReason;
         snapshot.total = static_cast<int>((std::min)(allRecords.size(),
             static_cast<size_t>((std::numeric_limits<int>::max)())));
         snapshot.favorites = static_cast<int>(std::count_if(allRecords.begin(), allRecords.end(),
@@ -866,6 +873,7 @@ struct ProductBackend::Impl {
     }
 
     bool Step(int direction) {
+        if(NativeControls()&&direction<0)return false;
         if(NativeControls()&&nativeState==NativeSevenState::External)return false;
         if(NativeControls()&&nativeState==NativeSevenState::Playing){
             ReadNative();if(nativeState!=NativeSevenState::Playing)return false;
@@ -873,18 +881,36 @@ struct ProductBackend::Impl {
         }
         if (config.mode == SWP_DAILY) Fail(L"Previous/Next are available in gallery and favorites modes");
         if (sequence.size() < 2) return false;
-        const bool atCurrent = hasCurrent && DateOf(sequence[sequencePosition]) == DateOf(current);
-        const bool wrap=atCurrent&&direction>0&&sequencePosition+1==sequence.size()&&(config.changeRandom||config.mode==SWP_FAVORITES);
-        auto nextSequence=wrap?BuildSequence(config.mode):std::vector<SWL_Record>();
+        auto currentRecord=sequence.end();
+        if(hasCurrent&&sequencePosition<sequence.size()&&DateOf(sequence[sequencePosition])==DateOf(current))
+            currentRecord=sequence.begin()+sequencePosition;
+        else if(hasCurrent)currentRecord=std::find_if(sequence.begin(),sequence.end(),[&](const SWL_Record& record){return DateOf(record)==DateOf(current);});
+        const bool atCurrent = currentRecord != sequence.end();
+        size_t currentPosition = atCurrent
+            ? static_cast<size_t>(currentRecord - sequence.begin())
+            : sequencePosition;
+        if (currentPosition >= sequence.size()) currentPosition = 0;
+        sequencePosition = currentPosition;
+        const bool wrap = atCurrent && direction > 0 && currentPosition + 1 == sequence.size() &&
+                          (config.changeRandom || config.mode == SWP_FAVORITES);
+        auto nextSequence = wrap ? BuildSequence(config.mode) : std::vector<SWL_Record>();
         const auto& candidates=wrap?nextSequence:sequence;
-        size_t position=wrap?0:sequencePosition;
+        size_t position = wrap ? 0 : currentPosition;
         // Never repeat the current wallpaper at a random cycle boundary.
-        if(wrap&&hasCurrent)while(position+1<candidates.size()&&DateOf(candidates[position])==DateOf(current))++position;
-        if(!wrap){if(atCurrent&&direction>0)position=(position+1)%candidates.size();else if(direction<0)position=position?position-1:candidates.size()-1;}
+        if (wrap && hasCurrent) {
+            while (position + 1 < candidates.size() && DateOf(candidates[position]) == DateOf(current))
+                ++position;
+        }
+        if (!wrap) {
+            if (direction > 0) position = (position + 1) % candidates.size();
+            else position = position ? position - 1 : candidates.size() - 1;
+        }
         for(size_t attempt=0;;++attempt){
             try {ApplySequenceRecord(candidates[position],position,config.mode);break;}
-            catch(const UnreadableGalleryImage&){if(attempt+1>=candidates.size())throw;
-                position=direction<0?(position?position-1:candidates.size()-1):(position+1)%candidates.size();}
+            catch(const UnreadableGalleryImage&){
+                if(attempt+1>=candidates.size())throw;
+                position=direction<0?(position?position-1:candidates.size()-1):(position+1)%candidates.size();
+            }
         }
         if(wrap)sequence=std::move(nextSequence);
         SaveConfig();
@@ -954,6 +980,7 @@ struct ProductBackend::Impl {
         EnsureDirectory(dataRoot / L"work");
         config = {}; config.cbSize = sizeof(config);
         CheckPlatform(SWP_LoadConfig(configPath.c_str(), &config), L"Loading StoutWall.cfg");
+        firstGallery=!config.galleryDir[0];allowGalleryInitialization=firstGallery;
         ReadAutoRun();
         if (config.galleryDir[0]) {
             const auto configuredGallery = fs::path(config.galleryDir).lexically_normal();
@@ -975,7 +1002,37 @@ struct ProductBackend::Impl {
         PerformanceTrace trace("index_ready");
         if(!ownerThread||ownerThread!=GetCurrentThreadId()||!initializationPending)Fail(L"Initialization is not pending on this worker");
         uint64_t fingerprint=0;recordCacheEligible=GalleryFingerprint(galleryDir,fingerprint);recordCacheFingerprint=recordCacheEligible?fingerprint:0;
-        CheckLibrary(Library_OpenW(runtime.c_str(), galleryDir.c_str(), 1), L"Opening gallery and releasing GalleryBase");
+        std::error_code directoryError;
+        const bool galleryExists=fs::exists(galleryDir,directoryError);
+        if(directoryError)Fail(L"无法检查壁纸库目录："+galleryDir.wstring());
+        const bool directory=galleryExists&&fs::is_directory(galleryDir,directoryError);
+        if(directoryError)Fail(L"无法检查壁纸库目录："+galleryDir.wstring());
+        const bool empty=directory&&fs::is_empty(galleryDir,directoryError);
+        if(directoryError)Fail(L"无法检查壁纸库目录："+galleryDir.wstring());
+        const bool create=allowGalleryInitialization&&(!galleryExists||empty);
+        if(!firstGallery&&!allowGalleryInitialization&&(!galleryExists||!directory||empty)){
+            librarySelectionRequired=true;
+            librarySelectionReason=L"已保存的壁纸库目录不存在、为空，或不是有效文件夹。";
+            initialized=true;initializationPending=false;
+            return MakeSnapshot(L"请选择其他壁纸库位置");
+        }
+        if(firstGallery&&galleryExists&&!directory){
+            librarySelectionRequired=true;
+            librarySelectionReason=L"默认壁纸路径已存在，但不是文件夹。";
+            initialized=true;initializationPending=false;
+            return MakeSnapshot(L"请选择其他壁纸库位置");
+        }
+        if(firstGallery&&galleryExists&&!empty){
+            try{CheckLibrary(Library_ValidateStartupW(runtime.c_str(),galleryDir.c_str()),L"检查默认壁纸库");}
+            catch(const std::exception& error){
+                librarySelectionRequired=true;librarySelectionReason=ErrorText(error);
+                initialized=true;initializationPending=false;
+                return MakeSnapshot(L"请选择其他壁纸库位置");
+            }
+        }
+        if(create&&!allowGalleryInitialization)Fail(L"此目录需要用户明确选择后才能初始化。");
+        CheckLibrary(Library_OpenW(runtime.c_str(),galleryDir.c_str(),create?1:0),L"打开壁纸库");
+        librarySelectionRequired=false;librarySelectionReason.clear();
         libraryOpen = true;lastLibraryUse=GetTickCount64();
         LoadRecords(); browseFavoritesOnly = false;
         CloseLibraryAndSaveCache();
@@ -1028,12 +1085,13 @@ struct ProductBackend::Impl {
             SelectBrowse(exists ? initialSelection : DateOf(allRecords.front()));
         }
         if(NativeControls()){
-            if(config.paused){nativeState=NativeSevenState::Paused;PrepareNativeSet();}
+            if(config.paused){nativeState=NativeSevenState::Playing;ReadNative(false);PrepareNativeSet();FreezeNative();config.paused=1;}
             else {
                 DesktopWallpaperState system;
-                const bool read=desktop->Read(system)==S_OK;
-                const bool managed=read&&!ManagedSlideDate(NativeDirectory(),fs::path(system.path),config.currentWall.size).empty()&&DesktopSlideshowIsRunning(system.flags);
-                if(managed){nativeState=NativeSevenState::Playing;RefreshNativeSet();ReadNative();}
+                const HRESULT read=desktop->Read(system);
+                if(read==S_OK&&!ManagedPlayingDate(system).empty()){
+                    nativeState=NativeSevenState::Playing;RefreshNativeSet();ReadNative(false);
+                }else if(read!=S_OK){nativeState=NativeSevenState::Playing;nativeGraceUntil=GetTickCount64()+2000;}
                 else {nativeState=NativeSevenState::External;config.paused=1;message=L"桌面当前由系统或其他程序控制，点击播放可接管七日轮播。";}
             }
         }
@@ -1057,6 +1115,62 @@ struct ProductBackend::Impl {
             }
             initialized = false;
             return MakeSnapshot(L"Gallery closed");
+        }
+        if(librarySelectionRequired){
+            if(request.action!=ProductAction::ValidateLibrary&&request.action!=ProductAction::SwitchLibrary&&
+               request.action!=ProductAction::ValidateRelocation&&request.action!=ProductAction::Relocate)
+                Fail(L"请先选择一个可用的壁纸库位置。");
+            const fs::path target=fs::absolute(fs::path(request.text)).lexically_normal();
+            if(request.text.empty()||(testMode&&!IsWithin(dataRoot,target)))Fail(L"请选择有效的壁纸库位置。");
+            const bool empty=DefaultGalleryCanInitialize(target);
+            if(request.action==ProductAction::ValidateLibrary||request.action==ProductAction::SwitchLibrary){
+                CheckLibrary(Library_ValidateStartupW(runtime.c_str(),target.c_str()),L"检查已有壁纸库");
+                if(request.action==ProductAction::ValidateLibrary){auto snapshot=MakeSnapshot(L"检查通过，可以采用这个壁纸库。");snapshot.librarySelectionRequired=true;return snapshot;}
+            }else if(request.action==ProductAction::ValidateRelocation||request.action==ProductAction::Relocate){
+                if(!empty)Fail(L"请选择不存在或为空的新目录，原目录不会修改。");
+                if(request.action==ProductAction::ValidateRelocation){auto snapshot=MakeSnapshot(L"新目录可用，将初始化基础壁纸库。");snapshot.librarySelectionRequired=true;return snapshot;}
+            }else Fail(L"请先选择一个可用的壁纸库位置。");
+            const auto previousGallery=galleryDir;const auto previousConfig=config;
+            const auto previousCurrent=current;const auto previousCurrentImage=currentImage;
+            const auto previousAllRecords=allRecords;const auto previousSequence=sequence;
+            const size_t previousSequencePosition=sequencePosition;
+            const bool previousHasCurrent=hasCurrent,previousFirstGallery=firstGallery;
+            const bool previousAllowInitialization=allowGalleryInitialization;
+            const bool previousHasSelected=hasSelected,previousBrowseFavoritesOnly=browseFavoritesOnly;
+            const bool previousBrowseSevenDays=browseSevenDays,previousRecordsDirty=recordsDirty;
+            const bool previousRecordCacheEligible=recordCacheEligible,previousRecordCacheSaved=recordCacheSaved;
+            const bool previousSelectedImageUnavailable=selectedImageUnavailable;
+            const bool previousLibrarySelectionRequired=librarySelectionRequired;
+            const bool previousInitialized=initialized,previousInitializationPending=initializationPending;
+            const uint64_t previousRecordCacheFingerprint=recordCacheFingerprint,previousLibraryRevision=libraryRevision;
+            const int previousTargetLibraryTotal=targetLibraryTotal,previousBrowseSize=browseSize;
+            const int previousSelectedImageSize=selectedImageSize;
+            const auto previousSelected=selected;const auto previousSelectedDate=selectedDate;
+            const auto previousSelectedImage=selectedImage;const auto previousSelectedImageDate=selectedImageDate;
+            const auto previousDamagedRecords=damagedRecords;
+            const auto previousLibrarySelectionReason=librarySelectionReason;
+            const auto previousStatus=status;
+            galleryDir=target;Put(config.galleryDir,galleryDir.wstring(),L"galleryDir");firstGallery=false;
+            allowGalleryInitialization=empty;initializationPending=true;
+            try{auto snapshot=CompleteInitialization();++libraryRevision;return snapshot;}
+            catch(...){
+                if(libraryOpen){Library_Close();libraryOpen=false;}
+                galleryDir=previousGallery;config=previousConfig;current=previousCurrent;currentImage=previousCurrentImage;
+                allRecords=previousAllRecords;sequence=previousSequence;sequencePosition=previousSequencePosition;
+                hasCurrent=previousHasCurrent;firstGallery=previousFirstGallery;allowGalleryInitialization=previousAllowInitialization;
+                hasSelected=previousHasSelected;selected=previousSelected;selectedDate=previousSelectedDate;
+                selectedImage=previousSelectedImage;selectedImageDate=previousSelectedImageDate;
+                selectedImageSize=previousSelectedImageSize;selectedImageUnavailable=previousSelectedImageUnavailable;
+                browseFavoritesOnly=previousBrowseFavoritesOnly;browseSevenDays=previousBrowseSevenDays;
+                recordsDirty=previousRecordsDirty;recordCacheEligible=previousRecordCacheEligible;
+                recordCacheSaved=previousRecordCacheSaved;recordCacheFingerprint=previousRecordCacheFingerprint;
+                libraryRevision=previousLibraryRevision;targetLibraryTotal=previousTargetLibraryTotal;
+                browseSize=previousBrowseSize;damagedRecords=previousDamagedRecords;
+                initialized=previousInitialized;initializationPending=previousInitializationPending;
+                librarySelectionRequired=previousLibrarySelectionRequired;
+                librarySelectionReason=previousLibrarySelectionReason;status=previousStatus;
+                ClearImageCache();throw;
+            }
         }
         if (request.action != ProductAction::RecheckSchedule && request.action != ProductAction::RefreshAutoRun && request.action != ProductAction::SyncNativeDesktop) EnsureLibraryOpen();
         std::wstring message;
@@ -1109,7 +1223,7 @@ struct ProductBackend::Impl {
                 if(config.source==SWN_CUSTOM)Fail(L"七日壁纸仅必应官方源可用。");
                 if(!SevenCurrent()){try{UpdateSeven(config.currentWall.size);}catch(...){if(seven.items.empty()||seven.source!=config.source||seven.size!=config.currentWall.size)throw;}}
                 if(!SelectGalleryMode(mode))Fail(L"暂无完整七日壁纸，请更新后重试。");
-                if(NativeControls()){if(config.paused){PrepareNativeSet();nativeState=NativeSevenState::Paused;}else StartNative();}
+                if(NativeControls()){if(config.paused){nativeState=NativeSevenState::Playing;ReadNative(false);PrepareNativeSet();FreezeNative();config.paused=1;}else StartNative();}
                 SaveConfig();message=L"已切换至七日壁纸模式";break;
             }
             if (mode == SWP_DAILY) {
@@ -1208,8 +1322,7 @@ struct ProductBackend::Impl {
             if(NativeControls())Fail(L"轮播顺序由 Windows 个性化设置控制。");
             if (request.value != 0 && request.value != 1) Fail(L"Random value must be 0 or 1");
             config.changeRandom = static_cast<DWORD>(request.value);
-            if (config.mode != SWP_DAILY) SelectGalleryMode(config.mode);
-            else RebuildSequence();
+            RebuildSequence(true);
             SaveConfig(); message = config.changeRandom ? L"Random sequence enabled" : L"Original gallery order restored"; break;
         case ProductAction::Pause:
             if (request.value != 0 && request.value != 1) Fail(L"Pause value must be 0 or 1");
@@ -1394,7 +1507,7 @@ struct ProductBackend::Impl {
             if(!request.value){LeaveNative();config.nativeSevenDays=0;}
             else {
                 const auto previous=config;config.nativeSevenDays=1;
-                try{if(NativeControls()){if(config.paused){PrepareNativeSet();FreezeNative();}else StartNative();}}
+                try{if(NativeControls()){if(config.paused){nativeState=NativeSevenState::Playing;ReadNative(false);PrepareNativeSet();FreezeNative();config.paused=1;}else StartNative();}}
                 catch(...){config=previous;nativeState=NativeSevenState::Off;throw;}
             }
             SaveConfig();message=request.value?L"已开启系统接管七日壁纸":L"已恢复软件轮播";break;

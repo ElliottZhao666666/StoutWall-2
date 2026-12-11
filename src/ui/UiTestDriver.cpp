@@ -79,6 +79,14 @@ void UiTestDriver::Tick(){if(lines_.empty()||index_>=lines_.size())return;if(wai
             const auto frequency=find(114),random=find(115),reset=find(116);
             Check(frequency&&random&&reset&&!frequency->enabled&&!random->enabled&&!reset->enabled,"native_windows_frequency_and_shuffle_disabled");
             Check(app.nextTick_==0,"native_builtin_rotation_deadline_disabled");
+        }else if(arg==L"navigation"){
+            const auto previous=find(22),next=find(24);
+            Check(previous&&next&&!previous->enabled&&next->enabled,"native_home_disables_previous_and_keeps_next");
+        }else if(arg==L"info"){
+            const auto info=find(138);Check(info&&info->enabled&&info->tooltip==L"查看系统接管七日壁纸说明","native_mode_has_title_help_button");
+        }else if(arg==L"traynavigation"){
+            const auto labels=PopupLabels();const auto previous=std::find(labels.begin(),labels.end(),L"上一张");const auto next=std::find(labels.begin(),labels.end(),L"下一张");
+            Check(previous!=labels.end()&&next!=labels.end()&&!PopupItemEnabled(static_cast<int>(previous-labels.begin()))&&PopupItemEnabled(static_cast<int>(next-labels.begin())),"native_tray_disables_previous_and_keeps_next");
         }else if(arg==L"available"||arg==L"unavailable"){
             const auto toggle=find(137);const bool available=arg==L"available";
             Check(toggle&&toggle->enabled==available,"native_toggle_capability_gated");
@@ -86,6 +94,14 @@ void UiTestDriver::Tick(){if(lines_.empty()||index_>=lines_.size())return;if(wai
         }else if(arg==L"restored"){
             const auto frequency=find(114);Check(frequency&&frequency->enabled&&!app.snapshot.nativeSlideshowControls,"native_software_controls_restored");
         }else Check(false,"unknown_native_check");return;
+    }
+    if(command==L"checksettings"){
+        if(arg==L"bottom-actions"){
+            for(const int id:{133,136,134}){
+                const auto found=std::find_if(app.main->paint.hits.begin(),app.main->paint.hits.end(),[&](const Hit& hit){return hit.id==id;});
+                Check(found!=app.main->paint.hits.end()&&found->rect.top>=75&&found->rect.bottom<=620,"settings_bottom_action_fully_visible_"+std::to_string(id));
+            }
+        }else Check(false,"unknown_settings_check");return;
     }
     if(command==L"checkrandom"){
         const bool enabled=arg==L"1";const Hit* button=nullptr;

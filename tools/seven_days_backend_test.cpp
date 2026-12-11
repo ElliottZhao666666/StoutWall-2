@@ -79,11 +79,23 @@ int wmain(int argc,wchar_t** argv){try{
  Require(imageCalls[0]>0&&imageCalls[1]>0&&imageCalls[3]>0&&imageCalls[4]>0,"gallery imports download all five dimensions");
  state=Run(backend,stoutwall::ProductAction::ChangeMode,SWP_SEVEN_DAYS);Require(state.config.mode==SWP_SEVEN_DAYS&&state.hasCurrent,"enter seven mode with complete cached set");
  state=Run(backend,stoutwall::ProductAction::BrowseSelect,3);const std::wstring appliedDate=state.selected.date;state=Run(backend,stoutwall::ProductAction::BrowseApply);
- Require(state.current.date==appliedDate,"apply uses selected seven-day date");std::set<std::wstring> seen;
- for(int i=0;i<8;++i){seen.insert(state.current.date);state=Run(backend,stoutwall::ProductAction::Next);}Require(seen.size()==8,"applying another image preserves all eight unique sequence members");
+ Require(state.current.date==appliedDate,"apply uses selected seven-day date");std::set<std::wstring> seen;std::vector<std::wstring> sequentialSeven{state.current.date};seen.insert(state.current.date);
+ for(int i=0;i<7;++i){state=Run(backend,stoutwall::ProductAction::Next);seen.insert(state.current.date);sequentialSeven.push_back(state.current.date);}
+ state=Run(backend,stoutwall::ProductAction::Next);Require(state.current.date==sequentialSeven.front(),"sequential seven-day rotation wraps to its first wallpaper");Require(seen.size()==8,"applying another image preserves all eight unique sequence members");
  const std::wstring pausedDate=state.current.date;state=Run(backend,stoutwall::ProductAction::Tick);Require(state.current.date==pausedDate,"paused seven mode does not advance");
  state=Run(backend,stoutwall::ProductAction::Pause,0);state=Run(backend,stoutwall::ProductAction::Tick);Require(state.current.date!=pausedDate&&state.intervalMs>0,"seven mode uses gallery frequency and timer advance");
- state=Run(backend,stoutwall::ProductAction::Random,1);bool noRepeat=true;for(int i=0;i<24;++i){std::wstring previous=state.current.date;state=Run(backend,stoutwall::ProductAction::Next);noRepeat&=previous!=state.current.date;}Require(noRepeat,"random rotation avoids adjacent repeats across cycle boundaries");
+ const std::wstring beforeRandomToggle=state.current.date;state=Run(backend,stoutwall::ProductAction::Random,1);Require(state.current.date==beforeRandomToggle,"enabling seven-day random preserves the current wallpaper");
+ state=Run(backend,stoutwall::ProductAction::Next);Require(state.current.date!=beforeRandomToggle,"seven-day next advances the randomized sequence");state=Run(backend,stoutwall::ProductAction::Previous);Require(state.current.date==beforeRandomToggle,"seven-day previous reverses the randomized sequence");
+ state=Run(backend,stoutwall::ProductAction::Tick);Require(state.current.date!=beforeRandomToggle,"seven-day automatic tick advances the randomized sequence");state=Run(backend,stoutwall::ProductAction::Previous);Require(state.current.date==beforeRandomToggle,"seven-day previous reverses the automatic randomized step");
+ bool noRepeat=true;for(int i=0;i<24;++i){std::wstring previous=state.current.date;state=Run(backend,stoutwall::ProductAction::Next);noRepeat&=previous!=state.current.date;}Require(noRepeat,"random rotation avoids adjacent repeats across cycle boundaries");
+ const std::wstring beforeRandomOff=state.current.date;state=Run(backend,stoutwall::ProductAction::Random,0);Require(state.current.date==beforeRandomOff,"disabling seven-day random preserves the current wallpaper");
+ std::vector<std::wstring> canonicalSeven;for(int i=0;i<8;++i)canonicalSeven.push_back(Day(metadataDate,-i));
+ const auto sequentialCurrent=std::find(canonicalSeven.begin(),canonicalSeven.end(),beforeRandomOff);Require(sequentialCurrent!=canonicalSeven.end(),"current seven-day wallpaper remains in the canonical sequential order");
+ const size_t sequentialPosition=static_cast<size_t>(sequentialCurrent-canonicalSeven.begin());const auto expectedSequentialNext=canonicalSeven[(sequentialPosition+1)%canonicalSeven.size()];
+ state=Run(backend,stoutwall::ProductAction::Next);Require(state.current.date==expectedSequentialNext,"disabling random immediately restores the next seven-day position");
+ state=Run(backend,stoutwall::ProductAction::Previous);Require(state.current.date==beforeRandomOff,"sequential seven-day previous returns to the current wallpaper");
+ state=Run(backend,stoutwall::ProductAction::Tick);Require(state.current.date==expectedSequentialNext,"seven-day automatic tick follows sequential order after disabling random");
+ state=Run(backend,stoutwall::ProductAction::Previous);Require(state.current.date==beforeRandomOff,"sequential seven-day previous reverses the automatic step");
  state=Run(backend,stoutwall::ProductAction::Refresh);Require(state.current.date==metadataDate&&state.config.dailyLatestEnddate==metadataDate&&state.config.mode==SWP_SEVEN_DAYS,"manual today refresh updates both markers and preserves seven mode");
  state=Run(backend,stoutwall::ProductAction::ChangeSize,SWN_UHD);Require(state.config.currentWall.size==SWN_UHD&&Jpegs(root/L"7-days")==8,"resize commits exactly eight new application-size originals");
  auto stable=Fingerprint(root/L"7-days");const auto beforePreview=imageCalls[4].load();state=Run(backend,stoutwall::ProductAction::BrowseSize,SWN_1080x1920);

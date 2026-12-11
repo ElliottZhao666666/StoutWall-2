@@ -20,6 +20,8 @@ struct SWL_Record {
 };
 SWL_API int32_t __stdcall Library_OpenW(const wchar_t* runtime, const wchar_t* directory, int32_t initialize);
 SWL_API int32_t __stdcall Library_Close();
+// Startup inspection without a current session; never initializes or repairs.
+SWL_API int32_t __stdcall Library_ValidateStartupW(const wchar_t* runtime,const wchar_t* directory);
 SWL_API int32_t __stdcall Library_Count(int32_t favoritesOnly);
 SWL_API int32_t __stdcall Library_GetRecord(int32_t ordinal, int32_t favoritesOnly, SWL_Record* record);
 SWL_API int32_t __stdcall Library_Find(const wchar_t* date, SWL_Record* record);

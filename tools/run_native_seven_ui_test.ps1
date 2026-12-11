@@ -6,6 +6,18 @@ New-Item -ItemType Directory -Path $Root | Out-Null
 foreach($name in @('Gallery','7-days','ImageCache')){Copy-Item -LiteralPath (Join-Path $Fixture $name) -Destination (Join-Path $Root $name) -Recurse}
 $gallery=Join-Path $Root 'Gallery'
 $manifest=Get-Content -LiteralPath (Join-Path $Root '7-days/wallpapers.json') -Raw | ConvertFrom-Json
+if($manifest.schema -ne 1 -or $manifest.source -notin @(1,2) -or $manifest.size -lt 0 -or $manifest.size -gt 4 -or $manifest.images.Count -ne 8){throw 'The UI fixture must contain eight official, same-size wallpaper records.'}
+for($index=0;$index -lt 8;$index++){
+    $image=$manifest.images[$index]
+    $date=[datetime]::ParseExact($image.enddate,'yyyyMMdd',[Globalization.CultureInfo]::InvariantCulture)
+    if($index -gt 0){$previous=[datetime]::ParseExact($manifest.images[$index-1].enddate,'yyyyMMdd',[Globalization.CultureInfo]::InvariantCulture);if($previous.AddDays(-1) -ne $date){throw 'The UI fixture wallpaper dates are not consecutive.'}}
+    $imagePath=Join-Path (Join-Path $Root '7-days') $image.file
+    if(!(Test-Path -LiteralPath $imagePath -PathType Leaf) -or (Get-Item -LiteralPath $imagePath).Length -le 0){throw 'A manifest wallpaper is missing or empty: ' + $image.file}
+}
+if(!(Test-Path -LiteralPath (Join-Path $gallery 'Stout_WallGallery_Index.DDT') -PathType Leaf)){throw 'The isolated UI gallery fixture is incomplete.'}
+$unexpected=Get-ChildItem -LiteralPath (Join-Path $Root '7-days') -Filter '*.jpg' -File | Where-Object { $_.Name -notin @($manifest.images | ForEach-Object { $_.file }) }
+if($unexpected.Count){throw 'The UI fixture contains JPEG files outside its eight-image manifest.'}
+Write-Output ('FIXTURE PASS: source={0}, size={1}, images={2}, dates={3}..{4}' -f $manifest.source,$manifest.size,$manifest.images.Count,$manifest.images[-1].enddate,$manifest.images[0].enddate)
 $latest=$manifest.images[0].enddate
 @"
 [General]
@@ -14,12 +26,12 @@ ChangeFreq=3
 ChangeRandom=0
 AutoSave=0
 First=0
-source=2
+source=$($manifest.source)
 [Gallery]
 dir=$gallery
 pause=1
 [CurrentWall]
-size=0
+size=$($manifest.size)
 [SevenDays]
 LatestEnddate=$latest
 NativeSlideshow=0
@@ -84,11 +96,19 @@ page 1
 wait 2
 scroll main 1400 400
 wait 12
+checksettings bottom-actions
 nativefixture unavailable
 wait 2
 checknative unavailable
 capture main native-unavailable-light
 nativefixture playing
+page 0
+wait 2
+checknative navigation
+capture main native-playing-home
+tray
+checknative traynavigation
+dismisspopups
 page 1
 wait 2
 checknative controls
@@ -96,14 +116,24 @@ capture main native-playing-controls-light
 scroll main 1400 400
 wait 12
 checknative available
+checknative info
 capture main native-description-light
 appearance 2
 wait 3
 capture main native-description-dark
 nativefixture paused
+page 0
+wait 2
+checknative navigation
+capture main native-paused-home
+page 1
 wait 2
 capture main native-paused-dark
 nativefixture external
+page 0
+wait 2
+checknative navigation
+page 1
 wait 2
 capture main native-external-dark
 dpi main 144
