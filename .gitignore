@@ -41,3 +41,8 @@ local.settings.json
 # Private native engine source and binary (contains legacy format credentials).
 /glyntedll/
 glynte.dll
+
+# Local handoff notes and deployment receipt with machine-specific evidence.
+/docs/NATIVE_SEVEN_CONTEXT_20261210.md
+/docs/SEVEN_DAYS_CONTEXT_20261210.md
+/docs/targeted-fixes-20261210/deployment.json

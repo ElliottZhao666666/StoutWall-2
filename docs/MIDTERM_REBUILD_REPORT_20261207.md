@@ -411,11 +411,11 @@ Windows 托管壁纸集合及系统桌面右键“下一个桌面壁纸”的新
 
 12 月 7 日首次交付时，为取得首次安装状态，将当时的整个 LocalAppData 数据目录同卷改名备份。该记录保留在 `docs/midterm-20261207/evidence/deployment.json`。
 
-首次备份目录：`C:/Users/CRH38/AppData/Local/StoutWallReBuild2.before-longtest-20261207-174251`。当日校验确认数据根尚未初始化、14 个初始文件与暂存目录 SHA-256 一致。**12 月 8 日用户数据根已经存在，包含 StoutWall.cfg、Interface.ini、当前图片与缓存；本次只更新程序包，保留这些现有数据。** D 盘真实图库不参与部署复制或删除。
+首次部署前已完成本地备份。当日校验确认数据根尚未初始化、14 个初始文件与暂存目录 SHA-256 一致。**12 月 8 日用户数据根已经存在，包含 StoutWall.cfg、Interface.ini、当前图片与缓存；本次只更新程序包，保留这些现有数据。** D 盘真实图库不参与部署复制或删除。
 
 当前配置根为 `%LOCALAPPDATA%\StoutWall\`。`StoutWall.cfg` 使用 Base64 保存 UTF-8 INI，读取兼容旧 UTF-8/UTF-16 明文；图库位置由 `Gallery/dir` 指定，默认使用 `dataRoot\Gallery`。迁移保留旧根并处理冲突，外置图库不自动移动。安装目录保持无个人配置状态，不影响继续使用已有配置。更新包已标明基准 Git 提交及未提交改动，并附产品源码 SHA-256 清单。
 
-**2026-12-09（Asia/Shanghai）部署完成**：旧程序包已整目录备份，实际备份路径和部署时间以 `C:/StoutWall_R/deployment.json` 的 `PreviousProgramBackup` 与 `Time` 为准。19 个暂存文件逐项核对字节数与 SHA-256，另生成独立 `deployment.json` 回执，当前交付共 20 个文件；159 个源码与资源文件通过指纹核验。现有数据根顶层文件部署前后哈希一致，安装目录个人配置为零，未启动正常模式。实际部署回执同时保存在 `docs/midterm-20261208/evidence/deployment.json`。
+**2026-12-09（Asia/Shanghai）部署完成**：旧程序包已整目录备份，部署时间见公开验收摘要。19 个暂存文件逐项核对字节数与 SHA-256，另生成独立 `deployment.json` 回执，当前交付共 20 个文件；159 个源码与资源文件通过指纹核验。现有数据根顶层文件部署前后哈希一致，安装目录个人配置为零，未启动正常模式。公开部署摘要保存在 `docs/midterm-20261208/evidence/deployment.json`。
 
 ## 12. 回归复现与后续工作
 

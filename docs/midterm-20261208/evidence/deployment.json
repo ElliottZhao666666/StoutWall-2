@@ -1,9 +1,6 @@
-﻿{
+{
     "Time":  "2026-12-09T01:19:25.9144928+08:00",
-    "Destination":  "C:\\StoutWall_R",
-    "PreviousProgramBackup":  "C:\\StoutWall_R.before-update-20261209-011924",
     "PreviousProgramBackupVerified":  true,
-    "DataRoot":  "C:/Users/CRH38/AppData/Local/StoutWallReBuild2",
     "DataRootFilesUnchanged":  true,
     "ConfigurationsIncluded":  0,
     "StagingHashesMatched":  true,
@@ -210,32 +207,5 @@
                                      "SHA256":  "69FB5A2612AE93947F5BDABFC76F0E2E5444674E5C1AD5B11D4BAD9B2D46D207"
                                  }
                              ],
-    "PreservedDataRootFiles":  [
-                                   {
-                                       "Name":  "Current_Wall.jpg",
-                                       "Bytes":  3683472,
-                                       "SHA256":  "B2ADB9428E215570E684FED58EED63B9DC49AE6B8B87B05B192BD645D8FFB862"
-                                   },
-                                   {
-                                       "Name":  "GalleryMetadata.cache",
-                                       "Bytes":  246176,
-                                       "SHA256":  "0284EE096F8E01C023ABC363F09FBEF63F44171741075E30A0192F34456C9878"
-                                   },
-                                   {
-                                       "Name":  "instance.lock",
-                                       "Bytes":  0,
-                                       "SHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
-                                   },
-                                   {
-                                       "Name":  "Interface.ini",
-                                       "Bytes":  103,
-                                       "SHA256":  "56964380136EE2D9504AD66A17B4507147136647D04BB2281360F43A7860875C"
-                                   },
-                                   {
-                                       "Name":  "StoutWall.cfg",
-                                       "Bytes":  482,
-                                       "SHA256":  "BEC9FA142934D673DB71CFC93474074A2AB4A814344DCF10BFAD3C9205E98348"
-                                   }
-                               ],
     "ManifestNote":  "FILE_MANIFEST.json and SHA256SUMS.txt cover staged payload. This receipt is generated after deployment and is independent of those manifests."
 }

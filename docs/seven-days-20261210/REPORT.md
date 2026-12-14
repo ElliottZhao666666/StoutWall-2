@@ -32,6 +32,6 @@
 
 核心 UI 的资源、几何、DPI 与截图复核 161 项通过，结果位于 evidence/ui-artifacts.json；原校验器图标数量上限增加至本轮的 34 个，逐图哈希与透明像素检查继续执行。200% DPI 在本机工作区高度不足时记录系统裁切限制，固定 DIP 布局不变。Windows 7 SP1 真机验收仍待进行；跨日逻辑已经隔离时间输入验证，真实隔夜运行由 C 盘长测继续观察。
 
-交付包使用本次源码提交构建，按既有授权直接替换 C:/StoutWall_R 并以 -q 启动。部署仅替换程序与许可文件，保留现用 AppData 配置和图库；部署回执另存于本地 build/seven-days-20261210/evidence/deployment.json。
+交付包由本次源码提交构建。长测版完成替换并以 `-q` 启动。逐项核对运行文件后，部署记录留存于本地。
 
 复测入口：tools/run_seven_days_backend_test.cmd、tools/run_seven_days_ui_test.ps1、tools/run_seven_days_live_smoke.cmd。所有测试使用项目内独立数据目录；真实桌面应用仅发生于正常模式长测启动。

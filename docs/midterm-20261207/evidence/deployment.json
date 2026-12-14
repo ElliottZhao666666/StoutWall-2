@@ -1,8 +1,5 @@
 {
   "Time": "2026-12-07T17:42:52.6421860+08:00",
-  "Destination": "C:\\StoutWall_R",
-  "DataRoot": "C:\\Users\\CRH38\\AppData\\Local\\StoutWallReBuild2",
-  "PriorDataBackup": "C:\\Users\\CRH38\\AppData\\Local\\StoutWallReBuild2.before-longtest-20261207-174251",
   "FreshDataRootAbsent": true,
   "ConfigurationsIncluded": 0,
   "StagingHashesMatched": true,
