@@ -2,14 +2,29 @@
 #include <algorithm>
 #include <cmath>
 namespace stoutwall::ui {
+namespace {
+std::wstring FilterDate(const std::wstring& date){if(date.size()!=8)return date;return date.substr(0,4)+L"/"+date.substr(4,2)+L"/"+date.substr(6,2);}
+std::wstring DateFilterLabel(const ProductSnapshot& snapshot){
+    if(snapshot.browseDateFilterType==1)return FilterDate(snapshot.browseDateFrom);
+    if(snapshot.browseDateFilterType==2&&snapshot.browseDateFrom.size()==8)return snapshot.browseDateFrom.substr(0,4)+L"年"+snapshot.browseDateFrom.substr(4,2)+L"月";
+    if(snapshot.browseDateFilterType==3)return FilterDate(snapshot.browseDateFrom)+L" – "+FilterDate(snapshot.browseDateTo);
+    return L"筛选日期";
+}
+}
 void WorkbenchWindow::OnPaint(){auto& c=theme.colors;bool active=app.ready&&!app.busy&&!app.libraryLoading;
     paint.Fill(Box(0,32,1040,48),c.surface);paint.Text(L"预览尺寸",Box(20,40,68,32),12,c.secondary);paint.Combo(10,Box(92,40,164,32),Sizes[theme.previewSize],active);
+    const bool dateFilterActive=app.snapshot.browseDateFilterType!=0;const bool dateFilterEnabled=active&&!sevenDays;
+    paint.Button(13,Box(274,40,370,32),DateFilterLabel(app.snapshot),L"CalendarToday",dateFilterActive?ButtonStyle::Selected:ButtonStyle::Plain,dateFilterEnabled,
+        sevenDays?L"七日壁纸页面不支持日期筛选":L"按指定日期、月份或日期范围筛选壁纸");
+    if(dateFilterActive&&!sevenDays)paint.Button(14,Box(650,40,32,32),L"",L"Dismiss",ButtonStyle::Plain,dateFilterEnabled,L"关闭日期筛选");
     paint.Button(11,Box(762,40,92,32),L"刷新",L"ArrowSync",ButtonStyle::Normal,active);paint.Button(12,Box(866,40,154,32),L"导出主题包",L"PaintBrush",ButtonStyle::Primary,active&&app.snapshot.total>0);
     paint.Line(0,80,1040,80,c.border);paint.Fill(Box(0,81,156,579),c.surface);paint.Line(156,80,156,660,c.border);
     paint.Button(20,Box(10,98,136,38),L"",L"",!favoritesOnly&&!sevenDays?ButtonStyle::Selected:ButtonStyle::Plain,active);paint.Text(L"全部壁纸",Box(16,98,88,38),13,c.text);paint.Text(std::to_wstring(app.snapshot.total),Box(108,98,30,38),11,c.secondary,false,false,DWRITE_TEXT_ALIGNMENT_TRAILING);paint.HitArea(20,Box(10,98,136,38),active);
     paint.Button(21,Box(10,142,136,38),L"",L"",favoritesOnly?ButtonStyle::Selected:ButtonStyle::Plain,active);paint.Text(L"已收藏",Box(16,142,88,38),13,c.text);paint.Text(std::to_wstring(app.snapshot.favorites),Box(108,142,30,38),11,c.secondary,false,false,DWRITE_TEXT_ALIGNMENT_TRAILING);paint.HitArea(21,Box(10,142,136,38),active);
     paint.Button(25,Box(10,186,136,38),L"七日壁纸",L"CalendarWeekStart",sevenDays?ButtonStyle::Selected:ButtonStyle::Plain,active&&app.snapshot.config.source!=SWN_CUSTOM,app.snapshot.config.source==SWN_CUSTOM?L"仅必应官方源可用":L"今日及过去 7 日，共 8 张");
-    paint.Line(12,474,144,474,c.border);paint.Button(22,Box(12,486,132,32),L"位置/迁移",L"Folder",ButtonStyle::Plain,active,L"",true);paint.Button(24,Box(12,524,132,32),app.busy?L"处理中…":L"打包",L"ArrowExportUp",ButtonStyle::Plain,active,L"",true);paint.Button(23,Box(12,562,132,32),L"清空收藏",L"Broom",ButtonStyle::DangerPlain,active&&app.snapshot.favorites>0,L"",true);paint.Text(L"共 "+std::to_wstring(app.snapshot.total)+L" 张壁纸",Box(16,616,124,22),11,c.secondary);
+    paint.Line(12,474,144,474,c.border);paint.Button(22,Box(12,486,132,32),L"位置/迁移",L"Folder",ButtonStyle::Plain,active,L"",true);paint.Button(24,Box(12,524,132,32),app.busy?L"处理中…":L"打包",L"ArrowExportUp",ButtonStyle::Plain,active,L"",true);paint.Button(23,Box(12,562,132,32),L"清空收藏",L"Broom",ButtonStyle::DangerPlain,active&&app.snapshot.favorites>0,L"",true);
+    countLabel_=dateFilterActive?L"已筛选到 "+std::to_wstring(app.snapshot.records.size())+L" 张壁纸":L"共 "+std::to_wstring(app.snapshot.total)+L" 张壁纸";
+    paint.Text(countLabel_,Box(4,616,148,22),11,c.secondary,false,false,DWRITE_TEXT_ALIGNMENT_CENTER);
     Grid();paint.Fill(Box(730,81,310,579),c.surface);paint.Line(730,80,730,660,c.border);Details();RequestVisible();
 }
 void WorkbenchWindow::Grid(){auto& c=theme.colors;paint.Clip(Box(157,81,572,579));std::vector<std::wstring> keep;
@@ -53,6 +68,8 @@ void WorkbenchWindow::Details(){auto& c=theme.colors;auto& s=app.snapshot;bool h
 }
 void WorkbenchWindow::OnClick(int id){if(id>=1000){int index=id-1000;if(static_cast<size_t>(index)<app.snapshot.records.size()){detailScroll=detailTarget=0;app.Submit(ProductAction::BrowseSelect,0,RecordDate(app.snapshot.records[index]));}return;}
     switch(id){case 10:{std::vector<MenuItem> items;for(auto& s:Sizes)items.push_back({s});ShowMenu(*this,Box(92,40,164,32),items,theme.previewSize,[this](int i){theme.previewSize=i;theme.Save();OnResourcesLost();app.Submit(ProductAction::BrowseSize,i);Invalidate();});break;}
+    case 13:app.OpenDateFilter(*this);if(app.busy){scroll=targetScroll=detailScroll=detailTarget=0;OnResourcesLost();}break;
+    case 14:scroll=targetScroll=detailScroll=detailTarget=0;OnResourcesLost();app.Submit(ProductAction::BrowseDateFilter,0,L"",L"日期筛选已关闭");break;
     case 11:app.CancelThumbnails();app.Submit(sevenDays?ProductAction::RefreshSevenDays:ProductAction::ReloadLibrary,0,L"",sevenDays?L"七日壁纸已更新":L"壁纸库已刷新");break;case 12:app.OpenTheme(*this);break;case 20:case 21:case 25:{int category=id==25?2:id==21?1:0;if(app.snapshot.browseCategory!=category){scroll=targetScroll=detailScroll=detailTarget=0;OnResourcesLost();app.Submit(ProductAction::BrowseFilter,category);}break;}
     case 22:app.OpenLocation(*this);break;case 23:app.ClearFavorites();break;case 24:app.PackLibrary();break;case 30:app.OpenViewer(*this,true);break;case 31:app.OpenPage(Link(app.snapshot.selected));break;case 32:app.ApplySelected();break;case 33:app.FavoriteSelected();break;case 37:app.Submit(ProductAction::StoreSelected,0,L"",L"已保存");break;case 34:app.DeleteSelected();break;case 35:app.ExportImage(theme.previewSize);break;case 36:{std::vector<MenuItem> items;for(auto& s:Sizes)items.push_back({s});items.push_back({L"导出全部尺寸与详情"});ShowMenu(*this,Box(746,606,278,34),items,-1,[this](int i){app.ExportImage(i);},true);break;}default:break;}
 }

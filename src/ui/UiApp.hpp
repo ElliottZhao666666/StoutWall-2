@@ -25,7 +25,7 @@ public:
     void SubmitRequest(ProductRequest,const std::wstring& toast=L"");
     bool Message(UINT,WPARAM,LPARAM,LRESULT&);
     void RefreshAll();void SetMode(int);void Favorite();void SemanticRefresh();
-    void OpenWorkbench();void OpenViewer(UiWindowBase&,bool selected=false);
+    void OpenWorkbench();void OpenDateFilter(UiWindowBase&);void OpenViewer(UiWindowBase&,bool selected=false);
     void OpenTheme(UiWindowBase&);void OpenLocation(UiWindowBase&);void OpenIos(UiWindowBase&);void PackLibrary();
     bool Confirm(UiWindowBase&,const std::wstring&,const std::wstring&,const std::wstring& action=L"继续",bool danger=false);
     void Info(UiWindowBase&,const std::wstring&,const std::wstring&);

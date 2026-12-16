@@ -60,6 +60,13 @@ void UiTestDriver::Tick(){if(lines_.empty()||index_>=lines_.size())return;if(wai
     if(command==L"workbench"){app.OpenWorkbench();return;}if(command==L"theme"){app.OpenTheme(*app.workbench);return;}if(command==L"location"){app.OpenLocation(*app.main);return;}if(command==L"ios"){app.OpenIos(*app.main);return;}
     if(command==L"viewer"){app.OpenViewer(arg==L"workbench"?static_cast<UiWindowBase&>(*app.workbench):static_cast<UiWindowBase&>(*app.main),arg==L"workbench");return;}
     if(command==L"click"){int id=0;line>>id;auto w=window(arg);Check(w&&w->hwnd,"click_target_exists");if(w&&w->hwnd)w->OnClick(id);return;}
+    if(command==L"datecell"){
+        if(!app.modal||!app.workbench||app.snapshot.records.empty()){Check(false,"calendar_day_cell_available");return;}
+        auto date=RecordDate(app.snapshot.records.front());if(arg==L"second")for(const auto& record:app.snapshot.records){auto candidate=RecordDate(record);if(candidate.substr(0,6)==date.substr(0,6)&&candidate!=date){date=candidate;break;}}
+        SYSTEMTIME first{};first.wYear=static_cast<WORD>(std::stoi(date.substr(0,4)));first.wMonth=static_cast<WORD>(std::stoi(date.substr(4,2)));first.wDay=1;FILETIME file{};SYSTEMTIME normalized{};
+        const bool valid=SystemTimeToFileTime(&first,&file)&&FileTimeToSystemTime(&file,&normalized);const int day=std::stoi(date.substr(6,2));
+        Check(valid,"calendar_day_cell_available");if(valid)app.modal->OnClick(300+normalized.wDayOfWeek+day-1);return;
+    }
     if(command==L"hover"||command==L"tap"){int id=0;line>>id;auto w=window(arg);bool found=false;if(w)for(auto hit:w->paint.hits)if(hit.id==id&&hit.enabled){found=true;auto pt=MAKELPARAM(static_cast<int>((hit.rect.left+hit.rect.right)*w->Scale()/2),static_cast<int>((hit.rect.top+hit.rect.bottom)*w->Scale()/2));SendMessageW(w->hwnd,WM_MOUSEMOVE,0,pt);if(command==L"tap"){SendMessageW(w->hwnd,WM_LBUTTONDOWN,MK_LBUTTON,pt);SendMessageW(w->hwnd,WM_LBUTTONUP,0,pt);}break;}Check(found,"native_pointer_hit");return;}
     if(command==L"mode"){app.SetMode(std::stoi(arg));return;}
     if(command==L"source"){app.Submit(ProductAction::Source,std::stoi(arg));return;}
@@ -143,6 +150,32 @@ void UiTestDriver::Tick(){if(lines_.empty()||index_>=lines_.size())return;if(wai
         else if(arg==L"disabled"){bool seven=false;for(const auto& hit:app.workbench->paint.hits)if(hit.id==25)seven=!hit.enabled&&hit.tooltip==L"仅必应官方源可用";Check(seven,"custom_source_seven_navigation_disabled");}
         else if(arg==L"settingsdisabled"){bool disabled=false;for(const auto& hit:app.main->paint.hits)if(hit.id==136)disabled=!hit.enabled&&hit.tooltip==L"仅必应官方源可用";Check(disabled,"custom_source_manual_update_disabled");}
         else Check(false,"unknown_seven_check");return;
+    }
+    if(command==L"checkdate"){
+        if(app.workbench&&app.workbench->hwnd)UpdateWindow(app.workbench->hwnd);
+        const auto& snapshot=app.snapshot;
+        if(arg==L"button-enabled"){
+            const Hit* button=nullptr;for(const auto& hit:app.workbench->paint.hits)if(hit.id==13)button=&hit;
+            Check(button&&button->enabled==(snapshot.browseCategory!=2),"date_filter_button_category_gate");
+        }else if(arg==L"day"){
+            Check(snapshot.browseDateFilterType==1&&snapshot.records.size()==1&&!snapshot.records.empty()&&
+                RecordDate(snapshot.records.front())==snapshot.browseDateFrom&&snapshot.hasSelected,"date_filter_single_day_results");
+            Check(app.workbench->CountLabel()==L"已筛选到 1 张壁纸","date_filter_count_label");
+        }else if(arg==L"month"){
+            const bool matches=!snapshot.records.empty()&&std::all_of(snapshot.records.begin(),snapshot.records.end(),[&](const SWL_Record& record){return RecordDate(record).substr(0,6)==snapshot.browseDateFrom.substr(0,6);});
+            Check(snapshot.browseDateFilterType==2&&matches,"date_filter_month_results");
+            Check(app.workbench->CountLabel()==L"已筛选到 "+std::to_wstring(snapshot.records.size())+L" 张壁纸","date_filter_month_count_label");
+        }else if(arg==L"range"){
+            const bool matches=!snapshot.records.empty()&&std::all_of(snapshot.records.begin(),snapshot.records.end(),[&](const SWL_Record& record){const auto date=RecordDate(record);return date>=snapshot.browseDateFrom&&date<=snapshot.browseDateTo;});
+            Check(snapshot.browseDateFilterType==3&&matches,"date_filter_range_results");
+        }else if(arg==L"cleared"){
+            const auto expected=snapshot.browseCategory==1?snapshot.favorites:snapshot.total;
+            Check(snapshot.browseDateFilterType==0&&snapshot.records.size()==static_cast<size_t>(expected),"date_filter_clear_restores_category");
+            Check(app.workbench->CountLabel()==L"共 "+std::to_wstring(snapshot.total)+L" 张壁纸","date_filter_clear_count_label");
+        }else if(arg==L"seven-disabled"){
+            const Hit* button=nullptr;bool clearButton=false;for(const auto& hit:app.workbench->paint.hits){if(hit.id==13)button=&hit;if(hit.id==14)clearButton=true;}
+            Check(snapshot.browseCategory==2&&snapshot.browseDateFilterType==0&&button&&!button->enabled&&!clearButton&&snapshot.records.size()==8,"date_filter_disabled_and_cleared_in_seven_days");
+        }else Check(false,"unknown_date_filter_check");return;
     }
     if(command==L"tooltiphit"){int id=0;line>>id;auto w=window(arg);bool found=false;if(w)for(const auto& hit:w->paint.hits)if(hit.id==id&&!hit.tooltip.empty()){found=true;ShowTooltip(*w,hit.rect,hit.tooltip);break;}Check(found,"tooltip_bound_to_control");return;}
     if(command==L"size"){app.Submit(ProductAction::ChangeSize,std::stoi(arg));return;}

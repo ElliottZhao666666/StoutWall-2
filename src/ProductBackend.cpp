@@ -89,6 +89,18 @@ template<size_t N> void Put(wchar_t (&target)[N], const std::wstring& value, con
 
 std::wstring Get(const wchar_t* value) { return value ? std::wstring(value) : std::wstring(); }
 std::wstring DateOf(const SWL_Record& record) { return Get(record.date); }
+
+bool ValidGalleryDate(const std::wstring& date) {
+    if (date.size() != 8 || date.find_first_not_of(L"0123456789") != std::wstring::npos) return false;
+    const int year = std::stoi(date.substr(0, 4));
+    const int month = std::stoi(date.substr(4, 2));
+    const int day = std::stoi(date.substr(6, 2));
+    if (year < 1601 || month < 1 || month > 12) return false;
+    static constexpr int monthDays[] = {31,28,31,30,31,30,31,31,30,31,30,31};
+    const bool leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    const int maximum = monthDays[month - 1] + (month == 2 && leap ? 1 : 0);
+    return day >= 1 && day <= maximum;
+}
 bool IsWithin(const fs::path& root, const fs::path& candidate) {
     const std::wstring rootText = fs::absolute(root).lexically_normal().wstring();
     const std::wstring candidateText = fs::absolute(candidate).lexically_normal().wstring();
@@ -188,6 +200,8 @@ struct ProductBackend::Impl {
     SevenDayCache seven;
     bool browseSevenDays=false;
     bool browseFavoritesOnly = false;
+    int browseDateFilterType=0;
+    std::wstring browseDateFrom,browseDateTo;
     HANDLE cancel = nullptr;
     std::wstring proxy;
     fs::path runtime, dataRoot, configPath, galleryDir, currentImagePath;
@@ -395,8 +409,12 @@ struct ProductBackend::Impl {
         if(browseSevenDays)return SevenRecords();
         std::vector<SWL_Record> result;
         result.reserve(allRecords.size());
-        for (const auto& record : allRecords)
-            if (!browseFavoritesOnly || record.favorite) result.push_back(record);
+        for (const auto& record : allRecords) {
+            const auto date = DateOf(record);
+            if (browseFavoritesOnly && !record.favorite) continue;
+            if (browseDateFilterType && (date < browseDateFrom || date > browseDateTo)) continue;
+            result.push_back(record);
+        }
         return result;
     }
 
@@ -781,6 +799,7 @@ struct ProductBackend::Impl {
             [](const SWL_Record& r) { return r.favorite != 0; }));
         snapshot.intervalMs = cachedInterval;
         snapshot.browseCategory=browseSevenDays?2:browseFavoritesOnly?1:0;snapshot.sevenDayCount=static_cast<int>(SevenRecords().size());
+        snapshot.browseDateFilterType=browseDateFilterType;snapshot.browseDateFrom=browseDateFrom;snapshot.browseDateTo=browseDateTo;
         bool selectedStored=false;if(hasSelected)FindRecord(DateOf(selected),selectedStored);snapshot.selectedInLibrary=selectedStored;
         snapshot.sevenDueUnixSeconds=config.source!=SWN_CUSTOM&&(!config.paused||NativeControls())&&!testMode&&(!seven.items.empty()||config.mode==SWP_SEVEN_DAYS)?static_cast<uint64_t>(sevenSchedule.Due()):0;
         snapshot.dailyDueUnixSeconds = config.mode == SWP_DAILY && !config.paused && !testMode ? static_cast<uint64_t>(dailySchedule.Due()) : 0;
@@ -952,7 +971,8 @@ struct ProductBackend::Impl {
         const auto filtered = FilteredRecords();
         if (filtered.empty()) { hasSelected = false; selectedDate.clear(); selectedImage.clear(); return; }
         bool exists = false; BrowseRecord(selectedDate, exists);
-        if (!exists || (browseFavoritesOnly && !BrowseRecord(selectedDate, exists).favorite)) {
+        const bool selectedVisible=std::any_of(filtered.begin(),filtered.end(),[this](const SWL_Record& record){return DateOf(record)==selectedDate;});
+        if (!exists || !selectedVisible) {
             SelectBrowse(DateOf(filtered.front()));
         } else RefreshSelectedImage();
     }
@@ -1387,9 +1407,30 @@ struct ProductBackend::Impl {
                 try{UpdateSeven(config.currentWall.size);SaveConfig();}catch(...){if(seven.items.empty()||seven.source!=config.source)throw;}
             }
             {const bool previousSeven=browseSevenDays,previousFavorites=browseFavoritesOnly;
+            const int previousDateFilterType=browseDateFilterType;const auto previousDateFrom=browseDateFrom,previousDateTo=browseDateTo;
             browseSevenDays=request.value==2;browseFavoritesOnly = request.value == 1;selectedImageDate.clear();
-            try{UpdateBrowseSelection();}catch(...){browseSevenDays=previousSeven;browseFavoritesOnly=previousFavorites;throw;}}
+            if(browseSevenDays){browseDateFilterType=0;browseDateFrom.clear();browseDateTo.clear();}
+            try{UpdateBrowseSelection();}catch(...){browseSevenDays=previousSeven;browseFavoritesOnly=previousFavorites;
+                browseDateFilterType=previousDateFilterType;browseDateFrom=previousDateFrom;browseDateTo=previousDateTo;throw;}}
             message = browseFavoritesOnly ? L"Showing favorites" : L"Showing all gallery records"; break;
+        case ProductAction::BrowseDateFilter: {
+            if(browseSevenDays)Fail(L"日期筛选仅适用于全部壁纸和已收藏页面。");
+            if(request.value<0||request.value>3)Fail(L"日期筛选类型无效。");
+            std::wstring nextFrom,nextTo;
+            if(request.value){
+                const auto separator=request.text.find(L'|');
+                if(separator==std::wstring::npos||request.text.find(L'|',separator+1)!=std::wstring::npos)
+                    Fail(L"日期筛选范围格式无效。");
+                nextFrom=request.text.substr(0,separator);nextTo=request.text.substr(separator+1);
+                if(!ValidGalleryDate(nextFrom)||!ValidGalleryDate(nextTo)||nextTo<nextFrom)
+                    Fail(L"日期筛选范围无效。");
+                if(request.value==1&&nextFrom!=nextTo)Fail(L"单日筛选必须使用同一天。");
+            }
+            const int previousType=browseDateFilterType;const auto previousFrom=browseDateFrom,previousTo=browseDateTo;
+            browseDateFilterType=request.value;browseDateFrom=std::move(nextFrom);browseDateTo=std::move(nextTo);selectedImageDate.clear();
+            try{UpdateBrowseSelection();}catch(...){browseDateFilterType=previousType;browseDateFrom=previousFrom;browseDateTo=previousTo;throw;}
+            message=request.value?L"日期筛选已应用":L"日期筛选已关闭";break;
+        }
         case ProductAction::BrowseFavorite: {
             if (!hasSelected) Fail(L"Select a gallery record before changing its favorite status");
             if(browseSevenDays){bool exists=false;FindRecord(selectedDate,exists);if(!exists)StoreSeven(selectedDate);}

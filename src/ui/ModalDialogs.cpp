@@ -5,13 +5,43 @@
 namespace stoutwall::ui {
 static COLORREF Color(D2D1_COLOR_F c){return RGB(static_cast<BYTE>(c.r*255),static_cast<BYTE>(c.g*255),static_cast<BYTE>(c.b*255));}
 static constexpr uint32_t ThemeSwatches[]={0x0078d4,0x0078d7,0x74b8fc,0x0046ad,0x32cdcd,0x14a600,0x97d937,0xfadc0e,0xff9c00,0xce0f0f,0xff0099,0xfcc7f8,0x6e3ba1,0x8d5a94,0x98844c,0x4f1b1b,0x555555,0xfcfcfc};
+namespace {
+bool CalendarParts(const std::wstring& value,int& year,int& month,int& day){
+    if(value.size()!=8||value.find_first_not_of(L"0123456789")!=std::wstring::npos)return false;
+    year=std::stoi(value.substr(0,4));month=std::stoi(value.substr(4,2));day=std::stoi(value.substr(6,2));
+    if(year<1601||month<1||month>12)return false;static constexpr int days[]={31,28,31,30,31,30,31,31,30,31,30,31};
+    const bool leap=year%4==0&&(year%100!=0||year%400==0);return day>=1&&day<=days[month-1]+(month==2&&leap?1:0);
+}
+std::wstring CalendarDate(int year,int month,int day){
+    auto two=[](int value){return value<10?L"0"+std::to_wstring(value):std::to_wstring(value);};
+    return std::to_wstring(year)+two(month)+two(day);
+}
+int CalendarMonthDays(int year,int month){
+    static constexpr int days[]={31,28,31,30,31,30,31,31,30,31,30,31};const bool leap=year%4==0&&(year%100!=0||year%400==0);
+    return days[month-1]+(month==2&&leap?1:0);
+}
+int CalendarFirstWeekday(int year,int month){
+    SYSTEMTIME date{};date.wYear=static_cast<WORD>(year);date.wMonth=static_cast<WORD>(month);date.wDay=1;FILETIME file{};SYSTEMTIME normalized{};
+    if(!SystemTimeToFileTime(&date,&file)||!FileTimeToSystemTime(&file,&normalized))return 0;return normalized.wDayOfWeek;
+}
+}
 ModalDialog::~ModalDialog(){Destroy();if(editBrush_)DeleteObject(editBrush_);if(editFont_)DeleteObject(editFont_);}
-int ModalDialog::Run(UiWindowBase& owner,const std::wstring& name,const std::wstring& body,const std::wstring& action,bool danger){
+int ModalDialog::Run(UiWindowBase& owner,const std::wstring& name,const std::wstring& body,const std::wstring& action,bool danger,
+    int initialDateFilterType,const std::wstring& initialDateFrom,const std::wstring& initialDateTo){
     ClosePopups();body_=body;action_=action;danger_=danger;owner_=owner.hwnd;
-    float w=420,h=body.size()>85?250.f:210.f;if(body.size()>170){w=560;h=460;}if(kind==DialogKind::Theme){w=540;h=540;}else if(kind==DialogKind::Location){w=480;h=390;}else if(kind==DialogKind::Ios){w=480;h=390;}
+    float w=420,h=body.size()>85?250.f:210.f;if(body.size()>170){w=560;h=460;}if(kind==DialogKind::Theme){w=540;h=540;}else if(kind==DialogKind::Location){w=480;h=390;}else if(kind==DialogKind::Ios){w=480;h=390;}else if(kind==DialogKind::DateFilter){w=540;h=530;}
     showMinimize=false;if(!Create(name,w,h,owner_))return 0;
     options.cbSize=sizeof(options);options.kind=SWP_THEME_MODERN;options.sizeIndex=static_cast<DWORD>(theme.previewSize);options.style=SWP_THEME_FILL;options.intervalIndex=3;options.shuffle=1;options.autoColor=1;
     wcscpy_s(options.name,L"我的壁纸画廊");path_=kind==DialogKind::Location?L"":app.snapshot.galleryDir;libraryMode_=0;libraryValidated_=false;deleteOldLibrary_=false;startupSelection_=kind==DialogKind::Location&&app.snapshot.librarySelectionRequired;libraryStatus_.clear();
+    if(kind==DialogKind::DateFilter){
+        dateMode_=initialDateFilterType>=1&&initialDateFilterType<=3?initialDateFilterType:1;
+        dateStart_=initialDateFrom;if(dateStart_.empty()&&!app.snapshot.records.empty())dateStart_=RecordDate(app.snapshot.records.front());
+        dateEnd_=initialDateFilterType==3?initialDateTo:initialDateFrom;
+        int year=0,month=0,day=0;
+        if(!CalendarParts(dateStart_,year,month,day)){SYSTEMTIME today{};GetLocalTime(&today);year=today.wYear;month=today.wMonth;day=today.wDay;}
+        calendarYear_=year;calendarMonth_=month;
+        if(dateStart_.empty())dateStart_=CalendarDate(year,month,day);
+    }
     if(kind==DialogKind::Theme)path_=(std::filesystem::path(app.options.dataRoot)/L"Exports").wstring();
     ModalDialog* previous=app.modal;app.modal=this;EnableWindow(owner_,FALSE);CreateEdits();focus=1;Show();
     MSG msg{};int code=1;while(hwnd&&(code=GetMessageW(&msg,nullptr,0,0))>0){TranslateMessage(&msg);DispatchMessageW(&msg);}
@@ -35,7 +65,7 @@ void ModalDialog::OnDpiChanged(){PositionEdits();}
 void ModalDialog::OnFocusChanged(){if(focus==101&&edit1_)SetFocus(edit1_);if(focus==102&&edit2_)SetFocus(edit2_);}
 std::wstring ModalDialog::EditText(HWND h){int n=GetWindowTextLengthW(h);std::wstring text(static_cast<size_t>(n)+1,L'\0');GetWindowTextW(h,text.data(),n+1);text.resize(n);return text;}
 void ModalDialog::OnPaint(){auto& c=theme.colors;
-    if(kind==DialogKind::Theme){ThemeForm();return;}if(kind==DialogKind::Location){LocationForm();return;}if(kind==DialogKind::Ios){IosForm();return;}
+    if(kind==DialogKind::Theme){ThemeForm();return;}if(kind==DialogKind::Location){LocationForm();return;}if(kind==DialogKind::Ios){IosForm();return;}if(kind==DialogKind::DateFilter){DateFilterForm();return;}
     paint.Text(body_,Box(24,54,width-48,height-114),13,c.text,false,true);
     if(kind==DialogKind::Info)paint.Button(1,Box(width-128,height-48,104,32),L"知道了",L"",ButtonStyle::Primary);
     else{paint.Button(1,Box(width-248,height-48,104,32),L"取消");paint.Button(2,Box(width-128,height-48,104,32),action_,L"",danger_?ButtonStyle::Danger:ButtonStyle::Primary);}
@@ -78,8 +108,88 @@ void ModalDialog::IosForm(){auto& c=theme.colors;paint.Text(L"扫码添加快捷
     paint.Text(L"iPhone · 竖屏",Box(24,254,200,22),13,c.text,false,false,DWRITE_TEXT_ALIGNMENT_CENTER);paint.Text(L"iPad / Mac · 横屏",Box(256,254,200,22),13,c.text,false,false,DWRITE_TEXT_ALIGNMENT_CENTER);
     paint.Button(21,Box(44,286,160,32),L"复制链接",L"Copy");paint.Button(22,Box(276,286,160,32),L"复制链接",L"Copy");paint.Button(23,Box(24,342,160,32),L"查看使用教程",L"Info",ButtonStyle::Selected);paint.Button(1,Box(356,342,100,32),L"完成",L"",ButtonStyle::Primary);
 }
+void ModalDialog::SetCalendarMonth(int year,int month){
+    while(month<1){month+=12;--year;}while(month>12){month-=12;++year;}
+    calendarYear_=std::clamp(year,1601,9999);calendarMonth_=month;
+    if(dateMode_==2){dateStart_=CalendarDate(calendarYear_,calendarMonth_,1);dateEnd_=CalendarDate(calendarYear_,calendarMonth_,CalendarMonthDays(calendarYear_,calendarMonth_));}
+    Invalidate();
+}
+void ModalDialog::SelectCalendarDate(int cell){
+    const int day=cell-300-CalendarFirstWeekday(calendarYear_,calendarMonth_)+1;
+    if(day<1||day>CalendarMonthDays(calendarYear_,calendarMonth_))return;
+    const auto selected=CalendarDate(calendarYear_,calendarMonth_,day);
+    if(dateMode_==2){dateStart_=CalendarDate(calendarYear_,calendarMonth_,1);dateEnd_=CalendarDate(calendarYear_,calendarMonth_,CalendarMonthDays(calendarYear_,calendarMonth_));}
+    else if(dateMode_==3){if(dateStart_.empty()||!dateEnd_.empty()){dateStart_=selected;dateEnd_.clear();}else dateEnd_=selected;}
+    else{dateStart_=selected;dateEnd_=selected;}
+    Invalidate();
+}
+void ModalDialog::ApplyDateFilter(){
+    std::wstring from,to;
+    if(dateMode_==2){from=CalendarDate(calendarYear_,calendarMonth_,1);to=CalendarDate(calendarYear_,calendarMonth_,CalendarMonthDays(calendarYear_,calendarMonth_));}
+    else if(dateMode_==3){if(dateStart_.empty()||dateEnd_.empty()){Toast(L"请选择日期范围的起始日和结束日");return;}from=dateStart_;to=dateEnd_;if(to<from)std::swap(from,to);}
+    else{int year=0,month=0,day=0;if(!CalendarParts(dateStart_,year,month,day)){Toast(L"请选择一个有效日期");return;}from=dateStart_;to=dateStart_;}
+    app.Submit(ProductAction::BrowseDateFilter,dateMode_,from+L"|"+to,L"日期筛选已应用");result_=1;OnClose();
+}
+void ModalDialog::DateFilterForm(){
+    auto& c=theme.colors;
+    paint.Text(L"筛选方式",Box(24,46,120,20),12,c.secondary);
+    paint.Button(10,Box(24,70,112,34),L"指定日期",L"",dateMode_==1?ButtonStyle::Selected:ButtonStyle::Plain);
+    paint.Button(11,Box(144,70,112,34),L"指定月份",L"",dateMode_==2?ButtonStyle::Selected:ButtonStyle::Plain);
+    paint.Button(12,Box(264,70,136,34),L"日期范围",L"",dateMode_==3?ButtonStyle::Selected:ButtonStyle::Plain);
+    paint.Button(20,Box(24,116,36,32),L"",L"ChevronLeft",ButtonStyle::Plain);
+    paint.Button(22,Box(70,116,96,32),std::to_wstring(calendarYear_)+L"年",L"",ButtonStyle::Plain);
+    paint.Button(23,Box(176,116,76,32),std::to_wstring(calendarMonth_)+L"月",L"",ButtonStyle::Plain);
+    paint.Button(21,Box(262,116,36,32),L"",L"ChevronRight",ButtonStyle::Plain);
+    std::wstring status;
+    if(dateMode_==1)status=L"选择一个具体日期";
+    else if(dateMode_==2)status=std::to_wstring(calendarYear_)+L" 年 "+std::to_wstring(calendarMonth_)+L" 月的全部壁纸";
+    else if(dateEnd_.empty())status=dateStart_.empty()?L"依次选择起始日期和结束日期":L"起始日期 "+dateStart_.substr(0,4)+L"-"+dateStart_.substr(4,2)+L"-"+dateStart_.substr(6,2)+L"，再选择结束日期";
+    else{auto from=dateStart_,to=dateEnd_;if(to<from)std::swap(from,to);status=L"筛选范围 "+from.substr(0,4)+L"-"+from.substr(4,2)+L"-"+from.substr(6,2)+L" 至 "+to.substr(0,4)+L"-"+to.substr(4,2)+L"-"+to.substr(6,2);}
+    paint.Text(status,Box(24,154,492,20),11.5f,c.secondary);
+    static const wchar_t* weekdays[]={L"日",L"一",L"二",L"三",L"四",L"五",L"六"};
+    constexpr float left=24.f,top=182.f,cellWidth=492.f/7.f,cellHeight=42.f;
+    for(int column=0;column<7;++column)paint.Text(weekdays[column],Box(left+column*cellWidth,top,cellWidth,22),11,c.secondary,false,false,DWRITE_TEXT_ALIGNMENT_CENTER);
+    const int first=CalendarFirstWeekday(calendarYear_,calendarMonth_),days=CalendarMonthDays(calendarYear_,calendarMonth_);
+    for(int cell=0;cell<42;++cell){
+        const int day=cell-first+1;if(day<1||day>days)continue;
+        const auto date=CalendarDate(calendarYear_,calendarMonth_,day);const auto rect=Box(left+(cell%7)*cellWidth,top+24+(cell/7)*cellHeight,cellWidth-3,cellHeight-3);
+        bool selected=false,edge=false;
+        if(dateMode_==1){selected=date==dateStart_;edge=selected;}
+        else if(dateMode_==2)selected=true;
+        else if(!dateStart_.empty()){
+            auto from=dateStart_,to=dateEnd_.empty()?dateStart_:dateEnd_;if(to<from)std::swap(from,to);
+            selected=date>=from&&date<=to;edge=date==from||date==to;
+        }
+        if(selected)paint.Fill(rect,edge?c.accent:c.soft,5);
+        paint.Text(std::to_wstring(day),rect,12,edge?c.onAccent:c.text,false,false,DWRITE_TEXT_ALIGNMENT_CENTER);
+        paint.HitArea(300+cell,rect);
+    }
+    paint.Line(24,466,516,466,c.border);
+    paint.Button(1,Box(288,482,100,32),L"取消",L"",ButtonStyle::Normal);
+    const bool canApply=dateMode_==2||dateMode_==1?!dateStart_.empty():!dateStart_.empty()&&!dateEnd_.empty();
+    paint.Button(2,Box(400,482,116,32),L"应用筛选",L"",ButtonStyle::Primary,canApply);
+}
 void ModalDialog::Combo(int id,const std::vector<std::wstring>& values,int selected,std::function<void(int)> callback){for(auto hit:paint.hits)if(hit.id==id){std::vector<MenuItem> items;for(size_t i=0;i<values.size();++i){MenuItem item;item.label=values[i];item.checked=static_cast<int>(i)==selected;if(id==15){item.compact=true;item.swatch=ThemeSwatches[i];if(i==0){item.popupMaxWidth=320;item.popupMaxHeight=300;}}items.push_back(std::move(item));}ShowMenu(*this,hit.rect,items,selected,std::move(callback),id>=14);break;}}
 void ModalDialog::OnClick(int id){if(busy)return;if(id==1){result_=0;OnClose();return;}if(kind==DialogKind::Confirm||kind==DialogKind::Info){if(id==2)result_=1;OnClose();return;}
+    if(kind==DialogKind::DateFilter){
+        if(id==2){ApplyDateFilter();return;}
+        if(id==10){dateMode_=1;Invalidate();return;}
+        if(id==11){dateMode_=2;SetCalendarMonth(calendarYear_,calendarMonth_);return;}
+        if(id==12){if(dateMode_!=3){dateMode_=3;dateStart_.clear();dateEnd_.clear();}Invalidate();return;}
+        if(id==20){SetCalendarMonth(calendarYear_,calendarMonth_-1);return;}
+        if(id==21){SetCalendarMonth(calendarYear_,calendarMonth_+1);return;}
+        if(id==22){
+            std::vector<MenuItem> years;const int first=std::max(1601,calendarYear_-50),last=std::min(9999,calendarYear_+50);
+            for(int year=first;year<=last;++year)years.push_back({std::to_wstring(year)+L"年"});
+            ShowMenu(*this,Box(70,116,96,32),years,calendarYear_-first,[this,first](int index){SetCalendarMonth(first+index,calendarMonth_);},true);return;
+        }
+        if(id==23){
+            std::vector<MenuItem> months;for(int month=1;month<=12;++month)months.push_back({std::to_wstring(month)+L"月"});
+            ShowMenu(*this,Box(176,116,76,32),months,calendarMonth_-1,[this](int index){SetCalendarMonth(calendarYear_,index+1);},true);return;
+        }
+        if(id>=300&&id<342){SelectCalendarDate(id);return;}
+        return;
+    }
     if(kind==DialogKind::Location&&(id==201||id==202)){libraryMode_=id==201?0:1;libraryValidated_=false;libraryStatus_.clear();SetWindowTextW(edit1_,L"");Invalidate();return;}
     if(kind==DialogKind::Location&&id==205){deleteOldLibrary_=!deleteOldLibrary_;Invalidate();return;}
     switch(id){case 101:focus=101;OnFocusChanged();Invalidate();break;case 102:focus=102;OnFocusChanged();Invalidate();break;
