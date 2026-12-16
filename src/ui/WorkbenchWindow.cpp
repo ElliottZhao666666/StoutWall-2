@@ -24,7 +24,8 @@ void WorkbenchWindow::OnPaint(){auto& c=theme.colors;bool active=app.ready&&!app
     paint.Button(25,Box(10,186,136,38),L"七日壁纸",L"CalendarWeekStart",sevenDays?ButtonStyle::Selected:ButtonStyle::Plain,active&&app.snapshot.config.source!=SWN_CUSTOM,app.snapshot.config.source==SWN_CUSTOM?L"仅必应官方源可用":L"今日及过去 7 日，共 8 张");
     paint.Line(12,474,144,474,c.border);paint.Button(22,Box(12,486,132,32),L"位置/迁移",L"Folder",ButtonStyle::Plain,active,L"",true);paint.Button(24,Box(12,524,132,32),app.busy?L"处理中…":L"打包",L"ArrowExportUp",ButtonStyle::Plain,active,L"",true);paint.Button(23,Box(12,562,132,32),L"清空收藏",L"Broom",ButtonStyle::DangerPlain,active&&app.snapshot.favorites>0,L"",true);
     countLabel_=dateFilterActive?L"已筛选到 "+std::to_wstring(app.snapshot.records.size())+L" 张壁纸":L"共 "+std::to_wstring(app.snapshot.total)+L" 张壁纸";
-    paint.Text(countLabel_,Box(4,616,148,22),11,c.secondary,false,false,DWRITE_TEXT_ALIGNMENT_CENTER);
+    const float countLabelWidth=std::min(156.f,MeasureText(services,countLabel_,11).width);
+    paint.Text(countLabel_,Box((156.f-countLabelWidth)/2.f,616,countLabelWidth,22),11,c.secondary,false,false,DWRITE_TEXT_ALIGNMENT_LEADING);
     Grid();paint.Fill(Box(730,81,310,579),c.surface);paint.Line(730,80,730,660,c.border);Details();RequestVisible();
 }
 void WorkbenchWindow::Grid(){auto& c=theme.colors;paint.Clip(Box(157,81,572,579));std::vector<std::wstring> keep;
